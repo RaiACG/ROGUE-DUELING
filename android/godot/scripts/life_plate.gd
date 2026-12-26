@@ -41,7 +41,7 @@ func show_portrait(hud: Hud, duelist: Dictionary) -> void:
 	_portrait = TextureRect.new()
 	if duelist.has("picture"):
 		var portrait := _portrait
-		PictureBook.fetch(duelist.picture, func(texture: Texture2D) -> void: portrait.texture = texture)
+		PictureBook.fetch(duelist.picture, portrait.set_texture)
 	else:
 		_portrait.texture = hud.artwork(int(duelist.ace))
 		hud.follow(_portrait, int(duelist.ace), true)

@@ -9,6 +9,8 @@ const GAP := Hud.MARGIN
 const FOOT := 58.0
 const VS_LETTERS := 40
 const LINES := 84.0
+## On an upright display the sign stands right of the words: this many of its widths from the edge.
+const VS_BESIDE := 1.2
 
 
 func _init(hud: Hud, own: Dictionary, foe: Dictionary, area: Rect2) -> void:
@@ -30,6 +32,8 @@ func _init(hud: Hud, own: Dictionary, foe: Dictionary, area: Rect2) -> void:
 	sign_of.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	sign_of.size = Vector2.ONE * VS_LETTERS * 2
 	sign_of.position = body.get_center() - sign_of.size / 2
+	if tall:
+		sign_of.position.x = body.end.x - sign_of.size.x * VS_BESIDE
 	add_child(sign_of)
 	var buttons := [
 		{"label": "BUILD A DECK", "send": "build"}, {"label": "RANDOM RIVAL", "send": "random"},

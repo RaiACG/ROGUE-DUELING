@@ -42,7 +42,7 @@ const TITLE_HEIGHT := 76.0
 const SETTING_NAME := 0.3
 const MAX_TITLE := 54.0
 ## How wide a letter is for its size.
-const LETTER := 0.62
+const LETTER := 0.8
 const HEAD_LETTERS := 32.0
 const BACK_SIZE := Vector2(56, 50)
 const CARD_WIDTH := 128.0

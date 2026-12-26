@@ -133,7 +133,6 @@ func _add_deck(deck: Dictionary) -> void:
 	var left := _safe.end.x - width
 	var duel := CutButton.new("DUEL", GOLD)
 	duel.primary = true
-	duel.face = _hud.headline
 	duel.font_size = 46 if width > 400 else 36
 	duel.size = Vector2(width * 0.46, PLATE_HEIGHT)
 	duel.position = Vector2(left + width - duel.size.x, top)

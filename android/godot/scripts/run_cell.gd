@@ -193,12 +193,12 @@ static func make_picture(what: Dictionary, color: Color, hud: Hud) -> TextureRec
 		pack.mouse_filter = MOUSE_FILTER_IGNORE
 		pack.set_anchors_and_offsets_preset(PRESET_FULL_RECT, PRESET_MODE_MINSIZE, PACK_MARGIN)
 		picture.add_child(pack)
-		PictureBook.fetch(what.picture, func(texture: Texture2D) -> void: pack.texture = texture)
+		PictureBook.fetch(what.picture, pack.set_texture)
 	elif what.has("art"):
 		picture.texture = hud.artwork(int(what.art))
 		hud.follow(picture, int(what.art), true)
 	else:
-		PictureBook.fetch(what.get("picture", ""), func(texture: Texture2D) -> void: picture.texture = texture)
+		PictureBook.fetch(what.get("picture", ""), picture.set_texture)
 	return picture
 
 

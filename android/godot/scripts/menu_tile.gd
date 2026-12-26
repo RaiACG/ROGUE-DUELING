@@ -11,14 +11,17 @@ const TITLE_SHARE := 0.34
 const MAX_TITLE := 46.0
 const MAX_SUBTITLE := 14.0
 ## How wide a small letter is for its size.
-const TITLE_LETTER := 0.62
+const TITLE_LETTER := 0.82
 const SMALL_LETTER := 0.56
 ## The share of the pane that belongs to the words.
 const WORDS := 0.85
 ## The slant of tile.gdshader, by the tile's height.
 const SLANT := 0.18
 const INDENT := 20.0
+## How much of the white is left at the feet of the title's letters.
+const PALE := 0.72
 
+var _tint := Color.WHITE
 var _title: Label
 var _subtitle: Label
 var _look := ShaderMaterial.new()
@@ -31,6 +34,7 @@ func _init(hud: Hud, entry: Array, headroom: float, longest: Vector2) -> void:
 	_longest = longest
 	_headroom = headroom
 	var tint: Color = entry[4]
+	_tint = tint
 	_look.shader = TILE
 	_look.set_shader_parameter("picture", CardArt.hero(entry[2]))
 	_look.set_shader_parameter("stance", entry[3])
@@ -62,6 +66,9 @@ func _place() -> void:
 	var small := room / (_longest.y * SMALL_LETTER)
 	_subtitle.add_theme_font_size_override("font_size", int(minf(small, MAX_SUBTITLE)))
 	_title.reset_size()
+	var metal := NameTitle.metal(_tint, _title.size)
+	metal.set_shader_parameter("pale", PALE)
+	_title.material = metal
 	_subtitle.reset_size()
 	var top := (pane - _title.size.y - _subtitle.size.y) / 2
 	# The lines follow the leaning edge.

@@ -1,4 +1,4 @@
-// A tile of the main menu: a flat slanted pane in one bright colour whose monster steps out over the upper edge. The pane
+// A tile of the main menu: a slanted pane of coloured metal whose monster steps out over the upper edge. The pane
 // begins `headroom` points below the top of the control. The picture's alpha is the monster's outline.
 shader_type canvas_item;
 
@@ -13,6 +13,9 @@ uniform float pressed = 0.0;
 uniform float locked = 0.0;
 uniform float phase = 0.0;
 
+const float GROOVE = 5.5; // how far within the edge
+const vec2 WORDS = vec2(0.36, 0.66); // where the monster begins to show and is whole, by the pane's width
+
 void fragment() {
 	vec2 pane = vec2(size.x, size.y - headroom);
 	vec2 p = UV * size - vec2(0.0, headroom);
@@ -26,8 +29,10 @@ void fragment() {
 	// Deep on the left, where the words stand, and bright on the right.
 	vec3 deep = tint.rgb * vec3(0.16, 0.13, 0.2) + vec3(0.01, 0.015, 0.04);
 	vec3 color = mix(deep, tint.rgb * 0.95, smoothstep(0.1, 1.0, along + (1.0 - at.y) * 0.15));
-	float stripe = fract((p.x + p.y * slant) / 46.0 - TIME * 0.12);
-	color += tint.rgb * smoothstep(0.5, 0.52, stripe) * 0.09 * along;
+	// Lit from above, brushed along its length, with a groove within its edge.
+	color *= mix(1.25, 0.62, smoothstep(0.0, 1.0, at.y));
+	color *= 0.96 + 0.08 * fract(sin(floor(p.y * 1.5) * 91.7) * 4375.5);
+	float groove = smoothstep(1.0, 0.2, abs(edge - GROOVE));
 	color += tint.rgb * exp(-pow((along - stance.x) * 4.0, 2.0)) * 0.3;
 	// The monster; past the pane it is cut off at the sides and the foot, but not at the top.
 	float reach = size.y * stance.z;
@@ -38,16 +43,17 @@ void fragment() {
 	// Above the pane it fades where the control ends, so that no corner looks cut off.
 	float above = smoothstep(0.0, 34.0, size.x - p.x) * smoothstep(0.0, 9.0, UV.y * size.y);
 	float open = p.y < 0.0 ? above : smoothstep(0.0, 1.0, min(right, pane.y - p.y) - 1.0);
-	float shape = art.a * whole * open * smoothstep(0.24, 0.46, along);
+	float shape = art.a * whole * open * smoothstep(WORDS.x, WORDS.y, along);
 	vec3 body = mix(art.rgb * 1.08, vec3(dot(art.rgb, vec3(0.3, 0.6, 0.1))) * tint.rgb * 1.3, locked * 0.55);
 	float inside = smoothstep(-0.5, 0.6, edge);
 	float shade = textureLod(picture, clamp(on + vec2(0.05, -0.02), 0.004, 0.996), 4.0).a * whole * smoothstep(0.0, 0.15, on.x);
-	color *= 1.0 - 0.5 * shade * smoothstep(0.24, 0.46, along);
+	color *= 1.0 - 0.5 * shade * smoothstep(WORDS.x, WORDS.y, along);
 	float sweep = fract(TIME * 0.11 + phase * 0.17) * 3.4 - 0.6;
 	color += vec3(0.35) * smoothstep(0.06, 0.0, abs(along - sweep));
 	// A bright bar at the near side and a thin line around.
 	color = mix(color, mix(tint.rgb, vec3(1.0), 0.35), smoothstep(5.6, 4.8, left));
 	color = mix(color, mix(tint.rgb, vec3(1.0), 0.25), smoothstep(1.8, 1.0, edge) * 0.8);
+	color = mix(color, mix(tint.rgb, vec3(1.0), 0.45), groove * 0.4);
 	color = mix(color, body, shape);
 	color += tint.rgb * pressed * 0.4;
 	COLOR = vec4(color, COLOR.a * max(inside, shape));

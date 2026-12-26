@@ -23,8 +23,9 @@ func _init(hud: Hud, area: Rect2) -> void:
 	var room := Rect2(area.get_center().x - width / 2, area.position.y, width, area.size.y)
 	var words := _words(hud, HELP, COUNT_SIZE + 2, Rect2(room.position, Vector2(width, WORDS_HEIGHT)))
 	words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	# In one line it was wider.
-	words.size = Vector2(width, WORDS_HEIGHT)
+	words.custom_minimum_size = Vector2(width, 0)
+	# In one line it was wider; the label learns of the break only once it is on the page.
+	words.ready.connect(words.set_deferred.bind("size", Vector2(width, WORDS_HEIGHT)))
 	var row := minf((room.size.y - WORDS_HEIGHT) / OwnMusic.PIECES.size(), ROW + GAP)
 	var top := room.position.y + WORDS_HEIGHT
 	for piece: String in OwnMusic.PIECES:

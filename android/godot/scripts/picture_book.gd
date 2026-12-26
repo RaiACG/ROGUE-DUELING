@@ -31,7 +31,8 @@ static func _path(file: String) -> String:
 	return OS.get_executable_path().get_base_dir().path_join(IN_APP).path_join(file)
 
 
-## Gives `take` the picture's texture, at once or when it is read. Nothing happens for a missing picture.
+## Gives `take` the picture's texture, at once or when it is read. Nothing happens for a missing picture. `take` should be a
+## method of the node that shows it (`set_texture`), not a lambda: it is then left out once the node is gone.
 static func fetch(file: String, take: Callable) -> void:
 	if file.is_empty():
 		return

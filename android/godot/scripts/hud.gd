@@ -21,9 +21,9 @@ const PICTURES := "card_pictures"
 const FONT := preload("res://art/SairaSemiCondensed-SemiBold.woff2")
 const GRAND_FONT := preload("res://art/Cinzel.woff2")
 const GRAND_WEIGHT := 900
-const HEADLINE_FONT := preload("res://art/SairaSemiCondensed-ExtraBold.woff2")
-## How far the letters of headlines lean.
-const HEADLINE_LEAN := 0.16
+const BANNER_FONT := preload("res://art/SairaSemiCondensed-ExtraBold.woff2")
+## How far the letters of the banners lean.
+const BANNER_LEAN := 0.16
 const SPOTLIGHT := preload("res://shaders/spotlight.gdshader")
 const SEAL := preload("res://shaders/seal.gdshader")
 const BLUE := Color(0.3, 0.72, 1.0)
@@ -123,7 +123,8 @@ var art: CardArt
 var thumbs := CardArt.new(true)
 var look: Theme
 ## The letters of titles and banners.
-var headline := FontVariation.new()
+var headline := grand_font()
+var _banner_letters := FontVariation.new()
 var safe := Rect2()
 var _news: CutPanel
 # What lies over every question: the button of the player's Extra Deck, and its cards.
@@ -164,8 +165,8 @@ var _menu_button: CutButton
 func _ready() -> void:
 	var theme := Theme.new()
 	theme.default_font = FONT
-	headline.base_font = HEADLINE_FONT
-	headline.variation_transform = Transform2D(Vector2(1, 0), Vector2(HEADLINE_LEAN, 1), Vector2.ZERO)
+	_banner_letters.base_font = BANNER_FONT
+	_banner_letters.variation_transform = Transform2D(Vector2(1, 0), Vector2(BANNER_LEAN, 1), Vector2.ZERO)
 	art.changed.connect(_on_art_changed)
 	thumbs.changed.connect(_on_art_changed.bind(true))
 	add_child(thumbs)
@@ -229,7 +230,7 @@ func text_label(text: String, size: int, color := Color.WHITE) -> Label:
 	return label
 
 
-## The capitals of the logo and of a boss's name.
+## The capitals of the logo and of every headline.
 static func grand_font() -> FontVariation:
 	var letters := FontVariation.new()
 	letters.base_font = GRAND_FONT
@@ -525,7 +526,7 @@ func _banner(text: String, color: Color, letters: int, time: float, from_right :
 	if is_instance_valid(_shown_banner):
 		_shown_banner.queue_free()
 	var label := text_label(text, letters)
-	label.add_theme_font_override("font", headline)
+	label.add_theme_font_override("font", _banner_letters)
 	_shown_banner = PhaseBanner.new(label, color, from_right)
 	_root.add_child(_shown_banner)
 	_shown_banner.play(letters, time)
