@@ -1,6 +1,6 @@
 // The light that rises around a royal monster on the field, in the colours of its artwork.
 shader_type spatial;
-render_mode unshaded, blend_add, depth_draw_never, cull_back;
+render_mode unshaded, blend_add, depth_draw_never, cull_back, fog_disabled;
 
 #include "res://shaders/finish.gdshaderinc"
 

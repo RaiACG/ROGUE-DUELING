@@ -1,6 +1,6 @@
 // A blow lands (age 0 to 1): drawn spikes of light and ink shoot out of its middle inside a bright ring, as in an anime.
 shader_type spatial;
-render_mode unshaded, blend_premul_alpha, cull_disabled, depth_draw_never, depth_test_disabled, shadows_disabled;
+render_mode unshaded, blend_premul_alpha, cull_disabled, depth_draw_never, depth_test_disabled, shadows_disabled, fog_disabled;
 
 uniform vec4 tint : source_color = vec4(1.0);
 uniform vec4 heart : source_color = vec4(1.0); // the colour of its middle

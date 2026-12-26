@@ -1,6 +1,6 @@
 // What a blow leaves on the table for a while (age 0 to 1): a burnt star whose cracks glow and cool down.
 shader_type spatial;
-render_mode unshaded, blend_premul_alpha, cull_disabled, depth_draw_never, shadows_disabled;
+render_mode unshaded, blend_premul_alpha, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
 
 #include "res://shaders/noise.gdshaderinc"
 

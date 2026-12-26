@@ -1,6 +1,6 @@
 // The seal a monster is summoned from, lying on its zone (age 0 to 1).
 shader_type spatial;
-render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled;
+render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
 
 #include "res://shaders/circle.gdshaderinc"
 

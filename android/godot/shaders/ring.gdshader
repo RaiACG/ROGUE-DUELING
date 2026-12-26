@@ -1,6 +1,6 @@
 // An expanding shock ring (age 0 to 1).
 shader_type spatial;
-render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled;
+render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
 
 uniform vec4 tint : source_color = vec4(1.0);
 uniform float age = 0.0;

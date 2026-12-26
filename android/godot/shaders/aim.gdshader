@@ -1,6 +1,6 @@
 // The line of light from an attacking monster to its target: arrowheads that run along it, between two thin rails.
 shader_type spatial;
-render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled;
+render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
 
 uniform vec4 tint : source_color = vec4(0.3, 0.8, 1.0, 1.0);
 uniform float span = 4.0; // its length, by its width

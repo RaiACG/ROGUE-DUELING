@@ -2,7 +2,7 @@
 // a bright backdrop with slanted lights and speed lines; everything shifts at its own depth when the phone tilts.
 // `change` wipes to the next monster. The pictures hold the artwork, their alpha the monster's outline.
 shader_type spatial;
-render_mode unshaded, blend_mix, cull_disabled, depth_draw_never, shadows_disabled;
+render_mode unshaded, blend_mix, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
 
 uniform sampler2D picture : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D next : source_color, filter_linear_mipmap, repeat_disable;

@@ -1,7 +1,7 @@
 // A card strikes the table (age 0 to 1): light bursts out along its edges and runs over the stone in the card's own shape,
 // with rays and dust around it.
 shader_type spatial;
-render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled;
+render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
 
 uniform vec4 tint : source_color = vec4(1.0);
 uniform float age = 0.0;

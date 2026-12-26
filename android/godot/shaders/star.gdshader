@@ -1,6 +1,6 @@
 // The star behind the arena: a white core with a breathing corona and long thin rays. Always faces the camera.
 shader_type spatial;
-render_mode unshaded, blend_add, depth_draw_never, shadows_disabled, cull_disabled;
+render_mode unshaded, blend_add, depth_draw_never, shadows_disabled, cull_disabled, fog_disabled;
 
 uniform vec3 tint : source_color = vec3(0.3, 0.62, 1.0);
 uniform float strength = 1.0;

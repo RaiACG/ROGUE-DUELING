@@ -1,6 +1,6 @@
 // The great dial far below the table: the summoning seal, huge, slow and faint, with a glow at its heart.
 shader_type spatial;
-render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled;
+render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
 
 #include "res://shaders/circle.gdshaderinc"
 

@@ -1,6 +1,6 @@
 // A wave of pressure (age 0 to 1): a ball without a colour of its own that bends what is seen through its rim.
 shader_type spatial;
-render_mode unshaded, cull_back, depth_draw_never, shadows_disabled;
+render_mode unshaded, cull_back, depth_draw_never, shadows_disabled, fog_disabled;
 
 uniform sampler2D screen : hint_screen_texture, filter_linear_mipmap, repeat_disable;
 uniform vec4 tint : source_color = vec4(1.0);

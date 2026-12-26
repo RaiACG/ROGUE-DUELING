@@ -1,6 +1,6 @@
 // Two arms of light that wind into the centre and burst out again (age 0 to 1).
 shader_type spatial;
-render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled;
+render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
 
 uniform vec4 tint : source_color = vec4(1.0);
 uniform vec4 other : source_color = vec4(1.0, 0.5, 0.2, 1.0);

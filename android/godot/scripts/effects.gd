@@ -64,6 +64,8 @@ static func spark_mesh(size: float, color: Color, picture := "") -> QuadMesh:
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	# The air would be drawn over it a second time, right up to the corners of its square.
+	material.disable_fog = true
 	material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	material.vertex_color_use_as_albedo = true
 	material.albedo_color = color

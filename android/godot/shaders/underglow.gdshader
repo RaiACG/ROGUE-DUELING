@@ -1,6 +1,6 @@
 // The light the floating table throws around itself: the player's colour in front, the CPU's behind.
 shader_type spatial;
-render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled;
+render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
 
 uniform vec3 near : source_color = vec3(0.25, 0.6, 1.0);
 uniform vec3 far : source_color = vec3(1.0, 0.28, 0.3);

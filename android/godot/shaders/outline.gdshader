@@ -1,6 +1,6 @@
 // A soft light around a rectangle: usable cards, choosable zones and targets.
 shader_type spatial;
-render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled;
+render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
 
 uniform vec4 tint : source_color = vec4(0.2, 0.7, 1.0, 1.0);
 uniform vec2 inner = vec2(0.72, 0.8); // the card's share of this quad

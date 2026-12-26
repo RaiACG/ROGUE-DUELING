@@ -1,6 +1,6 @@
 // A current that shoots along its length (age 0 to 1): flames, water, a beam or darkness, by its settings.
 shader_type spatial;
-render_mode unshaded, blend_premul_alpha, cull_disabled, depth_draw_never, depth_test_disabled, shadows_disabled;
+render_mode unshaded, blend_premul_alpha, cull_disabled, depth_draw_never, depth_test_disabled, shadows_disabled, fog_disabled;
 
 uniform vec4 tint : source_color = vec4(1.0);
 uniform vec4 heart : source_color = vec4(1.0); // the colour of its middle
