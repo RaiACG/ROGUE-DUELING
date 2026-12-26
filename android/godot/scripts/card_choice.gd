@@ -24,6 +24,7 @@ const MORE := "CHOOSE MORE"
 const BADGE := 30.0
 const EDGE := 4.0
 const NAME_LETTERS := 20
+const LEAST_LETTERS := 14 # a long name shrinks to this before it is cut off
 const FILL := Color(0.02, 0.03, 0.065, 0.97)
 const WORDS := Color(1, 1, 1, 0.8)
 const CHOSEN := Hud.GOLD
@@ -131,7 +132,8 @@ func _add_wanted(card: Dictionary) -> void:
 	_content.add_child(picture)
 	var left := INSET + WANTED.x + GAP * 1.5
 	var width := size.x - left - INSET
-	var title := _hud.text_label(words.name, NAME_LETTERS)
+	var wide := _hud.headline.get_string_size(words.name, HORIZONTAL_ALIGNMENT_LEFT, -1, NAME_LETTERS).x
+	var title := _hud.text_label(words.name, maxi(int(NAME_LETTERS * minf(width / wide, 1.0)), LEAST_LETTERS))
 	title.add_theme_font_override("font", _hud.headline)
 	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	title.position = Vector2(left, GAP)

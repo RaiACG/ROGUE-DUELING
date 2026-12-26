@@ -35,6 +35,7 @@ const CPU = 1;
 const START_LP = 8000;
 const HAND_SIZE = 5;
 const SELECTION_HINT = 3; // HINT_SELECTMSG in constant.lua
+const SUMMON_HINT = 509; // HINTMSG_SPSUMMON in constant.lua
 const FACE_UP = 5; // OcgPosition.FACEUP
 // Why a card left its place, as the screen tells it apart: [the engine's reason, the event's word]. The first that fits.
 const MOVE_REASONS = [
@@ -552,8 +553,7 @@ export class DuelHost {
     switch (message.type) {
       case M.HINT:
         // What the next card selection is for ("Select a card to destroy").
-        if (message.hint_type === SELECTION_HINT)
-          this.hint = this.engine.description(message.hint);
+        if (message.hint_type === SELECTION_HINT) this.readHint(message.hint);
         return this.relicEvent(message);
       case M.NEW_TURN:
         this.turns++;
@@ -981,11 +981,21 @@ export class DuelHost {
     };
   }
 
-  // Whether the picked cards are enough. One that needs materials itself is what the next choices are for.
+  readHint(hint) {
+    this.hint = this.engine.description(hint);
+    this.isSummoning = Number(hint) === SUMMON_HINT;
+  }
+
+  // Whether the picked cards are enough. One to be summoned that needs materials is what the next choices are for.
   choose(prompt, picks, enough) {
     if (!enough(picks)) return false;
     const card = prompt.selects[picks[0]];
-    if (this.move && picks.length === 1 && needsMaterials(this.engine, card))
+    if (
+      this.move &&
+      this.isSummoning &&
+      picks.length === 1 &&
+      needsMaterials(this.engine, card)
+    )
       this.move.card = wantedCard(this.engine, card);
     return true;
   }

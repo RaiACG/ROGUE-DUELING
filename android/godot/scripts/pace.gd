@@ -39,7 +39,7 @@ const LOADING := 6.0
 const FAR_BEHIND := 2.2
 ## So many frames are looked at together, and this share of them may be late.
 const WINDOW := 60
-const TOLERATED := 0.3
+const TOLERATED := 0.12 # a recording showed 48 frames a second staying below 0.3
 
 ## Whether a duel is on: the menus need no measuring.
 var measuring := false:
