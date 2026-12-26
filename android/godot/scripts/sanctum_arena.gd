@@ -8,6 +8,7 @@ extends Arena
 const ART := "res://art/sanctum/%s.webp"
 const SURFACE := preload("res://shaders/sanctum_board.gdshader")
 const CLOUDS := preload("res://shaders/cloud_sea.gdshader")
+const NIGHT_SKY := preload("res://shaders/night_sky.gdshader")
 const TOWER := preload("res://shaders/tower.gdshader")
 const CRYSTAL := preload("res://shaders/crystal.gdshader")
 const HALO := preload("res://shaders/halo.gdshader")
@@ -42,21 +43,24 @@ const ORBIT_SPOT := Vector3(0, -3.2, 0)
 const ORBIT_SPEED := 0.02
 ## Lanterns on the left, mirrored on the right.
 const LANTERNS := [Vector3(-8.3, 0.8, -2.7), Vector3(-6.6, -0.4, -10.8), Vector3(-8.2, 0.2, 7.6)]
-const LANTERN_SIZE := 0.5
+const LANTERN_SIZE := 0.62
+const LANTERN_SIDES := 6
+const LANTERN_GIRTH := 0.46
+const LANTERN_HALF := 1.15 # from its waist to a tip
 const TOWER_WINDOWS := 1.6
 const CLOUD_DEPTH := -24.0
 const CLOUD_SIZE := 420.0
-## Floating towers: [place, size].
+## Floating towers: [place, size]. None shows only a piece of itself above the board while a duel is on.
 const TOWERS := [
-	[Vector3(-19, -9, -26), 1.5], [Vector3(21, -7, -34), 1.9], [Vector3(-34, -4, -62), 2.6], [Vector3(38, -2, -75), 3.0],
-	[Vector3(-15.5, -6, -9), 0.75], [Vector3(16.5, -7, -8), 0.8], [Vector3(-8, -14, -21), 1.0], [Vector3(10, -13, -26), 1.1],
+	[Vector3(-25, -9, -30), 1.5], [Vector3(21, -7, -34), 1.9], [Vector3(-34, -4, -62), 2.6], [Vector3(38, -2, -75), 3.0],
+	[Vector3(-19, -8, -9), 0.75], [Vector3(20, -9, -8), 0.8],
 	[Vector3(-8, -11, 13), 0.7], [Vector3(9, -12, 12), 0.75],
 ]
 const TURRET_FAR := 1.55
 const TURRET_SIZE := 0.46
 ## Shafts of light: [place, width, lean, strength]. None crosses the cards.
 const SHAFTS := [
-	[Vector3(-11, 3, -9), 4.5, -0.35, 0.3], [Vector3(-5.5, 5, -14), 3.0, -0.3, 0.22], [Vector3(3.5, 5, -15), 5.0, -0.3, 0.2],
+	[Vector3(-14, 3, -9), 4.5, -0.35, 0.3], [Vector3(-2.5, 5, -14), 3.0, -0.3, 0.22], [Vector3(3.5, 5, -15), 5.0, -0.3, 0.2],
 	[Vector3(11.5, 3, -10), 3.4, -0.28, 0.26],
 ]
 const SHAFT_LENGTH := 26.0
@@ -148,8 +152,10 @@ func _add_sky() -> void:
 	_add_environment(Color.BLACK)
 	environment.glow_intensity = GLOW
 	var sky := Sky.new()
-	var look := PanoramaSkyMaterial.new()
-	look.panorama = _picture("sky")
+	var look := ShaderMaterial.new()
+	look.shader = NIGHT_SKY
+	for part: String in ["clouds", "mist", "sky_light"]:
+		look.set_shader_parameter(part, _picture(part))
 	sky.sky_material = look
 	sky.radiance_size = Sky.RADIANCE_SIZE_256
 	sky.process_mode = Sky.PROCESS_MODE_QUALITY
@@ -303,32 +309,29 @@ func _add_orbit() -> void:
 		_place(self, SanctumShapes.moulding([SanctumShapes.circle(radius, 120)], Vector2(0.09, 0.16)), _far_gold, ORBIT_SPOT, false)
 
 
-## A crystal that hovers within two golden hoops.
+## A tall crystal set in gold at both ends, that hovers beside the board.
 func _add_lantern(at: Vector3) -> void:
 	var node := Node3D.new()
 	node.position = at
 	node.scale = Vector3.ONE * LANTERN_SIZE
 	add_child(node)
 	_lanterns.append(node)
-	var stone := SphereMesh.new()
-	# So few sides make a sphere a cut stone.
-	stone.radial_segments = 8
-	stone.rings = 3
-	stone.radius = 0.3
-	stone.height = 1.3
-	_lights.append(_add_mesh(node, stone, CRYSTAL).material_override)
-	var halo := _add_mesh(node, _quad(Vector2.ONE * 3.4), HALO)
+	var stone := CylinderMesh.new()
+	stone.radial_segments = LANTERN_SIDES
+	stone.rings = 0
+	stone.cap_top = false
+	stone.cap_bottom = false
+	for half: Array in [[0.0, 1.0, 0.5], [1.0, 0.0, -0.5]]:
+		var part: CylinderMesh = stone.duplicate()
+		part.top_radius = LANTERN_GIRTH * half[0]
+		part.bottom_radius = LANTERN_GIRTH * half[1]
+		part.height = LANTERN_HALF
+		_lights.append(_add_mesh(node, part, CRYSTAL, Vector3.UP * LANTERN_HALF * half[2]).material_override)
+	var halo := _add_mesh(node, _quad(Vector2.ONE * 4.0), HALO)
 	_lights.append(halo.material_override)
-	for i in 2:
-		var hoop := TorusMesh.new()
-		hoop.outer_radius = 0.98 - 0.16 * i
-		hoop.inner_radius = hoop.outer_radius - 0.07
-		hoop.rings = 40
-		hoop.ring_segments = 8
-		_place(node, hoop, _gold).rotation = Vector3(PI / 2 - 0.35 * i, 0.9 * i, 0)
 	for side: float in [1.0, -1.0]:
-		var tip := SanctumShapes.turned([[0.0, 0.94], [0.1, 1.0], [0.05, 1.08], [0.09, 1.15], [0.0, 1.55]])
-		_place(node, tip, _gold).rotation.x = 0.0 if side > 0 else PI
+		var cap := SanctumShapes.turned([[0.22, 0.86], [0.24, 0.92], [0.12, 1.12], [0.06, 1.3], [0.1, 1.38], [0.05, 1.46], [0.0, 1.95]])
+		_place(node, cap, _gold).rotation.x = 0.0 if side > 0 else PI
 
 
 ## Slender towers with onion domes, each with four turrets, on floating bases.

@@ -26,6 +26,7 @@ const DEAL_GAP := 1.05
 const DEAL_RISE := 0.03
 const DEAL_BEND := 0.03
 const DEAL_LEAN := 0.05
+const SIGHT := 260.0 # over the whole sea of clouds
 const MENU_SPOT := Vector3(0, 3.4, 11.5)
 const MENU_VIEW := Vector3(0, 6.4, -27)
 const MENU_DRIFT := Vector3(0.5, 0.25, 0)
@@ -71,7 +72,7 @@ func _ready() -> void:
 	set_notify_transform(true)
 	fov = FIELD_OF_VIEW
 	near = 0.1
-	far = 120.0
+	far = SIGHT
 
 
 ## Frames the field inside `area` (screen points).

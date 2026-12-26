@@ -1,137 +1,112 @@
-"""Paints the sky of the Celestial Sanctum (android/godot/art/sanctum).
+"""Paints the clouds that stand around the Celestial Sanctum (android/godot/art/sanctum/clouds.webp).
 
 usage: sanctum_sky.py
 
-Needs numpy and Pillow. Clouds are heaps of round billows, large ones covered with ever smaller ones, lit from one side in
-a few clear tones, as an anime background painter would lay them on.
+Needs numpy and Pillow. The picture goes halfway around the horizon and repeats; shaders/night_sky.gdshader sets it before
+the moon and the stars. A cloud is a field of density: moonlight comes from above and is lost the deeper it has to go, which
+gives bright rims, soft bodies and dark feet. `sky_light.webp` is the sky's former picture, a sunset. It is no longer seen
+but still lights the board.
 """
 
 import numpy as np
 from PIL import Image
-from sanctum_board import TARGET, blurred, noise, save, step
+from sanctum_board import TARGET, blurred, step
 
-SKY_SIZE = (4096, 2048)
-SEED = 5
+SIZE = (8192, 1024)
+SEED = 11
+OCTAVES = 6
+MARCH = 22  # steps towards the moon
+STRIDE = 7  # pixels each
+CRUMB = 34  # pixels
+LEAN = -0.45  # how far to the side the light comes from, for each pixel up
 # From shade to light.
-CLOUD_TONES = np.array(
+TONES = np.array(
     [
-        [0.13, 0.1, 0.4],
-        [0.3, 0.2, 0.66],
-        [0.62, 0.4, 0.86],
-        [1.0, 0.72, 0.86],
-        [1.0, 0.94, 0.9],
+        [0.035, 0.03, 0.15],
+        [0.11, 0.09, 0.34],
+        [0.3, 0.25, 0.62],
+        [0.66, 0.62, 0.95],
+        [1.0, 0.98, 1.0],
     ]
 )
-CLOUD_STEPS = [0.0, 0.3, 0.55, 0.8, 1.0]
-# The clear sky from the zenith to the horizon.
-SKY_TONES = np.array(
-    [
-        [0.03, 0.03, 0.16],
-        [0.1, 0.08, 0.38],
-        [0.32, 0.18, 0.66],
-        [0.86, 0.44, 0.78],
-        [1.0, 0.76, 0.76],
-    ]
-)
-SKY_STEPS = [0.0, 0.4, 0.68, 0.9, 1.0]
-LIGHT = np.array([-0.45, -0.65, 0.61])  # right, down, towards the eye
-STARS = 2600
-MOON = (0.5, 0.2, 105)  # its place as a share of the panorama, and its radius in pixels
+STEPS = [0.0, 0.2, 0.45, 0.75, 1.0]
+HAZE = np.array([0.2, 0.11, 0.38])
+# Banks from far to near: [height of the tops, how much they rise and fall, size of the largest puffs, haze].
+BANKS = [
+    [430, 260, 300, 0.55],
+    [250, 330, 430, 0.25],
+    [60, 260, 520, 0.0],
+]
 
 
-def toned(value, tones, steps):
-    return np.stack([np.interp(value, steps, tones[:, i]) for i in range(3)], axis=-1)
-
-
-def billows(shape, heaps, seed):
-    """The height of heaped clouds over a picture that repeats sideways and downwards. `heaps`: [x, y, radius]."""
+def puffs(size, seed):
+    """Round bumps with sharp valleys between them, in ever smaller octaves; repeats on all sides."""
+    width, tall = SIZE
     chance = np.random.default_rng(seed)
-    height = np.zeros(shape, np.float32)
-
-    def add(x, y, radius, base):
-        reach = int(radius) + 1
-        rows = np.arange(int(y) - reach, int(y) + reach + 1)
-        columns = np.arange(int(x) - reach, int(x) + reach + 1)
-        far = (columns[None] - x) ** 2 + (rows[:, None] - y) ** 2
-        dome = base + np.sqrt(np.maximum(radius**2 - far, 0))
-        part = np.ix_(rows % shape[0], columns % shape[1])
-        height[part] = np.where(
-            far < radius**2, np.maximum(height[part], dome), height[part]
+    down = np.fft.fftfreq(tall)[:, None]
+    along = np.fft.rfftfreq(width)[None]
+    pitch = np.hypot(down * 0.8, along)
+    total = np.zeros((tall, width), np.float32)
+    for octave in range(OCTAVES):
+        center = 2.0**octave / size
+        band = np.exp(-(((pitch - center) / (center * 0.45)) ** 2))
+        wave = np.fft.irfft2(
+            np.fft.rfft2(chance.standard_normal((tall, width))) * band,
+            s=(tall, width),
         )
-
-    def heap(x, y, radius, base, depth):
-        add(x, y, radius, base)
-        if depth == 0 or radius < 14:
-            return
-        for _ in range(9):
-            turn, far = chance.random() * 2 * np.pi, radius * chance.uniform(0.4, 0.85)
-            rise = base + np.sqrt(radius**2 - far**2) * 0.75
-            heap(
-                x + np.cos(turn) * far,
-                y + np.sin(turn) * far,
-                radius * chance.uniform(0.4, 0.62),
-                rise,
-                depth - 1,
-            )
-
-    for x, y, radius in heaps:
-        heap(x, y, radius, 0.0, 2)
-    return height
+        total += (np.abs(wave / wave.std()) * 0.52**octave).astype(np.float32)
+    return total - total.mean()
 
 
-def lit(height, softness):
-    """How much light falls on a cloud, from 0 to 1, with a little light in its hollows."""
-    # Mostly the large forms, so that the billows melt into one another.
-    smooth = 0.3 * blurred(height, softness) + 0.7 * blurred(height, softness * 5)
-    down, right = np.gradient(smooth)
-    normal = np.stack([-right, -down, np.ones_like(right)], axis=-1)
-    normal /= np.linalg.norm(normal, axis=-1, keepdims=True)
-    hollow = np.clip((smooth - blurred(height, 26)) / 40, -0.5, 0.5)
-    return np.clip(0.42 + 0.42 * (normal @ LIGHT) + 0.5 * hollow, 0, 1)
+def skyline(rise, seed):
+    """How high a bank stands at each place along the horizon."""
+    width = SIZE[0]
+    chance = np.random.default_rng(seed)
+    turn = np.arange(width) / width * 2 * np.pi
+    line = sum(
+        np.sin(turn * waves + chance.random() * 7) / waves**0.6
+        for waves in (2, 3, 5, 8, 13)
+    )
+    return line / np.abs(line).max() * rise
 
 
-def paint_sky():
-    width, tall = SKY_SIZE
-    level = np.linspace(0, 1, tall)[:, None] * np.ones(width)
-    shape = level.shape
-    # Above the horizon the sky, below it its mirror image, darker.
-    rise = np.where(level < 0.5, level * 2, 2 - level * 2)
-    wisps = noise(shape, 1.5, SEED, 2)
-    sky = toned(np.clip(rise + 0.07 * wisps, 0, 1), SKY_TONES, SKY_STEPS)
-    glow = step(0.1, 0.9, noise(shape, 1.7, SEED + 1, 2)) * step(0.95, 0.4, rise)
-    sky += glow[..., None] * np.array([0.34, 0.12, 0.5])
-    chance = np.random.default_rng(SEED)
-    stars = np.zeros(shape)
-    rows = (chance.random(STARS) ** 1.4 * tall * 0.42).astype(int)
-    stars[rows, chance.integers(0, width, STARS)] = chance.random(STARS) ** 3 * 14
-    sky += blurred(stars, 1.0)[..., None]
-    y, x = np.mgrid[0:tall, 0:width]
-    far = np.hypot(x - MOON[0] * width, y - MOON[1] * tall)
-    sky += (np.exp(-far / 260) * 0.4)[..., None] * np.array([0.8, 0.7, 1.0])
-    disc = step(MOON[2] + 1.5, MOON[2] - 1.5, far)[..., None]
-    sky = sky * (1 - disc) + disc * np.array([1.0, 0.95, 0.9])
-    # Banks of clouds stand along the horizon, the nearer ones lower and larger.
-    for bank, (line, size, count, haze) in enumerate(
-        ((0.475, 60, 60, 0.45), (0.505, 105, 46, 0.15))
-    ):
-        places = np.random.default_rng(SEED + 7 + bank)
-        heaps = [
-            (
-                places.random() * width,
-                tall * line + places.normal(0, size * 0.35),
-                size * places.uniform(0.6, 1.5),
-            )
-            for _ in range(count)
-        ]
-        height = billows(shape, heaps, SEED + bank)
-        color = toned(lit(height, 1.2), CLOUD_TONES, CLOUD_STEPS)
-        color = color * (1 - haze) + SKY_TONES[3] * haze
-        cover = step(0, 6, blurred(height, 0.8))[..., None]
-        sky = sky * (1 - cover) + color * cover
-    # The depth below is a calm violet: the sea of clouds lies over it.
-    below = step(0.5, 0.58, level)[..., None]
-    save("sky", sky * (1 - below) + CLOUD_TONES[1] * 0.8 * below)
+def lit(density):
+    """How much moonlight reaches each place, from 0 to 1."""
+    crossed = np.zeros_like(density)
+    for i in range(1, MARCH):
+        shifted = np.roll(density, (i * STRIDE, int(-i * STRIDE * LEAN)), (0, 1))
+        shifted[: i * STRIDE] = 0
+        crossed += np.clip(shifted, 0, 1)
+    return np.exp(-crossed * 0.24)
+
+
+def paint():
+    width, tall = SIZE
+    up = np.arange(tall, 0, -1, dtype=np.float32)[:, None]
+    color = np.zeros((tall, width, 3), np.float32)
+    cover = np.zeros((tall, width, 1), np.float32)
+    for bank, (top, rise, size, haze) in enumerate(BANKS):
+        line = top + skyline(rise, SEED + bank)[None]
+        density = (line - up) / size * 1.7 + puffs(size, SEED * 7 + bank) * 0.62
+        # A puff that hangs loose is no cloud.
+        density -= 1.2 * step(0.68, 0.42, blurred(step(0.0, 0.16, density), CRUMB))
+        light = lit(density)
+        # Within the shade the small puffs still catch what the sky gives.
+        near = density - np.roll(density, (10, 4), (0, 1))
+        shade = 0.16 + 0.2 * np.clip(near * 2.2, -0.5, 1) + 0.12 * up / tall
+        tone = np.clip(shade + light * 0.85, 0, 1)
+        paint_of = np.stack(
+            [np.interp(tone, STEPS, TONES[:, i]) for i in range(3)], axis=-1
+        )
+        veil = np.clip(haze + 0.75 * np.exp(-up / 150), 0, 1)[..., None]
+        paint_of = paint_of * (1 - veil) + HAZE * veil
+        here = step(0.0, 0.16, density)[..., None]
+        color = color * (1 - here) + paint_of * here
+        cover = cover * (1 - here) + here
+    picture = np.concatenate([color / np.maximum(cover, 0.001), cover], axis=-1)
+    picture = (np.clip(picture, 0, 1) * 255 + 0.5).astype(np.uint8)
+    Image.fromarray(picture, "RGBA").save(TARGET / "clouds.webp", quality=88)
 
 
 if __name__ == "__main__":
-    paint_sky()
+    paint()
