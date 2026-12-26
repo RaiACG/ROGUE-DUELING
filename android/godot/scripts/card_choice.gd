@@ -122,9 +122,10 @@ func _build() -> void:
 
 # The card the choice is for, and what it needs. A relic only borrows the picture of its card.
 func _add_wanted(card: Dictionary) -> void:
-	var code := int(card.code)
 	var relic := _hud.relic(card.get("relic") if card.get("relic") else "")
 	var words := relic if relic else card
+	# A relic that acts by itself hangs on no card.
+	var code := int(card.code) if card.code else int(relic.get("art", 0))
 	var picture := _hud.card_picture(code)
 	picture.position = Vector2(INSET, GAP * 1.5)
 	picture.size = WANTED

@@ -211,6 +211,7 @@ func _layout() -> void:
 	_stand_key_art()
 	_camera.safe = safe
 	_camera.hand_height = _hud.hand_room()
+	_camera.hand_span = _hud.hand_span()
 	_camera.far_hand_area = _hud.far_hand_area()
 	_camera.fit(_hud.field_area(), view)
 	for player in 2:
@@ -914,7 +915,7 @@ func _process(_delta: float) -> void:
 func _place_stats() -> void:
 	var stats := {}
 	# In a close-up they would stand before the scene.
-	if not _board.state.is_empty() and not _board.director.is_staged() and not _board.holds_up_card:
+	if not _board.state.is_empty() and not _screens.is_open() and not _board.director.is_staged() and not _board.holds_up_card:
 		for player in 2:
 			var row: Array = _board.state.sides[player].monsters
 			for sequence in row.size():

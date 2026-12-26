@@ -34,6 +34,8 @@ const SWOOP_TIME := 1.5
 
 var safe := Rect2()
 var hand_height := 120.0
+## From where to where the hand lies free of the plates.
+var hand_span := Vector2(0, INF)
 ## Where the CPU's hand is shown, whole.
 var far_hand_area := Rect2()
 var lifted := -1
@@ -113,7 +115,13 @@ func hand_place(player: int, index: int, count: int, face_up: bool) -> Transform
 	var room := safe.size.x * 0.62 if near_side else far_hand_area.size.x
 	var step := minf(width * 1.06, (room - width) / maxf(count - 1, 1))
 	var offset := index - (count - 1) / 2.0
-	var middle := Vector2(safe.get_center().x + offset * step, safe.end.y - height * 0.5)
+	var centre := safe.get_center().x
+	if near_side and hand_span.is_finite():
+		# A large hand moves over and closes up rather than lie under a plate.
+		step = minf(step, (hand_span.y - hand_span.x - width) / maxf(count - 1, 1))
+		var half := ((count - 1) * step + width) / 2
+		centre = clampf(centre, hand_span.x + half, hand_span.y - half)
+	var middle := Vector2(centre + offset * step, safe.end.y - height * 0.5)
 	if not near_side:
 		middle = far_hand_area.get_center() + Vector2(offset * step, 0)
 	else:

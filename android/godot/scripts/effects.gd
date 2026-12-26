@@ -16,6 +16,7 @@ const DOME := preload("res://shaders/dome.gdshader")
 const BLAST := preload("res://shaders/blast.gdshader")
 const SWORDS := preload("res://shaders/swords.gdshader")
 const HIT := preload("res://shaders/hit.gdshader")
+const NOVA := preload("res://shaders/nova.gdshader")
 const SPRITES := "res://art/particles/%s.png"
 ## How much larger a monster itself appears than a phantom.
 const HERO_SCALE := 1.5
@@ -99,7 +100,7 @@ static func _soft_dot() -> GradientTexture2D:
 ## which would hold up the move it belongs to. `at` must be in view.
 func warm_up(at: Vector3, picture: Texture2D) -> void:
 	for shader: Shader in [
-		RING, BEAM, CIRCLE, SLASH, SPIRIT, VORTEX, STREAK, STREAM, SLAM, DOME, BLAST, SWORDS, HIT, AimLine.SHADER,
+		RING, BEAM, CIRCLE, SLASH, SPIRIT, VORTEX, STREAK, STREAM, SLAM, DOME, BLAST, SWORDS, HIT, NOVA, AimLine.SHADER,
 	]:
 		shader_quad(shader, Vector2.ONE * UNSEEN, Color.BLACK, WARM_TIME).position = at
 	shatter(Transform3D(Basis.from_scale(Vector3.ONE * UNSEEN), at), picture, Color.BLACK)
@@ -164,6 +165,13 @@ func blast(at: Vector3, size: float, color: Color, time := 0.6, white := 1.0) ->
 func hit(at: Vector3, size: float, color: Color, heart: Color, time := 0.5) -> void:
 	var node := shader_quad(HIT, Vector2.ONE * size, color, time)
 	node.material_override.set_shader_parameter("heart", heart)
+	node.material_override.set_shader_parameter("seed", randf() * 40.0)
+	node.position = at
+
+
+## Light breaks out of a place in shafts, turned to the camera.
+func nova(at: Vector3, size: float, color: Color, time := 0.6) -> void:
+	var node := shader_quad(NOVA, Vector2.ONE * size, color, time)
 	node.material_override.set_shader_parameter("seed", randf() * 40.0)
 	node.position = at
 

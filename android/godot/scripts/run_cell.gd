@@ -28,6 +28,8 @@ const FADED := Color(0.42, 0.45, 0.55)
 const SHADOWED := Color(0.3, 0.32, 0.42)
 ## Height for a width, by kind.
 const SHAPES := {"card": 1185.0 / 813.0, "pack": 1.68, "relic": 0.97, "person": 1.12}
+## A duelist's picture may be this much taller than wide where there is room (item.shape).
+const TALLEST_PERSON := 1.6
 const WORD_HEIGHT := 54.0
 ## What a relic does may be read on it (item.told): TOLD_BELOW its name, or TOLD_BESIDE its picture in a low row.
 const TOLD_BELOW := "below"
@@ -76,7 +78,7 @@ static func height_of(what: Dictionary, width: float) -> float:
 	if what.get("told") == TOLD_BESIDE:
 		var lines := BESIDE_SOLD if what.has("price") else _lines_of(what, _beside_room(what, width), BESIDE_LETTER)
 		return maxf(BESIDE_PICTURE, BESIDE_NAME + lines * BESIDE_LINE + 10)
-	return width * SHAPES[what.kind] + foot_of(what, width) + price
+	return width * what.get("shape", SHAPES[what.kind]) + foot_of(what, width) + price
 
 
 # How many lines its text takes in this width.
@@ -181,7 +183,7 @@ func _add_told(letters: int, place: Rect2) -> void:
 
 # The picture above, the name on a band below it.
 func _build_pane() -> void:
-	var picture_height: float = size.x * SHAPES[item.kind]
+	var picture_height: float = size.x * item.get("shape", SHAPES[item.kind])
 	var foot := foot_of(item, size.x)
 	var room := Vector2(size.x, picture_height + foot)
 	_pane(_color, room)

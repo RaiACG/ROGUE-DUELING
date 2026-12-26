@@ -45,9 +45,9 @@ def opening_bonus(run: Run) -> int:
 def _swap(grown: int) -> str:
     limit = "n" if grown >= ANY_NUMBER else f"math.min(n,{SWAPPED})"
     return f"""do local s=Effect.GlobalEffect() s:SetType(EFFECT_TYPE_FIELD|EFFECT_TYPE_CONTINUOUS) s:SetCode(EVENT_PHASE_START|PHASE_DRAW)
-s:SetOperation(function(s) s:Reset() local n=Duel.GetFieldGroupCount(0,LOCATION_HAND,0) if n==0 then return end
+s:SetOperation(function(s) s:Reset() local n=Duel.GetFieldGroupCount(0,LOCATION_HAND,0) if n==0 then return end --[[relic-hint]]
 Duel.Hint(HINT_SELECTMSG,0,HINTMSG_TODECK) local g=Duel.SelectMatchingCard(0,aux.TRUE,0,LOCATION_HAND,0,0,{limit},nil)
-if not g or #g==0 then return end --[[relic-hint]] local k=Duel.SendtoDeck(g,nil,SEQ_DECKSHUFFLE,REASON_RULE) Duel.ShuffleDeck(0) if k>0 then Duel.Draw(0,k,REASON_RULE) end
+if not g or #g==0 then return end local k=Duel.SendtoDeck(g,nil,SEQ_DECKSHUFFLE,REASON_RULE) Duel.ShuffleDeck(0) if k>0 then Duel.Draw(0,k,REASON_RULE) end
 end) Duel.RegisterEffect(s,0) end"""
 
 

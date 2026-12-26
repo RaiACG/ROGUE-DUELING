@@ -100,7 +100,7 @@ const NEWS_TOP := 96.0
 ## The height of the relics' row on an upright display.
 const RELIC_ROW := RelicBar.TILE + 17.0
 ## How much taller a question is that names the relic it comes from.
-const RELIC_LINE := 26.0
+const QUESTION_LETTERS := 17
 const MENU_BUTTON := Vector2(46, 42)
 const NOWHERE := Vector2.INF
 const ASKING_BUTTON := Vector2(46, 30)
@@ -114,6 +114,8 @@ const MARGIN := 10.0
 const FAR_HAND := 56.0 # height of the CPU's hand cards
 ## How far from the card panel a tapped card's buttons still fit.
 const DETAIL_ROOM := 60.0
+## The same at its side, where the buttons over a tapped card stand.
+const DETAIL_SIDE := 110.0
 ## How far above a tapped card its buttons reach.
 const ACTIONS_ROOM := 78.0
 const ABOVE_PANELS := 2
@@ -362,6 +364,13 @@ func _place_relics(tall: bool) -> void:
 
 
 ## How high the player's hand is, in points.
+## From where to where the hand has the display's lower edge to itself.
+func hand_span() -> Vector2:
+	if safe.size.y > safe.size.x:
+		return Vector2(safe.position.x, safe.end.x)
+	return Vector2(safe.position.x + PLATE.x + MARGIN, safe.end.x - PHASE_BUTTON.x - MARGIN)
+
+
 func hand_room() -> float:
 	return clampf(safe.size.y * 0.2, 92.0, 150.0)
 
@@ -394,6 +403,8 @@ func _duel_parts() -> Array[Control]:
 func _show_duel(shown: bool) -> void:
 	for node in _duel_parts():
 		node.visible = shown
+	if shown and not _phase.text:
+		_phase.modulate.a = 0.0
 	offer_extra([])
 
 
@@ -433,6 +444,8 @@ func show_phase(phase: int) -> void:
 	# The Battle Phase has several steps (8 to 128).
 	_phase.text = PHASES.get(phase, "BATTLE" if phase > PHASE_BATTLE and phase < PHASE_MAIN_2 else "")
 	_phase.lit = PHASES.values().find(_phase.text) + 1
+	# Before the first turn there is nothing to tell.
+	_phase.modulate.a = 1.0 if _phase.text else 0.0
 
 
 # --- relics ---
@@ -807,7 +820,7 @@ func show_card(code: int, tapped := Vector2.INF) -> void:
 	var panel := CutPanel.new(Color(BLUE, 0.8), 14.0)
 	panel.size = Vector2(minf(safe.size.x - 90, 480), 168) if tall else Vector2(236, safe.size.y - PLATE.y - MARGIN * 3)
 	panel.position = safe.position + Vector2(0, PLATE.y + 4 if tall else 0.0)
-	var room := panel.get_rect().grow_individual(0, 0, DETAIL_ROOM, DETAIL_ROOM)
+	var room := panel.get_rect().grow_individual(0, 0, DETAIL_SIDE, DETAIL_ROOM)
 	var below := _plates[0].position.y - panel.size.y - MARGIN
 	if tall and tapped.y < below - ACTIONS_ROOM / 2:
 		panel.position.y = below
@@ -1029,12 +1042,13 @@ func _sheet(title: String, size: Vector2, heading := 48.0) -> CutPanel:
 	sheet.fill = Color(0.02, 0.03, 0.065, 0.96)
 	sheet.mouse_filter = Control.MOUSE_FILTER_STOP
 	sheet.size = size
-	var label := text_label(title, 17)
-	label.size = Vector2(size.x - 28, heading)
+	var label := text_label(title, QUESTION_LETTERS)
+	# Before it has a place: from then on a label keeps the width that its words have on one line.
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.position = Vector2(14, 6)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.size = Vector2(size.x - 28, heading)
 	sheet.add_child(label)
 	_question = sheet
 	_root.add_child(sheet)
@@ -1063,9 +1077,14 @@ func ask_buttons(ask: Dictionary) -> void:
 	var width := minf(safe.size.x - 24, 430)
 	var rows := 1 if pair else options.size()
 	var asking := relic(ask.get("relic", ""))
-	var top := 58.0 + (RELIC_LINE if asking else 0.0)
+	if not asking and ask.get("card"):
+		asking = ask.card
+	var heading: String = "%s\n%s" % [asking.name, ask.title] if asking.get("name") else ask.title
+	# A long question has the lines it needs.
+	var words := look.default_font.get_multiline_string_size(heading, HORIZONTAL_ALIGNMENT_CENTER, width - 28, QUESTION_LETTERS)
+	var top := maxf(58.0, words.y + 30)
 	var height := minf(top + 16 + rows * 50, safe.size.y - 20)
-	var sheet := _sheet("%s\n%s" % [asking.name, ask.title] if asking else ask.title, Vector2(width, height), top - 10)
+	var sheet := _sheet(heading, Vector2(width, height), top - 10)
 	var scroll := ScrollContainer.new()
 	scroll.position = Vector2(14, top)
 	scroll.size = Vector2(width - 28, height - top - 12)

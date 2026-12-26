@@ -110,6 +110,9 @@ const cardPlace = (card) => ({
 // The place of an option that belongs to no card on the table.
 const NOWHERE = { p: PLAYER, l: 0, s: 0 };
 
+// Questions that name the card they are for.
+const ASKED_FOR = ["cards", "choice"];
+
 export class DuelHost {
   // engine: an initialised MobileDuel. send: called with every message for the screen.
   constructor(engine, send) {
@@ -228,7 +231,7 @@ export class DuelHost {
       events: this.events.length,
       kept: { hint, scales, turns, pendulumTurn, picks },
       cause: this.context.cause,
-      solving: this.context.solving,
+      asked: { solving: this.context.solving, relic: this.context.relic },
       windows: { last: this.windows.last, offered: this.windows.offered },
     };
   }
@@ -239,7 +242,7 @@ export class DuelHost {
     this.events.length = mark.events;
     Object.assign(this, mark.kept);
     this.context.cause = mark.cause;
-    this.context.solving = mark.solving;
+    Object.assign(this.context, mark.asked);
     Object.assign(this.windows, mark.windows);
     this.replaying = true;
     try {
@@ -675,7 +678,8 @@ export class DuelHost {
 
   deliver(built) {
     const { move } = this;
-    const { solving } = this.context;
+    const asker = this.context.asker();
+    const { kind = "choice" } = built.message;
     this.ask = {
       ...built,
       message: {
@@ -687,7 +691,7 @@ export class DuelHost {
         max: 1,
         cancel: false,
         ...built.message,
-        ...(solving && built.message.kind === "cards" && { card: solving }),
+        ...(asker && ASKED_FOR.includes(kind) && { card: asker }),
         ...(move && { undo: true, card: move.card }),
         // The screen does not show yet what the move has changed.
         ...(move?.moved && { sheet: true }),

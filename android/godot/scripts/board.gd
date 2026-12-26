@@ -798,16 +798,17 @@ func _on_damage(event: Dictionary) -> void:
 # colour of the `attribute` that struck or, when no monster did (0), in red.
 func _finish(loser: int, attribute: int) -> void:
 	var color: Color = Strikes.COLORS.get(attribute, FINISH_COLOR)
-	var heart: Color = Strikes.BURST_HEARTS.get(attribute, Strikes.HEARTS.get(attribute, FINISH_HEART))
 	var at := _duelist_place(loser)
 	fx.crack(camera.unproject_position(at))
 	fx.rush(camera.unproject_position(at), FINISH_TIME)
 	sounds.play("divine_hit", 0.8)
 	# A white burst of this size would dazzle: only its heart is bright.
 	effects.blast(at, FINISH_SIZE, color.darkened(0.25), FINISH_TIME, 0.0)
-	effects.blast(at, DIRECT_SIZE, color, FINISH_TIME * 0.6, 0.6)
-	effects.dome(at, FINISH_SIZE, color, false, FINISH_TIME)
-	strikes.impacts.explode(at, FINISH_SIZE * 0.45, color, heart, Strikes.smoke_of(attribute), FINISH_TIME)
+	# A blow has brought its own dome of light; a second one over the whole display only costs frames.
+	if not attribute:
+		effects.blast(at, DIRECT_SIZE, color, FINISH_TIME * 0.6, 0.6)
+		effects.dome(at, FINISH_SIZE, color, false, FINISH_TIME)
+	strikes.burst(at, FINISH_SIZE * 0.45, attribute, color, FINISH_HEART, FINISH_TIME)
 	strikes.impacts.shock(at, FINISH_SIZE, color, FINISH_TIME * 0.7)
 	strikes.impacts.lamp(at, color, FINISH_LAMP, FINISH_TIME, FINISH_SIZE)
 	strikes.impacts.debris(at, color, FINISH_DEBRIS, FINISH_THROW)

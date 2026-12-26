@@ -30,9 +30,8 @@ const HEARTS := {
 }
 ## The heart of a burst: black, it would leave a flat hole in the dark's.
 const BURST_HEARTS := {DARK: Color(0.94, 0.8, 1.0)}
-## What an explosion cools down to; that of light burns out in gold and leaves no smoke.
+## Attributes whose blows are pure light: they break out in shafts (Effects.nova) instead of fire.
 const GOLDEN: Array[int] = [LIGHT, DIVINE]
-const EMBER := Color(1.0, 0.48, 0.1)
 ## Walls that stand up where a blow lands (Impacts.funnel).
 const SPLASH_WALL := {"foot": 0.9, "mouth": 2.1, "height": 2.6, "spin": 0.15, "slant": 0.6, "torn": 0.9, "falls": 1.0}
 const TORNADO := {"foot": 0.45, "mouth": 1.7, "height": 4.4, "spin": 2.2, "slant": 7.0, "torn": 0.25}
@@ -72,6 +71,7 @@ const STRONG_SCALE := 1.45
 const CRACKS := 9
 const RAYS := 12
 const GALE_CUTS := 4
+const NOVA_SIZE := 3.4 # a burst of light, against the size of a fireball
 const FLAMES := 6
 const SPLASHES := 3
 const HIT_HEIGHT := Vector3.UP * 0.4
@@ -99,10 +99,6 @@ static func attribute_of(attributes: int) -> int:
 		if attributes & attribute:
 			return attribute
 	return EARTH
-
-
-static func smoke_of(attribute: int) -> Color:
-	return EMBER if attribute in GOLDEN else Impacts.SMOKE
 
 
 func charge(at: Vector3, attribute: int, strong: bool, time: float) -> void:
@@ -135,7 +131,9 @@ func land(at: Vector3, attribute: int, strong: bool) -> void:
 	effects.hit(at + HIT_HEIGHT, BLOW_SIZE * size, color, HEARTS[attribute])
 	effects.ring(at, BLOW_SIZE * size, color, 0.45)
 	impacts.lamp(at, color, HIT_LAMP * size, HIT_LAMP_TIME)
-	impacts.scorch(at, SCORCH_SIZE * size, color)
+	# A blow at a player lands beyond the table: there is no ground to burn.
+	if absf(at.z) < Places.MAT.y:
+		impacts.scorch(at, SCORCH_SIZE * size, color)
 	effects.after(ANSWER_DELAY, _answer.bind(at, attribute, size))
 
 
@@ -176,10 +174,18 @@ static func _sized(form: Dictionary, size: float) -> Dictionary:
 	return larger
 
 
+## The burst of a duel's last blow: light breaks out in shafts, everything else in fire of its colour.
+func burst(at: Vector3, size: float, attribute: int, color: Color, heart: Color, time: float) -> void:
+	if attribute in GOLDEN:
+		effects.nova(at, size * NOVA_SIZE, color, time)
+	else:
+		impacts.explode(at, size, color, BURST_HEARTS.get(attribute, HEARTS.get(attribute, heart)), Impacts.SMOKE, time)
+
+
 # The table cracks around the target and chunks fly up.
 func _quake(at: Vector3, color: Color, size: float) -> void:
 	impacts.spikes(at, 2.2 * size, color)
-	impacts.explode(at, HIT_SIZE * 0.8 * size, color, HEARTS[EARTH], smoke_of(EARTH), 0.7)
+	impacts.explode(at, HIT_SIZE * 0.8 * size, color, HEARTS[EARTH], Impacts.SMOKE, 0.7)
 	for i in CRACKS:
 		var length := randf_range(2.0, 3.6) * size
 		effects.streak(at, TAU * i / CRACKS + randf_range(-0.2, 0.2), length, 0.9, color, 1.0, randf_range(-0.25, 0.25))
@@ -191,7 +197,7 @@ func _quake(at: Vector3, color: Color, size: float) -> void:
 # Waves run out, one behind the other, and the water shoots up.
 func _flood(at: Vector3, color: Color, size: float) -> void:
 	impacts.funnel(at, color, HEARTS[WATER], _sized(SPLASH_WALL, size), 0.95)
-	impacts.explode(at, HIT_SIZE * 0.55 * size, color, HEARTS[WATER], smoke_of(WATER), 0.5)
+	impacts.explode(at, HIT_SIZE * 0.55 * size, color, HEARTS[WATER], Impacts.SMOKE, 0.5)
 	for i in SPLASHES:
 		effects.after(i * 0.1, func() -> void: effects.ring(at, (3.4 + i * 1.3) * size, color, 0.7))
 	effects.beam(at, 1.5 * size, 3.2 * size, color, 0.55)
@@ -200,7 +206,7 @@ func _flood(at: Vector3, color: Color, size: float) -> void:
 
 # Flames burst out all around the target.
 func _blaze(at: Vector3, color: Color, size: float) -> void:
-	impacts.explode(at, HIT_SIZE * 1.15 * size, color, HEARTS[FIRE], smoke_of(FIRE), 1.0)
+	impacts.explode(at, HIT_SIZE * 1.15 * size, color, HEARTS[FIRE], Impacts.SMOKE, 1.0)
 	impacts.funnel(at, color, HEARTS[FIRE], _sized(FIRE_WALL, size), 0.8)
 	for i in FLAMES:
 		var turn := TAU * i / FLAMES
@@ -223,7 +229,7 @@ func _gale(at: Vector3, color: Color, size: float) -> void:
 # A column of light with rays to all sides.
 func _dawn(at: Vector3, color: Color, size: float) -> void:
 	impacts.funnel(at, color, HEARTS[LIGHT], _sized(LIGHT_WALL, size), 0.7)
-	impacts.explode(at, HIT_SIZE * 0.55 * size, color, HEARTS[LIGHT], smoke_of(LIGHT), 0.6)
+	effects.nova(at + HIT_HEIGHT, HIT_SIZE * 2.4 * size, color, 0.7)
 	effects.beam(at, 1.1 * size, 5.0, color, 0.6)
 	effects.flash(at + HIT_HEIGHT, "star_09", 5.0 * size, color, 0.4)
 	for i in RAYS:
@@ -236,6 +242,6 @@ func _abyss(at: Vector3, color: Color, size: float) -> void:
 	effects.gather(at, color, 7, 2.6 * size, 0.22)
 	impacts.funnel(at, color, HEARTS[DARK], _sized(DARK_WALL, size), 0.9)
 	effects.after(0.22, func() -> void:
-		impacts.explode(at, HIT_SIZE * size, color, BURST_HEARTS[DARK], smoke_of(DARK), 0.9)
+		impacts.explode(at, HIT_SIZE * size, color, BURST_HEARTS[DARK], Impacts.SMOKE, 0.9)
 		effects.flash(at + HIT_HEIGHT, "smoke_04", 5.5 * size, color, 0.7)
 		effects.lightning(at, 3.6 * size, color, 4))

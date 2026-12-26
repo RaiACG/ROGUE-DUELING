@@ -2,7 +2,7 @@
 // each card on offer would do (DuelHost.build).
 import { L, M } from "../engine/duel.js";
 import { isExtraDeckCard } from "../engine/extra-deck.js";
-import { relicByHand } from "./duel-relics.js";
+import { actingRelic, relicByHand } from "./duel-relics.js";
 import { OcgPhase as Phase } from "../../vendor/package/dist/index.js";
 
 const PLAYER = 0;
@@ -61,6 +61,7 @@ export class AskContext {
     this.cause = null;
     this.links = [];
     this.solving = null; // the card whose effect resolves now ({code, name, text, relic}): what a choice is for
+    this.relic = null; // the player's relic that has just acted, until something comes of it
   }
 
   watch(message) {
@@ -68,9 +69,26 @@ export class AskContext {
     this.followChain(message);
   }
 
+  // The card or relic a choice is for that no move of the player's has begun, or null.
+  asker() {
+    return (
+      this.solving ||
+      (this.relic && { code: 0, name: "", text: "", relic: this.relic })
+    );
+  }
+
   followChain(message) {
     switch (message.type) {
+      case M.HINT:
+        if (message.player === PLAYER)
+          this.relic = actingRelic(this.engine, message) || this.relic;
+        break;
+      case M.MOVE:
+      case M.NEW_PHASE:
+        this.relic = null;
+        break;
       case M.CHAINING:
+        this.relic = null;
         this.links[message.chain_size - 1] = {
           code: message.code,
           name: this.engine.name(message.code),

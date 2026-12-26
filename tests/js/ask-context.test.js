@@ -35,3 +35,18 @@ test("the link that resolves is what a choice is for", () => {
   context.watch({ type: M.CHAIN_SOLVING, chain_size: 1 });
   expect(context.solving.name).toBe("Card 1");
 });
+
+test("a relic that acts by itself is what its choice is for, until cards move", () => {
+  const RELIC_HINT = 1800000000; // passives.py
+  const engine = { aiModifiers: { relicFeedback: ["second_chance"] } };
+  const context = new AskContext(engine, String);
+  context.watch({
+    type: M.HINT,
+    hint_type: 2,
+    player: 0,
+    hint: BigInt(RELIC_HINT),
+  });
+  expect(context.asker().relic).toBe("second_chance");
+  context.watch({ type: M.MOVE });
+  expect(context.asker()).toBe(null);
+});

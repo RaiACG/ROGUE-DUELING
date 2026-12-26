@@ -42,6 +42,9 @@ const POP_CELLS := 20
 const POP_STEP := 0.022
 ## A section marked `slim` leaves the room to what follows it.
 const SLIM := 0.6
+## How far large items shrink and grow, as shares of the width they would like.
+const LEAST_BIG := 0.6
+const MOST_BIG := 1.5
 ## A page that is a little too tall draws its items this much smaller, if that puts all of them in sight.
 const SHRINK := [1.0, 0.93, 0.86, 0.8, 0.74]
 ## The list sinks into the dark where it goes on below the display.
@@ -57,6 +60,7 @@ var _content: Control
 var _more: CutButton
 var _fade: TextureRect
 var _shrink := 1.0
+var _big_room := 0.0 # the height left for a section of large items
 # Where each titled section starts in the list: [title, top].
 var _marks: Array = []
 var _search := ""
@@ -324,6 +328,10 @@ func _fill() -> void:
 	var row_top := 0.0
 	var shown := 0
 	_marks.clear()
+	_big_room = _scroll.size.y
+	for section: Dictionary in sections:
+		if not section.get("big"):
+			_big_room -= _height_of(section, _scroll.size.x)
 	_shrink = _fitting_shrink(sections)
 	for i in sections.size():
 		var section: Dictionary = sections[i]
@@ -443,20 +451,34 @@ func _grid_of(section: Dictionary, items: Array, wide: float) -> Dictionary:
 	if items[0].kind == "relic" and not items[0].has("told") and (wide + GAP) / items.size() - GAP >= RELIC_LEAST:
 		columns = maxi(columns, items.size())
 	var fitting := (wide + GAP) / columns - GAP
-	# A few large cells grow into the free width, but never taller than the list.
-	if section.get("big") and items.size() < columns:
-		columns = items.size()
-		fitting = minf((wide + GAP) / columns - GAP, wish * 1.5)
 	var tallest := func(width: float) -> float:
 		return items.map(func(item: Dictionary) -> float: return RunCell.height_of(item, width)).max()
-	while section.get("big") and items.size() <= columns and tallest.call(fitting) > _scroll.size.y and fitting > wish * 0.7:
-		fitting -= 4
+	if section.get("big"):
+		var best := _largest_fit(items.size(), wide, wish, tallest)
+		if best:
+			columns = best.columns
+			fitting = best.width
 	var row_height: float = tallest.call(fitting) + GAP
 	if columns == 1:
 		# Rows of one are as high as each needs: on average this much.
 		row_height = items.reduce(func(sum: float, item: Dictionary) -> float: return sum + RunCell.height_of(item, fitting), 0.0) \
 				/ items.size() + GAP
 	return {"columns": columns, "width": fitting, "row_height": row_height}
+
+
+# The columns that let large items be the largest with all of them in sight, beside the page's other sections; empty when
+# they would become too small.
+func _largest_fit(count: int, wide: float, wish: float, tallest: Callable) -> Dictionary:
+	var best := {}
+	var least := wish * LEAST_BIG
+	for columns in range(1, count + 1):
+		var rows := ceili(count / float(columns))
+		var width := minf((wide + GAP) / columns - GAP, wish * MOST_BIG)
+		while width >= least and rows * (tallest.call(width) + GAP) > _big_room:
+			width -= 4
+		if width >= least and width > best.get("width", 0.0):
+			best = {"columns": columns, "width": width}
+	return best
 
 
 # Puts the section's items in rows, in the middle when they do not fill one; returns where the next section starts.
@@ -473,6 +495,13 @@ func _add_cells(section: Dictionary, place: Rect2, before: int) -> float:
 	if items[0].get("told") == RunCell.TOLD_BELOW:
 		var foot: float = items.map(func(item: Dictionary) -> float: return RunCell.foot_of(item, fitting)).max()
 		items = items.map(func(item: Dictionary) -> Dictionary: return item.merged({"foot": foot}))
+	if section.get("big") and items[0].kind == "person" and items.size() == columns:
+		# One row of duelists stands tall and in the middle of the room it has.
+		var foot: float = items.map(func(item: Dictionary) -> float: return RunCell.foot_of(item, fitting)).max()
+		var shape := clampf((_big_room - foot - GAP) / fitting, RunCell.SHAPES.person, RunCell.TALLEST_PERSON)
+		items = items.map(func(item: Dictionary) -> Dictionary: return item.merged({"shape": shape}))
+		row_height = fitting * shape + foot + GAP
+		top += maxf(0.0, (_big_room - row_height) / 2)
 	var passed := 0.0
 	for i in items.size():
 		var row := floori(i / float(columns))

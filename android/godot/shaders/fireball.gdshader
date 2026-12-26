@@ -14,7 +14,7 @@ uniform float seed = 0.0;
 uniform float lumps = 0.42; // how far it billows
 
 const float HEART_LIGHT = 1.2;
-const float HOLLOW = 0.5; // how much of its light reaches between two billows
+const float HOLLOW = 0.55; // how much of its light reaches between two billows, which keeps the attack's colour: grey dulls gold
 
 varying vec3 ball;
 varying float swell;
@@ -40,7 +40,8 @@ void fragment() {
 	color = mix(color, heart.rgb * HEART_LIGHT, smoothstep(0.82, 0.9, heat));
 	// Its billows stand out from the hollows between them, except where it still glows white.
 	float raised = smoothstep(0.28, 0.62, swell * 0.7 + fine * 0.3);
-	color *= mix(mix(HOLLOW, 1.12, raised), 1.0, smoothstep(0.7, 0.95, heat));
+	vec3 hollow = mix(vec3(HOLLOW), tint.rgb * tint.rgb, 0.6);
+	color *= mix(mix(hollow, vec3(1.12), raised), vec3(1.0), smoothstep(0.7, 0.95, heat));
 	// A fine line of light along its rim lifts it off the table.
 	color += tint.rgb * smoothstep(0.45, 0.2, facing) * 0.35;
 	ALBEDO = color;
