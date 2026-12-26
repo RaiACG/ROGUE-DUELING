@@ -211,11 +211,11 @@ func _hang(code: int, number: int, place: Array, back: int) -> void:
 	var label := Label3D.new()
 	label.text = str(number)
 	label.font = _font
-	label.font_size = 160
+	label.font_size = 165
 	label.outline_size = 24
 	label.pixel_size = 0.0034
-	label.modulate = Color.WHITE
-	label.outline_modulate = NUMBER_COLOR
+	label.modulate = NUMBER_COLOR.lightened(0.75)
+	label.outline_modulate = NUMBER_COLOR.darkened(0.88)
 	label.no_depth_test = true
 	label.render_priority = 2
 	label.outline_render_priority = 1
