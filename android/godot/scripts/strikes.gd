@@ -28,6 +28,8 @@ const HEARTS := {
 	EARTH: Color(1.0, 0.9, 0.65), WATER: Color(0.85, 0.97, 1.0), FIRE: Color(1.0, 0.93, 0.55),
 	WIND: Color(0.9, 1.0, 0.92), LIGHT: Color.WHITE, DARK: Color(0.05, 0.0, 0.12), DIVINE: Color(1.0, 0.98, 0.85),
 }
+## The heart of a burst: black, it would leave a flat hole in the dark's.
+const BURST_HEARTS := {DARK: Color(0.94, 0.8, 1.0)}
 ## What an explosion cools down to; that of light burns out in gold and leaves no smoke.
 const GOLDEN: Array[int] = [LIGHT, DIVINE]
 const EMBER := Color(1.0, 0.48, 0.1)
@@ -234,6 +236,6 @@ func _abyss(at: Vector3, color: Color, size: float) -> void:
 	effects.gather(at, color, 7, 2.6 * size, 0.22)
 	impacts.funnel(at, color, HEARTS[DARK], _sized(DARK_WALL, size), 0.9)
 	effects.after(0.22, func() -> void:
-		impacts.explode(at, HIT_SIZE * size, color, HEARTS[DARK], smoke_of(DARK), 0.9)
+		impacts.explode(at, HIT_SIZE * size, color, BURST_HEARTS[DARK], smoke_of(DARK), 0.9)
 		effects.flash(at + HIT_HEIGHT, "smoke_04", 5.5 * size, color, 0.7)
 		effects.lightning(at, 3.6 * size, color, 4))

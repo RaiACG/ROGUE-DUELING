@@ -228,6 +228,7 @@ export class DuelHost {
       events: this.events.length,
       kept: { hint, scales, turns, pendulumTurn, picks },
       cause: this.context.cause,
+      solving: this.context.solving,
       windows: { last: this.windows.last, offered: this.windows.offered },
     };
   }
@@ -238,6 +239,7 @@ export class DuelHost {
     this.events.length = mark.events;
     Object.assign(this, mark.kept);
     this.context.cause = mark.cause;
+    this.context.solving = mark.solving;
     Object.assign(this.windows, mark.windows);
     this.replaying = true;
     try {
@@ -673,6 +675,7 @@ export class DuelHost {
 
   deliver(built) {
     const { move } = this;
+    const { solving } = this.context;
     this.ask = {
       ...built,
       message: {
@@ -684,6 +687,7 @@ export class DuelHost {
         max: 1,
         cancel: false,
         ...built.message,
+        ...(solving && built.message.kind === "cards" && { card: solving }),
         ...(move && { undo: true, card: move.card }),
         // The screen does not show yet what the move has changed.
         ...(move?.moved && { sheet: true }),

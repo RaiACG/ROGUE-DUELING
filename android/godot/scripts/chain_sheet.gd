@@ -36,6 +36,7 @@ var _hud: Hud
 var _options: Array
 var _accent: Color
 var _choice := 0
+var _headline := "" # what the banner says
 # The pictures in the row of cards to choose from.
 var _row: Array[Control] = []
 # What changes with the choice.
@@ -53,6 +54,7 @@ func _init(hud: Hud, ask: Dictionary, area: Rect2) -> void:
 	size.x = minf(area.size.x, WIDTH)
 	var top := 0.0
 	if ask.why:
+		_headline = ask.why
 		_build_banner(ask, Rect2(0, top, size.x, BANNER_HEIGHT))
 		top += BANNER_HEIGHT
 	top += GAP
@@ -209,9 +211,12 @@ func _choose(index: int) -> void:
 	var relic := _hud.relic(option.get("relic", ""))
 	var left := PICTURE.x + INSET
 	var room := _detail.size.x - left
-	var title := _line(_detail, relic.name if relic else option.name, 18, Rect2(left, -2, room, 28))
-	_set_headline(title)
-	var top := 30.0
+	var title: String = relic.name if relic else option.name
+	var top := 0.0
+	# A card that answers to its own summon is named by the banner already.
+	if title != _headline:
+		_set_headline(_line(_detail, title, 18, Rect2(left, -2, room, 28)))
+		top = 30.0
 	if option.what:
 		_add_chip(option.what, Rect2(left, top, room, CHIP_HEIGHT))
 		top += CHIP_HEIGHT + 6

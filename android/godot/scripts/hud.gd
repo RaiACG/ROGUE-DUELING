@@ -31,6 +31,8 @@ const RED := Color(1.0, 0.36, 0.42)
 const GOLD := Color(1.0, 0.8, 0.38)
 const GREEN := Color(0.4, 1.0, 0.65)
 const PHASES := {1: "DRAW", 2: "STANDBY", 4: "MAIN 1", 8: "BATTLE", 256: "MAIN 2", 512: "END"}
+const PHASE_BATTLE := 8
+const PHASE_MAIN_2 := 256
 const PHASE_NAMES := {
 	1: "DRAW PHASE", 2: "STANDBY PHASE", 4: "MAIN PHASE 1", 8: "BATTLE PHASE", 256: "MAIN PHASE 2", 512: "END PHASE",
 }
@@ -43,9 +45,9 @@ const LIFE_FILL_TIME := 1.0
 const WORD_LETTERS := 104.0
 const WORD_SHARE := 0.15
 const ACTION_NAMES := {
-	"summon": "Summon", "special": "Special", "pendulum": "Pendulum Summon", "set": "Set",
+	"summon": "Summon", "special": "Special Summon", "pendulum": "Pendulum Summon", "set": "Set",
 	"activate": "Activate", "effect": "Effect", "scale": "Pendulum",
-	"position": "Turn", "attack": "Attack",
+	"position": "Position", "attack": "Attack",
 	"battle-phase": "Battle Phase", "main-2": "Main Phase 2", "end-turn": "End Turn",
 }
 const ACTION_COLORS := {"attack": RED, "activate": GOLD, "effect": GOLD, "scale": GREEN, "special": GREEN, "pendulum": GREEN}
@@ -429,7 +431,7 @@ func sync(state: Dictionary) -> void:
 
 func show_phase(phase: int) -> void:
 	# The Battle Phase has several steps (8 to 128).
-	_phase.text = PHASES.get(phase, "BATTLE" if phase < 256 else "")
+	_phase.text = PHASES.get(phase, "BATTLE" if phase > PHASE_BATTLE and phase < PHASE_MAIN_2 else "")
 	_phase.lit = PHASES.values().find(_phase.text) + 1
 
 
@@ -611,6 +613,7 @@ func gate(kind: int, event: Dictionary, from: Vector2, pictures: Array[Texture2D
 ## Prepares the scenes that fill the display.
 func warm_up() -> void:
 	SummonGate.warm_up(_root)
+	SummonStorm.warm_up(_root)
 
 
 ## A summoned ace fills the display for `time` seconds.

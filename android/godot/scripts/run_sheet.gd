@@ -9,6 +9,9 @@ const LARGEST := Vector2(760, 480)
 const BUTTON := 50.0
 const SHADE := Color(0.004, 0.008, 0.02, 0.78)
 const SETTLE := 0.2
+## Letters of a long text shrink to the least before it has to scroll.
+const LETTERS := 15
+const LEAST_LETTERS := 12
 
 var _hud: Hud
 var _item: Dictionary
@@ -45,7 +48,6 @@ func _init(hud: Hud, item: Dictionary, area: Rect2, color: Color) -> void:
 	_text.bbcode_enabled = true
 	_text.position = room.position
 	_text.size = room.size - Vector2(0, buttons_height)
-	_text.add_theme_font_size_override("normal_font_size", 15)
 	_panel.add_child(_text)
 	_write()
 
@@ -148,3 +150,7 @@ func _write() -> void:
 		for curse: Dictionary in _item.get("curses", []):
 			parts.append("[color=#ff8088]%s[/color]\n%s" % [curse.name, curse.text])
 	_text.text = "\n\n".join(parts)
+	for letters in range(LETTERS, LEAST_LETTERS - 1, -1):
+		_text.add_theme_font_size_override("normal_font_size", letters)
+		if _text.get_content_height() <= _text.size.y:
+			break

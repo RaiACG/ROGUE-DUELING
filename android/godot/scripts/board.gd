@@ -85,8 +85,6 @@ const FINISH_DEBRIS := 110
 const FINISH_THROW := 14.0
 const FINISH_COLOR := Color(1.0, 0.16, 0.2)
 const FINISH_HEART := Color(1.0, 0.84, 0.42) # with white its flames would turn pink
-## The black heart of the dark would leave a hole in so large a burst.
-const FINISH_HEARTS := {Strikes.DARK: Color(0.94, 0.8, 1.0)}
 ## The size of the swords over an attacking monster, and the speed lines after them.
 const SWORDS_SIZE := 2.2
 const RUSH_TIME := 0.4
@@ -800,7 +798,7 @@ func _on_damage(event: Dictionary) -> void:
 # colour of the `attribute` that struck or, when no monster did (0), in red.
 func _finish(loser: int, attribute: int) -> void:
 	var color: Color = Strikes.COLORS.get(attribute, FINISH_COLOR)
-	var heart: Color = FINISH_HEARTS.get(attribute, Strikes.HEARTS.get(attribute, FINISH_HEART))
+	var heart: Color = Strikes.BURST_HEARTS.get(attribute, Strikes.HEARTS.get(attribute, FINISH_HEART))
 	var at := _duelist_place(loser)
 	fx.crack(camera.unproject_position(at))
 	fx.rush(camera.unproject_position(at), FINISH_TIME)

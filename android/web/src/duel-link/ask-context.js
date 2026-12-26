@@ -2,6 +2,7 @@
 // each card on offer would do (DuelHost.build).
 import { L, M } from "../engine/duel.js";
 import { isExtraDeckCard } from "../engine/extra-deck.js";
+import { relicByHand } from "./duel-relics.js";
 import { OcgPhase as Phase } from "../../vendor/package/dist/index.js";
 
 const PLAYER = 0;
@@ -58,10 +59,32 @@ export class AskContext {
     this.engine = engine;
     this.seenName = seenName;
     this.cause = null;
+    this.links = [];
+    this.solving = null; // the card whose effect resolves now ({code, name, text, relic}): what a choice is for
   }
 
   watch(message) {
     this.cause = this.read(message) || this.cause;
+    this.followChain(message);
+  }
+
+  followChain(message) {
+    switch (message.type) {
+      case M.CHAINING:
+        this.links[message.chain_size - 1] = {
+          code: message.code,
+          name: this.engine.name(message.code),
+          text: this.effect(message).text,
+          relic: relicByHand(this.engine, message),
+        };
+        break;
+      case M.CHAIN_SOLVING:
+        this.solving = this.links[message.chain_size - 1] || null;
+        break;
+      case M.CHAIN_SOLVED:
+      case M.CHAIN_END:
+        this.solving = null;
+    }
   }
 
   // What the message means for the player, or null for one nobody answers to.

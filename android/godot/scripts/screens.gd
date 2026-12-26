@@ -58,6 +58,7 @@ const LOGO_SHARE := 0.7
 const LOGO_LETTERS := 5.6
 const MAX_LOGO := 128.0
 const VERSUS_TIME := 1.9
+const PAGE_FADE := 0.18
 const PROGRESS := Vector2(260, 5)
 const VERSUS_LETTERS := 96
 const NEWS_TIME := 2.4
@@ -83,6 +84,7 @@ var _clash: ShaderMaterial
 var _fighters := {}
 var _run: RunScreen
 var _run_title := ""
+var _is_dark := false # the page lies on DEEP_SHADE, which is its first child
 var _result_is_new := false
 var _progress: ColorRect
 var _builder: DeckBuilder
@@ -122,12 +124,21 @@ func _clear() -> void:
 
 # Shows a screen; `build` makes its controls and stays known for the next display size.
 func _show(build: Callable, animated := true) -> void:
+	var was_dark := _is_dark
 	_clear()
+	_is_dark = false
 	_build = build
 	build.call()
-	if animated:
-		modulate.a = 0
-		create_tween().tween_property(self, "modulate:a", 1.0, 0.18)
+	if not animated:
+		return
+	# From one dark page to the next only what is on it changes, or the bare background would flash up between them.
+	var fading: Array = [self]
+	if was_dark and _is_dark:
+		fading = get_children().filter(func(child: Node) -> bool: return not child.is_queued_for_deletion()).slice(1)
+	for part: Control in fading:
+		var light := part.modulate
+		part.modulate = Color(light, 0.0)
+		create_tween().tween_property(part, "modulate", light, PAGE_FADE)
 
 
 # --- parts ---
@@ -144,6 +155,7 @@ func _shade(color := SHADE) -> void:
 	# Taps must not reach the table below.
 	shade.mouse_filter = MOUSE_FILTER_STOP
 	add_child(shade)
+	_is_dark = color == DEEP_SHADE
 
 
 # Darkens the lower half, so that the logo stands out from the monster.

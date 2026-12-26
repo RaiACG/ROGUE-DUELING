@@ -601,6 +601,7 @@ function orderScreen({ run, finder }, { find, cards, shown }) {
     sections: [
       {
         title: `YOUR ORDER  ·  ${cards.length} OF ${ORDER_CARDS}`,
+        slim: true,
         items: cards.map((id) =>
           cardItem(id, { send: ["order-toggle", id], verb: "TAKE BACK" }),
         ),

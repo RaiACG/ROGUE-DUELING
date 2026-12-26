@@ -30,6 +30,7 @@ const TITLE_END := 0.94
 var _hud: Hud
 var _look := ShaderMaterial.new()
 var _stage := ColorRect.new()
+var _storm := SummonStorm.new()
 var _title: NameTitle
 var _foe := false
 
@@ -42,11 +43,15 @@ func _init(hud: Hud, event: Dictionary, color: Color) -> void:
 	_stage.mouse_filter = MOUSE_FILTER_IGNORE
 	_look.shader = STAGE
 	_look.set_shader_parameter("tint", color)
-	_look.set_shader_parameter("attribute", Strikes.attribute_of(int(event.attribute)))
+	_storm.set_look("tint", color)
+	_storm.set_look("mirrored", float(_foe))
+	_look.set_shader_parameter("storm", _storm.get_texture())
+	_storm.set_look("attribute", Strikes.attribute_of(int(event.attribute)))
 	_look.set_shader_parameter("picture", hud.art.texture(int(event.code)))
 	_look.set_shader_parameter("window", Hud.window_uniform(int(event.code)))
 	_look.set_shader_parameter("mirrored", float(_foe))
 	_stage.material = _look
+	add_child(_storm)
 	add_child(_stage)
 
 
@@ -62,8 +67,10 @@ func play(event: Dictionary, time: float) -> void:
 		middle.x = 1.0 - middle.x
 		edges = Vector2(1.0 - edges.y, 1.0 - edges.x)
 	_look.set_shader_parameter("size", view)
+	_storm.draw_as(get_window().size)
+	_storm.set_look("size", view)
 	_look.set_shader_parameter("edges", edges)
-	_look.set_shader_parameter("middle", middle)
+	_storm.set_look("middle", middle)
 	var tween := create_tween().set_parallel()
 	tween.tween_method(_set_age, 0.0, 1.0, time)
 	tween.tween_method(_set_open, 0.0, 1.0, OPEN_TIME)
@@ -97,6 +104,7 @@ func _exit_tree() -> void:
 
 func _set_age(age: float) -> void:
 	_look.set_shader_parameter("age", age)
+	_storm.set_look("age", age)
 	_title.set_age(age)
 
 

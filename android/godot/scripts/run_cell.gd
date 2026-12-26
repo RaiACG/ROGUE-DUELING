@@ -29,6 +29,22 @@ const SHADOWED := Color(0.3, 0.32, 0.42)
 ## Height for a width, by kind.
 const SHAPES := {"card": 1185.0 / 813.0, "pack": 1.68, "relic": 0.97, "person": 1.12}
 const WORD_HEIGHT := 54.0
+## What a relic does may be read on it (item.told): TOLD_BELOW its name, or TOLD_BESIDE its picture in a low row.
+const TOLD_BELOW := "below"
+const TOLD_BESIDE := "beside"
+const TOLD_COLOR := Color(1, 1, 1, 0.8)
+const TOLD_LETTERS := 13
+const TOLD_LETTER := 7.1 # about the width of one, and of the gap that words leave at the end of a line
+const TOLD_LINE := 17.0
+const TOLD_NAME := 30.0
+const TOLD_MOST := 10 # lines below a picture; the closer look has the rest
+const BESIDE_PICTURE := 76.0 # its width, and the least height of the row
+const BESIDE_NAME := 24.0
+const BESIDE_LETTERS := 11
+const BESIDE_LETTER := 6.4
+const BESIDE_LINE := 17.0
+const BESIDE_SOLD := 3 # lines beside a price: a shop's rows are alike
+const BESIDE_PRICE := Vector2(84, 30)
 const ROOM_FOR_TWO_LINES := 30.0
 
 var item: Dictionary
@@ -56,12 +72,31 @@ func _init(hud: Hud, what: Dictionary, width: float, color: Color) -> void:
 static func height_of(what: Dictionary, width: float) -> float:
 	if what.kind == "word":
 		return WORD_HEIGHT
-	return width * SHAPES[what.kind] + _foot_of(what) + (PRICE_HEIGHT + 4 if what.has("price") else 0.0)
+	var price := PRICE_HEIGHT + 4 if what.has("price") else 0.0
+	if what.get("told") == TOLD_BESIDE:
+		var lines := BESIDE_SOLD if what.has("price") else _lines_of(what, _beside_room(what, width), BESIDE_LETTER)
+		return maxf(BESIDE_PICTURE, BESIDE_NAME + lines * BESIDE_LINE + 10)
+	return width * SHAPES[what.kind] + foot_of(what, width) + price
 
 
-# The room below the picture: for the name, and for a line about it where there is one.
-static func _foot_of(what: Dictionary) -> float:
-	return {"card": 0.0, "relic": RELIC_FOOT}.get(what.kind, TALL_FOOT)
+# How many lines its text takes in this width.
+static func _lines_of(what: Dictionary, width: float, letter: float) -> int:
+	var lines := 0
+	for part: String in str(what.text).split("\n"):
+		lines += ceili(part.length() * letter / width)
+	return lines
+
+
+# The width of the words beside a picture.
+static func _beside_room(what: Dictionary, width: float) -> float:
+	return width - BESIDE_PICTURE - 24 - (BESIDE_PRICE.x + 8 if what.has("price") else 0.0)
+
+
+## The room below the picture: for the name, and for what is told about it. `foot` sets it for a whole row.
+static func foot_of(what: Dictionary, width: float) -> float:
+	if what.get("told") == TOLD_BELOW:
+		return what.get("foot", TOLD_NAME + mini(_lines_of(what, width - 20, TOLD_LETTER), TOLD_MOST) * TOLD_LINE + 12)
+	return {"card": 0.0, "relic": RELIC_FOOT, "pack": RELIC_FOOT}.get(what.kind, TALL_FOOT)
 
 
 func _build() -> void:
@@ -79,7 +114,10 @@ func _build() -> void:
 				if rarity:
 					_add_mark(rarity, CardFacts.COLORS[rarity], picture.size.y)
 		_:
-			_build_pane()
+			if item.get("told") == TOLD_BESIDE:
+				_build_beside()
+			else:
+				_build_pane()
 	if item.has("price"):
 		_add_price()
 	var count := int(item.get("owned", 0))
@@ -112,21 +150,48 @@ func _pane(color: Color, room: Vector2) -> CutPanel:
 	return pane
 
 
+# A low row: the picture at the left, the name and what it does beside it, the price at the right.
+func _build_beside() -> void:
+	_pane(_color, size)
+	_add_stage(Vector2(BESIDE_PICTURE, size.y - RIM * 2), size)
+	var left := BESIDE_PICTURE + PICTURE_INSET.x + 10
+	var wide := _beside_room(item, size.x)
+	var title := _add_line(item.name, 15, Rect2(left, 4, wide, BESIDE_NAME))
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_add_told(BESIDE_LETTERS, Rect2(left, BESIDE_NAME + 2, wide, size.y - BESIDE_NAME - 4))
+
+
+func _add_stage(room: Vector2, pane: Vector2) -> void:
+	var stage := make_picture(item, _color, _hud)
+	stage.position = PICTURE_INSET
+	stage.size = room
+	for look: ShaderMaterial in [stage.material, stage.get_child(0).material]:
+		CutPanel.frame(look, stage.position, pane, CORNER)
+	add_child(stage)
+	_stage = stage
+
+
+func _add_told(letters: int, place: Rect2) -> void:
+	var label := _add_line(str(item.text), letters, place, TOLD_COLOR)
+	label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	label.text_overrun_behavior = TextServer.OVERRUN_TRIM_WORD_ELLIPSIS
+	if item.told == TOLD_BESIDE:
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+
+
 # The picture above, the name on a band below it.
 func _build_pane() -> void:
 	var picture_height: float = size.x * SHAPES[item.kind]
-	var foot := _foot_of(item)
+	var foot := foot_of(item, size.x)
 	var room := Vector2(size.x, picture_height + foot)
 	_pane(_color, room)
-	var stage := make_picture(item, _color, _hud)
-	stage.position = PICTURE_INSET
-	stage.size = Vector2(size.x - PICTURE_INSET.x - RIM, picture_height)
-	for look: ShaderMaterial in [stage.material, stage.get_child(0).material]:
-		CutPanel.frame(look, stage.position, room, CORNER)
-	add_child(stage)
-	_stage = stage
+	_add_stage(Vector2(size.x - PICTURE_INSET.x - RIM, picture_height), room)
+	if item.has("told"):
+		_add_line(item.name, 17, Rect2(6, picture_height + 4, size.x - 12, TOLD_NAME - 4))
+		_add_told(TOLD_LETTERS, Rect2(10, picture_height + TOLD_NAME + 4, size.x - 20, foot - TOLD_NAME - 8))
+		return
 	if item.has("unlock"):
-		stage.modulate = SHADOWED
+		_stage.modulate = SHADOWED
 		_add_progress(picture_height)
 	var tags: Array = item.get("tags", [])
 	# What relics and packs do is for the closer look; their names have both lines.
@@ -214,6 +279,8 @@ static func make_picture(what: Dictionary, color: Color, hud: Hud) -> TextureRec
 
 func _add_price() -> void:
 	var place := Rect2(0, size.y - PRICE_HEIGHT, size.x, PRICE_HEIGHT)
+	if item.get("told") == TOLD_BESIDE:
+		place = Rect2(Vector2(size.x - BESIDE_PRICE.x - 8, (size.y - BESIDE_PRICE.y) / 2), BESIDE_PRICE)
 	var pill := CutPanel.new(Color(Hud.RED if item.get("dear") and not item.get("sold") else Hud.GOLD, 0.9), 7.0)
 	pill.position = place.position
 	pill.size = place.size
@@ -234,7 +301,7 @@ func _add_mark(text: String, color: Color, foot := 0.0) -> void:
 	_add_line(text, 12, mark.get_rect(), color.lightened(0.5))
 
 
-func _add_line(text: String, letters: int, place: Rect2, color := Color.WHITE) -> void:
+func _add_line(text: String, letters: int, place: Rect2, color := Color.WHITE) -> Label:
 	var label := _hud.text_label(text, letters, color)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -245,6 +312,7 @@ func _add_line(text: String, letters: int, place: Rect2, color := Color.WHITE) -
 	label.position = place.position
 	label.size = place.size
 	add_child(label)
+	return label
 
 
 # A finger that stays asks for a closer look.

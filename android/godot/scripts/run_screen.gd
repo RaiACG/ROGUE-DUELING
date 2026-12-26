@@ -27,6 +27,8 @@ const WIDTHS := {"card": 88.0, "relic": 104.0, "pack": 92.0, "person": 142.0, "w
 const BIG_WIDTHS := {"card": 150.0, "relic": 150.0, "pack": 130.0, "person": 168.0, "word": 180.0}
 ## Items are this much larger on a wide display.
 const WIDE_SCALE := 1.35
+## At most so many relics beside another section say what they do.
+const TOLD_RELICS := 4
 # Relics may be this narrow when that puts all of them side by side.
 const RELIC_LEAST := 80.0
 ## A search shows this many items; typing narrows it down.
@@ -38,6 +40,13 @@ const SHARED_GAP := 28.0 # between two sections in one row
 const SCROLL_TIME := 0.35
 const POP_CELLS := 20
 const POP_STEP := 0.022
+## A section marked `slim` leaves the room to what follows it.
+const SLIM := 0.6
+## A page that is a little too tall draws its items this much smaller, if that puts all of them in sight.
+const SHRINK := [1.0, 0.93, 0.86, 0.8, 0.74]
+## The list sinks into the dark where it goes on below the display.
+const FADE_HEIGHT := 76.0
+const FADE := Color(0.008, 0.012, 0.03, 0.96)
 
 var _hud: Hud
 var _screen: Dictionary
@@ -46,6 +55,8 @@ var _color: Color
 var _scroll: ScrollContainer
 var _content: Control
 var _more: CutButton
+var _fade: TextureRect
+var _shrink := 1.0
 # Where each titled section starts in the list: [title, top].
 var _marks: Array = []
 var _search := ""
@@ -242,6 +253,11 @@ func _build_scroll(place: Rect2) -> void:
 	_scroll.position = place.position
 	_scroll.size = place.size
 	add_child(_scroll)
+	_fade = _make_fade(place.end.y)
+	add_child(_fade)
+	# The buttons at the foot stand on it.
+	move_child(_scroll, 0)
+	move_child(_fade, 1)
 	_more = CutButton.new("", Hud.GOLD)
 	_more.size = MORE_BUTTON
 	_more.position = Vector2(place.get_center().x - MORE_BUTTON.x / 2, place.end.y - MORE_BUTTON.y)
@@ -251,6 +267,24 @@ func _build_scroll(place: Rect2) -> void:
 	_scroll.get_v_scroll_bar().value_changed.connect(func(_value: float) -> void:
 		_point_below()
 		_show_near())
+
+
+# Dark from the list's end down to the edge of the display, so that no line shows where the list stops.
+func _make_fade(end: float) -> TextureRect:
+	var top := end - FADE_HEIGHT
+	var height := _area.end.y + FADE_HEIGHT - top
+	var shades := GradientTexture2D.new()
+	shades.fill_to = Vector2(0, 1)
+	shades.gradient = Gradient.new()
+	shades.gradient.offsets = PackedFloat32Array([0.0, FADE_HEIGHT / height])
+	shades.gradient.colors = PackedColorArray([Color(FADE, 0.0), FADE])
+	var fade := TextureRect.new()
+	fade.texture = shades
+	fade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	fade.mouse_filter = MOUSE_FILTER_IGNORE
+	fade.position = Vector2(-_area.end.x, top)
+	fade.size = Vector2(_area.end.x * 3, height)
+	return fade
 
 
 # The next section out of sight, or null.
@@ -266,6 +300,7 @@ func _point_below() -> void:
 	_more.visible = _content.custom_minimum_size.y > _scroll.scroll_vertical + _scroll.size.y + SECTION_PEEK
 	_more.text = "▼  " + (str(next[0]).get_slice("  ·  ", 0).to_upper() if next else "MORE")
 	_more.queue_redraw()
+	_fade.visible = _more.visible
 
 
 func _show_more() -> void:
@@ -289,6 +324,7 @@ func _fill() -> void:
 	var row_top := 0.0
 	var shown := 0
 	_marks.clear()
+	_shrink = _fitting_shrink(sections)
 	for i in sections.size():
 		var section: Dictionary = sections[i]
 		var place := Rect2(0, top, _scroll.size.x, 0)
@@ -323,6 +359,34 @@ func _show_near() -> void:
 			cell.show_picture(cell in near)
 
 
+# The share of their usual size at which all items are in sight, or 1 when even the smallest are too tall.
+func _fitting_shrink(sections: Array) -> float:
+	if sections.any(func(section: Dictionary) -> bool: return section.has("tasks")):
+		return 1.0
+	for share: float in SHRINK:
+		_shrink = share
+		var top := 0.0
+		var row_top := 0.0
+		for i in sections.size():
+			var second := _shares_row(sections, i)
+			var wide: float = (_scroll.size.x - SHARED_GAP) / 2 if second or _shares_row(sections, i + 1) else _scroll.size.x
+			row_top = row_top if second else top
+			top = maxf(top, row_top + _height_of(sections[i], wide))
+		if top - GAP * 2 <= _scroll.size.y:
+			return share
+	return 1.0
+
+
+func _height_of(section: Dictionary, wide: float) -> float:
+	var height := HEADING_HEIGHT + 4 if section.get("title") else 0.0
+	height += section.get("lines", []).size() * LINE_HEIGHT
+	var items := _items_of(section, wide)
+	if items:
+		var grid := _grid_of(section, items, wide)
+		height += ceili(items.size() / float(grid.columns)) * grid.row_height
+	return height + GAP
+
+
 # On a wide display a section marked `beside` stands next to the one before it.
 func _shares_row(sections: Array, index: int) -> bool:
 	return index > 0 and index < sections.size() and not _is_narrow() and sections[index].get("beside", false)
@@ -350,20 +414,33 @@ func _add_section(section: Dictionary, place: Rect2, before: int) -> float:
 	return _add_cells(section, Rect2(left, top, place.size.x, 0), before) + GAP
 
 
-# Puts the section's items in rows, in the middle when they do not fill one; returns where the next section starts.
-func _add_cells(section: Dictionary, place: Rect2, before: int) -> float:
-	var top := place.position.y
-	var wide := place.size.x
+# A section's items as this page shows them: found by the search, and relics that say what they do where there is room.
+func _items_of(section: Dictionary, wide: float) -> Array:
 	var items: Array = section.get("items", [])
 	if _search:
 		items = items.filter(func(item: Dictionary) -> bool: return _search in str(item.get("name", "")).to_lower())
 	if _screen.get("search") and not _screen.get("all"):
 		items = items.slice(0, SEARCH_LIMIT)
-	if items.is_empty():
-		return top
+	var told := ""
+	if items and items[0].kind == "relic":
+		var halved := wide < _scroll.size.x
+		if section.get("big"):
+			told = RunCell.TOLD_BESIDE if _is_narrow() else RunCell.TOLD_BELOW
+		elif halved and items.size() <= TOLD_RELICS:
+			told = RunCell.TOLD_BESIDE
+	if told:
+		return items.map(func(item: Dictionary) -> Dictionary: return item.merged({"told": told}))
+	return items
+
+
+# How items stand in rows: how many side by side, how wide each and how far apart the rows.
+func _grid_of(section: Dictionary, items: Array, wide: float) -> Dictionary:
 	var wish: float = (BIG_WIDTHS if section.get("big") else WIDTHS)[items[0].kind] * (1.0 if _is_narrow() else WIDE_SCALE)
-	var columns := maxi(int((wide + GAP) / (wish + GAP)), 2)
-	if items[0].kind == "relic" and (wide + GAP) / items.size() - GAP >= RELIC_LEAST:
+	wish *= _shrink * (SLIM if section.get("slim") else 1.0)
+	if items[0].get("told") == RunCell.TOLD_BESIDE:
+		wish = wide
+	var columns := maxi(int((wide + GAP) / (wish + GAP)), 1 if wish >= wide else 2)
+	if items[0].kind == "relic" and not items[0].has("told") and (wide + GAP) / items.size() - GAP >= RELIC_LEAST:
 		columns = maxi(columns, items.size())
 	var fitting := (wide + GAP) / columns - GAP
 	# A few large cells grow into the free width, but never taller than the list.
@@ -375,12 +452,35 @@ func _add_cells(section: Dictionary, place: Rect2, before: int) -> float:
 	while section.get("big") and items.size() <= columns and tallest.call(fitting) > _scroll.size.y and fitting > wish * 0.7:
 		fitting -= 4
 	var row_height: float = tallest.call(fitting) + GAP
+	if columns == 1:
+		# Rows of one are as high as each needs: on average this much.
+		row_height = items.reduce(func(sum: float, item: Dictionary) -> float: return sum + RunCell.height_of(item, fitting), 0.0) \
+				/ items.size() + GAP
+	return {"columns": columns, "width": fitting, "row_height": row_height}
+
+
+# Puts the section's items in rows, in the middle when they do not fill one; returns where the next section starts.
+func _add_cells(section: Dictionary, place: Rect2, before: int) -> float:
+	var top := place.position.y
+	var wide := place.size.x
+	var items := _items_of(section, wide)
+	if items.is_empty():
+		return top
+	var grid := _grid_of(section, items, wide)
+	var columns: int = grid.columns
+	var fitting: float = grid.width
+	var row_height: float = grid.row_height
+	if items[0].get("told") == RunCell.TOLD_BELOW:
+		var foot: float = items.map(func(item: Dictionary) -> float: return RunCell.foot_of(item, fitting)).max()
+		items = items.map(func(item: Dictionary) -> Dictionary: return item.merged({"foot": foot}))
+	var passed := 0.0
 	for i in items.size():
 		var row := floori(i / float(columns))
 		var in_row := mini(columns, items.size() - row * columns) if section.get("big") else columns
 		var left := (wide - in_row * (fitting + GAP) + GAP) / 2
 		var cell := RunCell.new(_hud, items[i], fitting, _color)
-		cell.position = Vector2(place.position.x + left + (i % columns) * (fitting + GAP), top + row * row_height)
+		cell.position = Vector2(place.position.x + left + (i % columns) * (fitting + GAP), top + (passed if columns == 1 else row * row_height))
+		passed += cell.size.y + GAP
 		cell.tapped.connect(_on_cell.bind(items[i]))
 		cell.held.connect(_open_sheet.bind(items[i]))
 		_content.add_child(cell)
