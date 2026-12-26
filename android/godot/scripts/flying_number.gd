@@ -5,6 +5,8 @@ extends Label
 const LETTERS := 0.15 # of the field's shorter side
 const HALF_WIDTH := 1.5 # of a letter, for five characters
 const OUTLINE := 0.2 # of a letter
+const FEET := 0.05 # how pale the feet of its digits are
+const ROWS := Vector2(0.05, 0.68) # where their colour begins and is full, as shares of their height
 const LEAN := -0.07
 const SLAM_SCALE := 2.6
 const SLAM_TIME := 0.14
@@ -14,13 +16,15 @@ const FLY_SCALE := 0.35
 ## From the slam until it has reached the plate.
 const TIME := SLAM_TIME + REST + FLY_TIME
 
+var _color: Color
+
 
 func _init(amount: int, letters: int, color: Color) -> void:
+	_color = color
 	text = "%+d" % amount
 	mouse_filter = MOUSE_FILTER_IGNORE
 	add_theme_font_override("font", LifePlate.NUMBERS)
 	add_theme_font_size_override("font_size", letters)
-	add_theme_color_override("font_color", color)
 	add_theme_color_override("font_outline_color", color.darkened(0.88))
 	add_theme_constant_override("outline_size", int(letters * OUTLINE))
 	rotation = LEAN
@@ -29,6 +33,9 @@ func _init(amount: int, letters: int, color: Color) -> void:
 ## `arrived` is called as it reaches the plate.
 func play(from: Vector2, plate: Vector2, arrived: Callable) -> void:
 	reset_size()
+	material = NameTitle.metal(_color, size)
+	material.set_shader_parameter("pale", FEET)
+	material.set_shader_parameter("rows", ROWS)
 	pivot_offset = size / 2
 	position = from - size / 2
 	scale = Vector2.ONE * SLAM_SCALE
@@ -41,3 +48,5 @@ func play(from: Vector2, plate: Vector2, arrived: Callable) -> void:
 	tween.parallel().tween_property(self, "scale", Vector2.ONE * FLY_SCALE, FLY_TIME).set_ease(Tween.EASE_IN)
 	tween.tween_callback(arrived)
 	tween.tween_callback(queue_free)
+	create_tween().tween_method(
+			func(age: float) -> void: material.set_shader_parameter("age", age), 0.0, 1.0, SLAM_TIME + REST)

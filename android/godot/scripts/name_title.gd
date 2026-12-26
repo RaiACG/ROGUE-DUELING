@@ -64,7 +64,8 @@ func fill(event: Dictionary, width: float, form: Array) -> void:
 	_add(_kind_of(event), KIND_ROW)
 	for line in lines:
 		var label := _text(line.replace(UNBROKEN, " "), _font, _letters)
-		label.material = _metal_for(_room_of(label))
+		label.material = metal(_tint, _room_of(label))
+		_metal.append(label.material)
 		_add(label, LINE * _letters / _unit)
 	_add(_stroke(), STROKE_ROW)
 	var type := int(event.type)
@@ -227,10 +228,10 @@ func _text(text: String, font: Font, letters: float) -> Label:
 	return label
 
 
-func _metal_for(room: Vector2) -> ShaderMaterial:
+## The polished metal of a label that fills `room`.
+static func metal(tint: Color, room: Vector2) -> ShaderMaterial:
 	var look := ShaderMaterial.new()
 	look.shader = METAL
-	look.set_shader_parameter("tint", _tint)
+	look.set_shader_parameter("tint", tint)
 	look.set_shader_parameter("size", room)
-	_metal.append(look)
 	return look

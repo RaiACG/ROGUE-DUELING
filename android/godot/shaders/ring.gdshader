@@ -2,6 +2,8 @@
 shader_type spatial;
 render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
 
+#include "res://shaders/temper.gdshaderinc"
+
 uniform vec4 tint : source_color = vec4(1.0);
 uniform float age = 0.0;
 
@@ -12,6 +14,6 @@ void fragment() {
 	float ring = exp(-pow((r - at * 0.92) * mix(9.0, 26.0, age), 2.0));
 	float rays = 0.7 + 0.3 * sin(atan(p.y, p.x) * 24.0);
 	float core = exp(-r * r * 9.0) * pow(1.0 - age, 2.0) * 1.6;
-	ALBEDO = tint.rgb * 2.4;
+	ALBEDO = temper(tint.rgb, ring * (1.0 - age * 0.8) + core * 0.6) * 1.5;
 	ALPHA = clamp((ring * rays + core) * (1.0 - age) * step(r, 1.0), 0.0, 1.0) * tint.a;
 }

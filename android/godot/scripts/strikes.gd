@@ -50,8 +50,8 @@ const HIT_LAMP_TIME := 0.8
 const LAUNCH_LAMP := 6.0
 const HIT_SIZE := 3.0
 const SCORCH_SIZE := 4.2
-const DEBRIS := 34
-const DEBRIS_SPEED := 9.0
+const DEBRIS := 20
+const DEBRIS_SPEED := 7.5
 const NAMES := {
 	EARTH: "earth", WATER: "water", FIRE: "fire", WIND: "wind", LIGHT: "light", DARK: "dark", DIVINE: "divine",
 }

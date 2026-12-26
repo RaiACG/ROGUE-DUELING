@@ -13,6 +13,7 @@ const MOMENTS: Array[String] = [
 const SCREEN := Vector2i(951, 669)
 const DETAIL := 2
 const JPG_QUALITY := 0.92
+const DEFENSE := 2000.0 # of every monster shown
 const DECKS: Array[String] = ["blue-eyes", "dark-magician"]
 ## Frames drawn to measure the speed, and to let the board settle between two moments.
 const MEASURED_FRAMES := 180
@@ -164,7 +165,7 @@ func _play(events: Array) -> void:
 
 func _monster(code: int, attack: int, attribute: int) -> Dictionary:
 	return {
-		"code": code, "pos": 1, "name": "", "atk": attack, "def": 2000, "level": 8, "type": NORMAL_MONSTER,
+		"code": code, "pos": 1, "name": "", "atk": attack, "def": DEFENSE, "level": 8, "type": NORMAL_MONSTER,
 		"attribute": attribute, "counters": 0, "materials": []
 	}
 
@@ -180,7 +181,7 @@ func _enter(code: int, title: String, type: int, attack: int, from: Dictionary) 
 	return [
 		{"k": "move", "code": code, "from": from, "to": to},
 		{
-			"k": "summon", "code": code, "name": title, "type": type, "attribute": LIGHT, "attack": float(attack),
+			"k": "summon", "code": code, "name": title, "type": type, "attribute": LIGHT, "attack": float(attack), "defense": DEFENSE,
 			"level": 8.0, "arrows": float(LINK_ARROWS if type == LINK_MONSTER else 0),
 			"how": "normal" if type == NORMAL_MONSTER else "special", "at": to
 		},

@@ -3,6 +3,7 @@ shader_type spatial;
 render_mode unshaded, blend_mix, cull_disabled, depth_draw_never, shadows_disabled;
 
 #include "res://shaders/noise.gdshaderinc"
+#include "res://shaders/temper.gdshaderinc"
 
 uniform vec4 tint : source_color = vec4(1.0);
 uniform vec4 heart : source_color = vec4(1.0);
@@ -37,6 +38,9 @@ void fragment() {
 	float open = gone * 0.95 + up * 0.36;
 	float body = smoothstep(open, open + 0.22, strokes);
 	float foam = smoothstep(0.56, 0.7, strokes + (1.0 - up) * 0.1);
-	ALBEDO = mix(tint.rgb * mix(1.1, 0.7, up), heart.rgb * 1.35, foam);
-	ALPHA = body * mix(0.5, 0.85, foam) * (1.0 - smoothstep(0.75, 1.0, age)) * smoothstep(1.0, 0.6, up) * tint.a;
+	ALBEDO = mix(temper(tint.rgb, mix(0.6, 0.1, up)), mix(tint.rgb, heart.rgb, 0.65) * 1.1, foam * mix(1.0, 0.5, up));
+	// Where it is seen from the side it thins out: no wall of glass.
+	vec3 face = normalize(cross(dFdx(VERTEX), dFdy(VERTEX)));
+	float side = smoothstep(0.05, 0.6, abs(dot(face, normalize(VIEW))));
+	ALPHA = side * body * mix(0.5, 0.85, foam) * (1.0 - smoothstep(0.75, 1.0, age)) * smoothstep(1.0, 0.35, up) * tint.a;
 }

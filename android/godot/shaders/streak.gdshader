@@ -2,6 +2,8 @@
 shader_type spatial;
 render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
 
+#include "res://shaders/temper.gdshaderinc"
+
 uniform vec4 tint : source_color = vec4(1.0);
 uniform float age = 0.0;
 uniform float bend = 0.0;
@@ -15,6 +17,6 @@ void fragment() {
 	float span = smoothstep(head, head - 0.03, UV.x) * smoothstep(tail - 0.02, tail + 0.25, UV.x);
 	float tip = exp(-pow((UV.x - head) * 16.0, 2.0)) * (1.0 - age);
 	float line = smoothstep(0.035, 0.0, off) + exp(-off * 16.0) * 0.55;
-	ALBEDO = mix(tint.rgb * 2.2, vec3(3.0), smoothstep(0.03, 0.0, off) * 0.7 + tip);
+	ALBEDO = temper(tint.rgb, exp(-off * 14.0) * 0.7 + smoothstep(0.016, 0.0, off) * 0.4 + tip) * 1.7;
 	ALPHA = clamp(line * (span + tip) * smoothstep(1.0, 0.94, UV.x) * smoothstep(0.5, 0.36, off), 0.0, 1.0) * tint.a;
 }

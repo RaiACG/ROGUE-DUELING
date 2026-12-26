@@ -36,6 +36,7 @@ const UNSEEN := 0.01
 const WARM_TIME := 0.3
 ## Particles move this often a second: at the usual 30 what trails a fast card falls into clumps.
 const PARTICLE_FPS := 60
+const COOLED := 0.9 # the light of a dot that has cooled
 const SPARK_SHAPE := Vector2(0.6, 3.6)
 ## How long the shards of a card fly, and how long those of the picture "Max" take to fall and lie still.
 const SHATTER_TIME := 0.95
@@ -433,6 +434,19 @@ func _let_bounce(burst: GPUParticles3D, size: float) -> void:
 	motion.collision_friction = 0.1
 
 
+static var _dwindle: CurveTexture
+
+
+static func _dwindling() -> CurveTexture:
+	if not _dwindle:
+		var curve := Curve.new()
+		curve.add_point(Vector2(0, 1))
+		curve.add_point(Vector2(1, 0))
+		_dwindle = CurveTexture.new()
+		_dwindle.curve = curve
+	return _dwindle
+
+
 ## Glowing dots that start bright, take the colour and fade.
 func emitter(color: Color, count: int, life: float, size: float, picture := "") -> GPUParticles3D:
 	var dots := GPUParticles3D.new()
@@ -445,11 +459,17 @@ func emitter(color: Color, count: int, life: float, size: float, picture := "") 
 	motion.gravity = Vector3(0, -7, 0)
 	motion.damping_min = 1.0
 	motion.damping_max = 3.0
-	motion.scale_min = 0.4
-	motion.scale_max = 1.4
+	motion.scale_min = 0.15
+	motion.scale_max = 1.5
+	# No two go out together, and each shrinks to nothing: alike, they would look like confetti.
+	motion.lifetime_randomness = 0.7
+	if not picture:
+		motion.scale_curve = _dwindling()
 	var fade := Gradient.new()
-	fade.colors = PackedColorArray([color.lightened(0.5), color, Color(color, 0)])
-	fade.offsets = PackedFloat32Array([0.0, 0.3, 1.0])
+	# It cools like an ember, through a richer shade of its colour.
+	var cooled := Color(color.r * color.r, color.g * color.g, color.b * color.b, color.a * 0.8) * COOLED
+	fade.colors = PackedColorArray([color.lightened(0.5), color, cooled, Color(cooled, 0)])
+	fade.offsets = PackedFloat32Array([0.0, 0.18, 0.6, 1.0])
 	var ramp := GradientTexture1D.new()
 	ramp.gradient = fade
 	motion.color_ramp = ramp

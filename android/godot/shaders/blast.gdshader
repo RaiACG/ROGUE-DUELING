@@ -2,6 +2,8 @@
 shader_type spatial;
 render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
 
+#include "res://shaders/temper.gdshaderinc"
+
 uniform vec4 tint : source_color = vec4(1.0);
 uniform float age = 0.0;
 uniform float seed = 0.0;
@@ -30,6 +32,6 @@ void fragment() {
 	float bolt = exp(-abs(far - edge + 0.03) * mix(26.0, 90.0, age)) * smoothstep(0.35, 0.62, noise(way * 7.0 + seed + floor(age * 12.0)));
 	float fade = 1.0 - smoothstep(0.35, 1.0, age);
 	float glow = exp(-far * 3.0) * (1.0 - age);
-	ALBEDO = mix(tint.rgb * 1.6, vec3(2.0), clamp(body * white + bolt, 0.0, 1.0));
-	ALPHA = clamp((body * fade * (1.0 - age * 0.7) + bolt * (1.0 - age) * 1.4 + glow * 0.6), 0.0, 1.0) * smoothstep(1.0, 0.9, far) * tint.a;
+	ALBEDO = mix(temper(tint.rgb, 0.55) * 1.3, vec3(1.4), clamp(body * white * (1.0 - far / max(edge, 0.01)) * (1.0 - age * 2.5) + bolt, 0.0, 1.0));
+	ALPHA = clamp((body * torn * 1.5 * fade * (1.0 - age * 0.7) + bolt * (1.0 - age) * 1.4 + glow * 0.6), 0.0, 1.0) * smoothstep(1.0, 0.9, far) * tint.a;
 }

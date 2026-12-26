@@ -3,6 +3,8 @@
 shader_type spatial;
 render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
 
+#include "res://shaders/temper.gdshaderinc"
+
 uniform vec4 tint : source_color = vec4(1.0);
 uniform float age = 0.0;
 uniform bool cells = false;
@@ -31,6 +33,6 @@ void fragment() {
 	if (cells) {
 		light += net(UV) * (0.3 + 0.7 * side) * sqrt(1.0 - age);
 	}
-	ALBEDO = mix(tint.rgb * 1.5, vec3(1.7), pow(side, 7.0) * fade * 0.6);
+	ALBEDO = temper(tint.rgb, pow(side, 3.0)) * 1.5;
 	ALPHA = clamp(light, 0.0, 1.0) * tint.a;
 }

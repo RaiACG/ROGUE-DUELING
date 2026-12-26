@@ -3,6 +3,8 @@
 shader_type spatial;
 render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
 
+#include "res://shaders/temper.gdshaderinc"
+
 uniform vec4 tint : source_color = vec4(1.0);
 uniform float age = 0.0;
 uniform vec2 card = vec2(0.2, 0.29); // half the card's size as a share of half the picture
@@ -34,6 +36,6 @@ void fragment() {
 	float dust = noise(p * 6.0 + vec2(age * 0.6)) * noise(p * 14.0 - vec2(age)) * exp(-pow((away - front * 0.8) * 5.0, 2.0)) * 1.1;
 	float edge = exp(-abs(away) * 26.0) * pow(1.0 - age, 3.0) * 1.1 * step(0.0, away);
 	float light = (wave * 1.2 + rays + edge) * fade + dust * fade;
-	ALBEDO = mix(tint.rgb * 1.7, vec3(1.8), clamp(edge * 0.7 + wave * (1.0 - run) * 0.6 - 0.2, 0.0, 0.6));
+	ALBEDO = temper(tint.rgb, edge * 0.5 + wave * (1.0 - run * 0.5) * 0.7) * 1.5;
 	ALPHA = clamp(light, 0.0, 1.0) * smoothstep(1.0, 0.85, max(abs(p.x), abs(p.y))) * tint.a;
 }

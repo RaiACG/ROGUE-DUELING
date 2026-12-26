@@ -2,6 +2,8 @@
 shader_type spatial;
 render_mode unshaded, blend_premul_alpha, cull_disabled, depth_draw_never, depth_test_disabled, shadows_disabled, fog_disabled;
 
+#include "res://shaders/temper.gdshaderinc"
+
 uniform vec4 tint : source_color = vec4(1.0);
 uniform vec4 heart : source_color = vec4(1.0); // the colour of its middle
 uniform float age = 0.0;
@@ -42,8 +44,8 @@ void fragment() {
 	float ring_far = abs(far - run * 0.9);
 	float ring = smoothstep(RING_WIDTH, RING_WIDTH * 0.3, ring_far) + exp(-ring_far * 16.0) * 0.35;
 	float glow = exp(-far * mix(8.0, 16.0, age)) * (1.0 - age);
-	vec3 color = mix(heart.rgb * 2.2, tint.rgb * 1.6, smoothstep(0.1, 0.7, far)) * light;
-	color += tint.rgb * ring * 1.5 * (1.0 - age) + heart.rgb * glow * 2.6;
+	vec3 color = mix(heart.rgb * 1.5, temper(tint.rgb, 0.6) * 1.3, smoothstep(0.08, 0.5, far)) * light;
+	color += temper(tint.rgb, 0.5) * ring * 1.5 * (1.0 - age) + heart.rgb * glow * 1.7;
 	// The ink is the dark of the blow's own colour.
 	color = mix(color, tint.rgb * 0.05, ink);
 	float shown = fade * smoothstep(1.0, 0.94, far) * tint.a;

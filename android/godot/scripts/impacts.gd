@@ -10,7 +10,7 @@ const SCORCH := preload("res://shaders/scorch.gdshader")
 const STONE := preload("res://shaders/rock.gdshader")
 const SMOKE := Color(0.12, 0.07, 0.24)
 ## How strongly a lamp lights up the haze of the picture "Max".
-const AIR_LIGHT := 9.0
+const AIR_LIGHT := 2.5
 const LAMP_HEIGHT := Vector3.UP * 1.3
 ## An explosion is one large ball among smaller ones: how many, how far from its middle, how much later at most.
 const BALLS := 6
@@ -32,14 +32,16 @@ const CHUNK_GLOW := 0.22
 ## The box under the table's face that debris bounces on.
 const FLOOR := Vector3(16, 1, 16)
 ## The stones of the picture "Max" leave embers behind and raise dust that rolls out over the table.
-const EMBERS := 900
-const EMBERS_A_SECOND := 24.0
-const EMBER_SIZE := 0.12
-const EMBER_LIFE := 0.7
+const EMBERS := 500
+const EMBERS_A_SECOND := 16.0
+const EMBER_SIZE := 0.09
+const EMBER_LIFE := 0.45
 const DUST := 44
 const DUST_LIFE := 1.5
 const DUST_SIZE := 2.1
-const DUST_LIGHT := 0.34
+const DUST_LIGHT := 0.2
+const DUST_COLOR := Color(0.5, 0.36, 0.95) # the haze of the arena, which takes a little of the blow's colour
+const DUST_TINT := 0.25
 const DUST_SHARE := 0.75 # of the stones' speed
 const SCORCH_HEIGHT := Vector3.UP * 0.035
 
@@ -196,11 +198,11 @@ func debris(at: Vector3, color: Color, count: int, speed: float, size := 0.13) -
 	motion.emission_sphere_radius = 0.5
 	motion.direction = Vector3.UP
 	motion.spread = 62.0
-	motion.initial_velocity_min = speed * 0.45
+	motion.initial_velocity_min = speed * 0.25
 	motion.initial_velocity_max = speed
-	motion.gravity = Vector3(0, -17, 0)
-	motion.scale_min = 0.35
-	motion.scale_max = 1.3
+	motion.gravity = Vector3(0, -21, 0)
+	motion.scale_min = 0.2
+	motion.scale_max = 1.6
 	motion.angle_max = 360.0
 	motion.particle_flag_rotate_y = true
 	motion.collision_mode = ParticleProcessMaterial.COLLISION_RIGID
@@ -244,7 +246,7 @@ func _add_embers(stones: GPUParticles3D, color: Color) -> void:
 
 # Dust rolls out over the table in all directions and thins.
 func _dust(at: Vector3, color: Color, speed: float) -> void:
-	var cloud := effects.emitter(Color(color, DUST_LIGHT), DUST, DUST_LIFE, DUST_SIZE, "smoke_04")
+	var cloud := effects.emitter(Color(DUST_COLOR.lerp(color, DUST_TINT), DUST_LIGHT), DUST, DUST_LIFE, DUST_SIZE, "smoke_04")
 	cloud.one_shot = true
 	cloud.explosiveness = 1.0
 	var motion: ParticleProcessMaterial = cloud.process_material
