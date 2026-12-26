@@ -44,6 +44,8 @@ const MAX_TITLE := 54.0
 ## How wide a letter is for its size.
 const LETTER := 0.8
 const HEAD_LETTERS := 32.0
+## Where the opponent's name stands on an upright versus screen, as a share of its height.
+const FAR_NAME := 0.36
 const BACK_SIZE := Vector2(56, 50)
 const CARD_WIDTH := 128.0
 const DECK_BUTTON := Vector2(124, 46)
@@ -515,6 +517,7 @@ func versus(fighters: Array) -> void:
 				func(age: float) -> void: look.set_shader_parameter("age", age), 0.0, 1.0, VERSUS_TIME)
 		var clash_sign := _title("VS", GOLD, _safe.size.y / 2 - TITLE_HEIGHT / 2)
 		clash_sign.add_theme_font_size_override("font_size", VERSUS_LETTERS)
+		clash_sign.material = NameTitle.metal(GOLD, clash_sign.size)
 		clash_sign.pivot_offset = clash_sign.size / 2
 		clash_sign.scale = Vector2.ONE * 5
 		clash_sign.modulate.a = 0
@@ -555,10 +558,14 @@ func _on_art_changed(code: int) -> void:
 func _name_fighter(deck: Dictionary, index: int) -> void:
 	var color := BLUE if index == 0 else RED
 	var align := HORIZONTAL_ALIGNMENT_LEFT if index == 0 else HORIZONTAL_ALIGNMENT_RIGHT
-	var top := _safe.end.y - 72 if index == 0 else _safe.position.y + 8
+	# Upright, the opponent's name stands below their face.
+	var far_top := _safe.position.y + (_safe.size.y * FAR_NAME if _tall() else 8.0)
+	var top := _safe.end.y - 72 if index == 0 else far_top
 	var toward := -1.0 if index == 0 else 1.0
 	for line: Array in [[deck.title, 28, Color.WHITE, 0.0], [deck.subtitle, 14, color.lightened(0.4), 36.0]]:
 		var label := _hud.text_label(line[0], line[1], line[2])
+		if line[3] == 0.0:
+			label.add_theme_font_override("font", _hud.headline)
 		label.add_theme_constant_override("outline_size", 8)
 		label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
 		label.horizontal_alignment = align

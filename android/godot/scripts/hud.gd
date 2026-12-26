@@ -587,7 +587,7 @@ func sweep(words: String, player: int) -> void:
 	word.play(self, words, BLUE_BAND if player == 0 else RED_BAND, 1.0 if player == 0 else -1.0)
 
 
-## Ribbons at both sides announce that this attack would end the duel, until `call_off_final_blow`.
+## Light and words at both sides announce that this attack would end the duel, until `call_off_final_blow`.
 func announce_final_blow(player: int) -> void:
 	call_off_final_blow()
 	_final_blow = FinalBlow.new(headline, GOLD if player == 0 else RED)

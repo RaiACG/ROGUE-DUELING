@@ -14,12 +14,26 @@ uniform float age = 0.0;
 
 const vec3 BLUE = vec3(0.15, 0.55, 1.0);
 const vec3 RED = vec3(1.0, 0.2, 0.25);
+const float RAYS = 17.0;
+const float DISC = 0.33;
+
+// What a duelist without a background stands before: rays that turn slowly around a disc of light, dark at the edges.
+vec3 backdrop(vec3 light, vec2 p) {
+	float away = length(p);
+	float turn = atan(p.y, p.x);
+	float rays = pow(0.5 + 0.5 * sin(turn * RAYS + TIME * 0.3 + sin(turn * 5.0) * 1.5), 3.0) * smoothstep(0.1, 0.45, away);
+	vec3 color = light * light * mix(0.55, 0.05, smoothstep(0.1, 0.85, away));
+	color += light * rays * 0.3 * smoothstep(1.0, 0.3, away);
+	color += light * 0.3 * smoothstep(DISC, DISC - 0.01, away);
+	float rings = smoothstep(0.004, 0.0, abs(away - DISC)) + 0.5 * smoothstep(0.003, 0.0, abs(away - DISC - 0.04));
+	return color + mix(light, vec3(1.0), 0.5) * rings * 0.5;
+}
 
 vec3 artwork(sampler2D picture, vec4 window, float cut, vec3 light, vec2 at) {
 	vec2 inside = clamp(at, vec2(0.01), vec2(0.99));
 	vec4 color = texture(picture, window.xy + inside * window.zw);
 	float shown = color.a * step(abs(at.x - 0.5), 0.5) * step(abs(at.y - 0.5), 0.5);
-	vec3 stage = light * 0.75 * exp(-dot(at - 0.5, at - 0.5) * 3.0);
+	vec3 stage = backdrop(light, at - vec2(0.5, 0.42));
 	return mix(color.rgb, mix(stage, color.rgb, shown), cut);
 }
 
