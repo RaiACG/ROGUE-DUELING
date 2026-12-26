@@ -10,14 +10,17 @@ uniform float shade = 0.27; // the board shall stay the brightest thing in sight
 const int STEPS = 9;
 // The flattest look for which the steps still lie close together; below it they would show as rungs, one behind the other.
 const float FLATTEST = 0.62;
+const float SOFT = 0.24; // how gradually a cloud begins
 const float HIDDEN = 0.03; // nothing below is seen any more
 const float THICK = 13.0; // world units from the highest tops to the ground of the gaps
 const float SPAN = 105.0; // world units that the largest shapes repeat after
 const vec2 TO_MOON = vec2(-1.6, -2.2);
-const vec3 LIT = vec3(1.0, 0.62, 0.95);
-const vec3 BODY = vec3(0.2, 0.09, 0.55);
-const vec3 UNDERSIDE = vec3(0.03, 0.02, 0.16);
-const vec3 NIGHT = vec3(0.015, 0.015, 0.09);
+// Moonlit blue against the board's warm gold; only the brightest tops blush.
+const vec3 LIT = vec3(0.72, 0.66, 1.0);
+const vec3 BLUSH = vec3(0.4, 0.05, 0.12);
+const vec3 BODY = vec3(0.1, 0.09, 0.46);
+const vec3 UNDERSIDE = vec3(0.018, 0.018, 0.13);
+const vec3 NIGHT = vec3(0.008, 0.01, 0.06);
 
 varying vec2 at;
 
@@ -27,7 +30,7 @@ float height(vec2 spot) {
 	float broad = texture(mist, spot / SPAN + drift).r;
 	float lumps = texture(mist, spot / SPAN * 3.3 - drift * 1.7).r;
 	float wisps = texture(mist, spot / SPAN * 9.0 + drift * 2.5).r;
-	return broad * 0.6 + lumps * 0.28 + wisps * 0.12;
+	return broad * 0.64 + lumps * 0.3 + wisps * 0.06;
 }
 
 void vertex() {
@@ -43,12 +46,12 @@ void fragment() {
 		float level = 1.0 - (float(i) + 0.5) / float(STEPS);
 		vec2 spot = at + slide * float(i);
 		float stands = height(spot);
-		float cover = smoothstep(0.0, 0.16, stands - (0.4 + level * 0.42));
+		float cover = smoothstep(0.0, SOFT, stands - (0.4 + level * 0.42));
 		if (cover <= 0.0) {
 			continue;
 		}
 		float toward = clamp((stands - height(spot + TO_MOON)) * 8.0 + 0.2, 0.0, 1.0);
-		vec3 cloud = mix(UNDERSIDE, BODY, level) + LIT * toward * (0.15 + level * level * 0.95);
+		vec3 cloud = mix(UNDERSIDE, BODY, level) + (LIT + BLUSH * level * toward) * toward * (0.12 + level * level * 1.05);
 		color += seen * cover * cloud;
 		seen *= 1.0 - cover;
 		if (seen < HIDDEN) {

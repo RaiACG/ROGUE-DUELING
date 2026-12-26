@@ -11,13 +11,13 @@ const CLOUDS := preload("res://shaders/cloud_sea.gdshader")
 const TOWER := preload("res://shaders/tower.gdshader")
 const CRYSTAL := preload("res://shaders/crystal.gdshader")
 const HALO := preload("res://shaders/halo.gdshader")
+const GILT := preload("res://shaders/gilt.gdshader")
+const GEM := preload("res://shaders/gem.gdshader")
 const SHAFT := preload("res://shaders/light_shaft.gdshader")
 
-const GOLD := Color(0.84, 0.63, 0.29)
-const DUSKY_GOLD := Color(0.36, 0.25, 0.2) # of all that lies around the board
+const DUSKY := 0.4 # the gold of all that lies around the board
 const TOWER_STONE := Color(0.27, 0.23, 0.5)
 const TOWER_ROOF := Color(0.13, 0.1, 0.36)
-const ROOF := Color(0.36, 0.2, 0.74)
 const AZURE := Color(0.35, 0.62, 1.0)
 const SUNLIGHT := Color(1.0, 0.93, 0.8)
 const SHADE_LIGHT := Color(0.5, 0.42, 1.0)
@@ -26,14 +26,17 @@ const HAZE := Color(0.42, 0.27, 0.68)
 ## The board, as in tools/godot/sanctum_art.py.
 const BOARD := Vector2(7.2, 5.5) # half of what its picture shows
 const COLLAR := 0.62
-const CUT := 0.75
+const CUT := 0.45
+const BAND := 0.2 # of the field's frame
 const ZONE := Vector2(0.76, 0.78)
 const ZONE_CUT := 0.2
 const FIELD_THICKNESS := 0.4
 const COLLAR_DEPTH := -0.3
 const COLLAR_THICKNESS := 0.5
-const PEDESTAL := 0.3 # its size; one stands on each corner of the collar
-const JEWEL := 0.085
+const CORNER_STONE := 0.2 # the size of the cut stone that is set into each corner of the collar
+const DIAL := 0.78
+const DIAL_STONE := 0.17
+const FACETS := 8
 const ORBIT_SIZE := 13.2
 const ORBIT_SPOT := Vector3(0, -3.2, 0)
 const ORBIT_SPEED := 0.02
@@ -84,8 +87,8 @@ var _surfaces: Array[ShaderMaterial] = []
 var _orbit: MeshInstance3D
 var _lanterns: Array[Node3D] = []
 var _lights: Array[ShaderMaterial] = []
-var _gold := _solid(GOLD, 0.8, 0.4)
-var _far_gold := _solid(DUSKY_GOLD, 0.7, 0.55)
+var _gold := _gilded(1.0)
+var _far_gold := _gilded(DUSKY)
 # The lanterns' colour between two moments, and how much of a moment's colour they still have.
 var _calm_color := AZURE
 var _moment_color := AZURE
@@ -191,13 +194,10 @@ static func _picture(name_text: String) -> Texture2D:
 	return load(ART % name_text)
 
 
-static func _solid(color: Color, metal: float, rough: float) -> StandardMaterial3D:
-	var look := StandardMaterial3D.new()
-	look.albedo_color = color
-	look.metallic = metal
-	look.roughness = rough
-	look.rim_enabled = true
-	look.rim = 0.2
+static func _gilded(strength: float) -> ShaderMaterial:
+	var look := ShaderMaterial.new()
+	look.shader = GILT
+	look.set_shader_parameter("strength", strength)
 	return look
 
 
@@ -253,65 +253,44 @@ func _add_board() -> void:
 	_place(_table, SanctumShapes.slab(collar, COLLAR_THICKNESS, BOARD), _board, Vector3.UP * COLLAR_DEPTH)
 	var line := func(rim: PackedVector2Array, height := 0.0) -> PackedVector3Array:
 		return SanctumShapes.flat(rim, height)
-	var inner := SanctumShapes.cut_box(Places.MAT - Vector2.ONE * 0.34, CUT - 0.14)
+	var inner := SanctumShapes.cut_box(Places.MAT - Vector2.ONE * BAND, CUT - 0.08)
 	_place(_table, SanctumShapes.moulding([line.call(field)], Vector2(0.06, 0.07)), _gold, Vector3.ZERO, false)
-	_place(_table, SanctumShapes.moulding([line.call(inner)], Vector2(0.03, 0.035)), _gold, Vector3.ZERO, false)
+	_place(_table, SanctumShapes.moulding([line.call(inner)], Vector2(0.016, 0.02)), _gold, Vector3.ZERO, false)
 	_place(_table, SanctumShapes.moulding([line.call(collar, COLLAR_DEPTH)], Vector2(0.06, 0.08)), _gold, Vector3.ZERO, false)
 	var frames := []
-	for spot: Vector2 in _zone_spots():
+	for spot: Vector2 in _monster_spots():
 		var frame := SanctumShapes.cut_box(ZONE, ZONE_CUT)
 		for i in frame.size():
 			frame[i] += spot
 		frames.append(line.call(frame))
-	_place(_table, SanctumShapes.moulding(frames, Vector2(0.017, 0.028)), _gold, Vector3.ZERO, false)
-	var dial := SanctumShapes.circle(0.72, 64)
-	_place(_table, SanctumShapes.moulding([dial], Vector2(0.04, 0.05)), _gold)
-	_add_jewel(Vector3.ZERO, 0.17)
-	for corner in field:
-		_add_jewel(Vector3(corner.x, 0.03, corner.y), JEWEL)
+	_place(_table, SanctumShapes.moulding(frames, Vector2(0.012, 0.024)), _gold, Vector3.ZERO, false)
+	_place(_table, SanctumShapes.moulding([SanctumShapes.circle(DIAL, 72)], Vector2(0.04, 0.05)), _gold)
+	_add_stone(Vector3.ZERO, DIAL_STONE)
+	# In the middle of the collar's slanted corners.
+	var corner := (field[0] + field[1] + collar[0] + collar[1]) / 4 * Vector2(1, -1)
 	for side: Vector2 in [Vector2(1, 1), Vector2(1, -1), Vector2(-1, 1), Vector2(-1, -1)]:
-		_add_pedestal((Places.MAT + Vector2.ONE * (COLLAR - CUT) / 2) * side)
+		_add_stone(Vector3(corner.x * side.x, COLLAR_DEPTH, corner.y * side.y), CORNER_STONE)
 
 
-## The middle of every zone, as Places has them.
-static func _zone_spots() -> Array[Vector2]:
+## The middle of every Monster Zone, as Places has them: they alone have golden frames.
+static func _monster_spots() -> Array[Vector2]:
 	var spots: Array[Vector2] = []
-	var add := func(player: int, location: int, sequence: int) -> void:
-		var at := Places.spot(player, location, sequence)
-		spots.append(Vector2(at.x, at.z))
 	for player in 2:
-		for sequence in 5:
-			add.call(player, Places.MONSTERS, sequence)
-			add.call(player, Places.SPELLS, sequence)
-		add.call(player, Places.SPELLS, Places.FIELD_ZONE)
-		for pile: int in [Places.DECK, Places.GRAVE, Places.BANISHED, Places.EXTRA]:
-			add.call(player, pile, 0)
-	add.call(0, Places.MONSTERS, 5)
-	add.call(0, Places.MONSTERS, 6)
+		for sequence in (5 if player else 7):
+			var at := Places.spot(player, Places.MONSTERS, sequence)
+			spots.append(Vector2(at.x, at.z))
 	return spots
 
 
-## A turned foot of enamel and gold that carries a jewel.
-func _add_pedestal(at: Vector2) -> void:
-	var foot := Vector3(at.x, COLLAR_DEPTH, at.y)
-	var body := [[1.0, 0.0], [1.0, 0.25], [0.7, 0.45], [0.5, 0.95], [0.66, 1.25], [0.66, 1.4], [0.0, 1.4]]
-	var rings := _rings([[1.0, 0.13], [0.6, 0.7], [0.68, 1.33]], Vector2(0.09, 0.11))
-	_place(_table, SanctumShapes.turned(body), _solid(ROOF, 0.1, 0.35), foot).scale = Vector3.ONE * PEDESTAL
-	_place(_table, rings, _gold, foot).scale = Vector3.ONE * PEDESTAL
-	_add_jewel(foot + Vector3.UP * PEDESTAL * 1.5, PEDESTAL * 0.5)
-
-
-## A round stone in a golden setting.
-func _add_jewel(at: Vector3, size: float) -> void:
+## A cut stone in a golden setting.
+func _add_stone(at: Vector3, size: float) -> void:
 	var stone := SphereMesh.new()
 	stone.radius = size
-	stone.height = size * 1.5
-	var look := _solid(Color(0.36, 0.42, 1.0), 0.0, 0.12)
-	look.emission_enabled = true
-	look.emission = Color(0.2, 0.22, 0.8)
-	look.clearcoat_enabled = true
-	_place(_table, stone, look, at)
-	_place(_table, SanctumShapes.moulding([SanctumShapes.circle(size * 1.1, 24)], Vector2.ONE * size * 0.3), _gold, at)
+	stone.height = size * 1.3
+	stone.radial_segments = FACETS
+	stone.rings = 4
+	_add_mesh(_table, stone, GEM, at)
+	_place(_table, SanctumShapes.moulding([SanctumShapes.circle(size * 1.12, FACETS)], Vector2.ONE * size * 0.17), _gold, at)
 
 
 # ---- around the board ----

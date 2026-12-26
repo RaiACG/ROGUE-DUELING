@@ -10,7 +10,7 @@ import math
 
 # --- the field, as in places.gd ---
 HALF = (6.45, 4.72)
-CUT = 0.75  # of the field's corners
+CUT = 0.45  # of the field's corners
 COLUMN, MONSTER_ROW, SPELL_ROW, EXTRA_COLUMN = 1.72, 2.0, 3.67, 1.0
 PILE_COLUMN, BANISHED_ROW = 3.05, 0.36
 ZONE = (0.76, 0.78)
@@ -22,9 +22,11 @@ BOARD = (7.2, 5.5)  # half of what the board's picture shows
 # --- around it ---
 ORBIT = (11.0, 13.2)  # the ring's inner and outer radius
 ORBIT_MARKS = 48
-MEDALLION = 0.72
-RAYS = 8
-STARS = 60  # strewn over the open floor
+MEDALLION = 0.78
+RAYS = 16
+TICKS = 72  # around it
+BAND = 0.2  # of the field's frame
+STARS = 36  # strewn over the open floor
 
 COLORS = """
 .night { fill: url(#night) } .deep { fill: #0b0b2c } .band { fill: #17103f } .floor { fill: url(#floor) }
@@ -128,79 +130,76 @@ def crescent(radius, kind="gold"):
     )
 
 
-def scroll(size, turns=1.35, width=0.03):
-    """A tendril: from the origin along +x, rolling up into a spiral with a bud at its end."""
-    steps = 44
-    corners = []
-    x = y = heading = 0.0
-    for i in range(steps):
-        share = i / steps
-        corners.append((x, y))
-        stride = size * 0.09 * (1 - share) ** 0.8 + size * 0.008
-        heading += math.tau * turns / steps * (0.25 + 1.5 * share)
-        x += math.cos(heading) * stride
-        y += math.sin(heading) * stride
-    return path(corners, width) + disc(*corners[-1], width * 1.7, "gold")
-
-
-def leaf(length, wide, kind="gold"):
-    return (
-        f'<path class="{kind}" d="M0 0 C{length * 0.3:.3f} {-wide} {length * 0.75:.3f} {-wide * 0.7:.3f} {length} 0 '
-        f'C{length * 0.7:.3f} {wide * 0.25:.3f} {length * 0.3:.3f} {wide * 0.4:.3f} 0 0Z"/>'
+def thinning(start, end, width, kind="gold"):
+    """A stroke along x that is widest in its first third and runs out into points."""
+    crest = start + (end - start) * 0.3
+    return polygon(
+        [(start, 0), (crest, -width / 2), (end, 0), (crest, width / 2)], kind
     )
 
 
-def flourish(size):
-    """Two mirrored bunches of tendrils and leaves that grow along +x."""
-    half = (
-        scroll(size, 1.4, 0.034)
-        + placed(scroll(size * 0.62, 1.3, 0.027), size * 0.2, 0.03, 48)
-        + placed(leaf(size * 0.42, size * 0.13), size * 0.12, 0.0, -14)
-        + placed(leaf(size * 0.3, size * 0.1), size * 0.36, size * 0.03, -38)
-    )
-    return half + placed(half, scale=(1, -1))
+def diamond(size, kind="gold"):
+    return polygon([(0, -size), (size, 0), (0, size), (-size, 0)], kind)
 
 
 # ---- the field ---------------------------------------------------------------------------------------------------------
 def zones():
-    """The middle of every zone, and whether cards lie there one by one."""
+    """The middle of every zone, and what lies there."""
     places = []
     for column in range(-2, 3):
         places += [
-            (column * COLUMN, MONSTER_ROW, True),
-            (column * COLUMN, SPELL_ROW, True),
+            (column * COLUMN, MONSTER_ROW, "monster"),
+            (column * COLUMN, SPELL_ROW, "spell"),
         ]
     for side in (-1, 1):
         places += [
-            (side * PILE_COLUMN * COLUMN, row, False)
+            (side * PILE_COLUMN * COLUMN, row, "pile")
             for row in (MONSTER_ROW, SPELL_ROW)
         ]
-    places.append((PILE_COLUMN * COLUMN, BANISHED_ROW, False))
-    both = [(x * side, y * side, single) for x, y, single in places for side in (1, -1)]
+    places.append((PILE_COLUMN * COLUMN, BANISHED_ROW, "pile"))
+    both = [(x * side, y * side, kind) for x, y, kind in places for side in (1, -1)]
     return [
         *both,
-        (-EXTRA_COLUMN * COLUMN, 0, True),
-        (EXTRA_COLUMN * COLUMN, 0, True),
+        (-EXTRA_COLUMN * COLUMN, 0, "monster"),
+        (EXTRA_COLUMN * COLUMN, 0, "monster"),
     ]
 
 
-def zone(single):
-    """An inlaid pane in a slender frame with a clasp on every corner."""
+def bracket(half_x, half_y, cut, arm, width):
+    """The golden corners of a frame, each a little way along both sides."""
+    corner = [
+        (half_x - cut - arm, half_y),
+        (half_x - cut, half_y),
+        (half_x, half_y - cut),
+        (half_x, half_y - cut - arm),
+    ]
+    return everywhere(path(corner, width))
+
+
+def zone(place):
+    """A sunken pane. Monster Zones lead with a golden frame, the others keep to engraved lines and slight corners."""
     x, y = ZONE
     parts = polygon(cut_box(x, y, ZONE_CUT), "floor")
-    if single:
-        parts += ring(0, 0, 0.5, 0.008, "etch") + placed(sparkle(0.5, 0.1, "faint", 8))
+    outline = cut_box(x, y, ZONE_CUT)
+    if place == "monster":
+        parts += path(
+            cut_box(x - 0.08, y - 0.08, ZONE_CUT - 0.03), 0.008, "light", True
+        )
+        parts += ring(0, 0, 0.46, 0.009, "etch") + ring(0, 0, 0.41, 0.005, "etch")
+        parts += placed(sparkle(0.41, 0.07, "faint"))
+        parts += path(outline, 0.018, "wire", True)
+        parts += bracket(x, y, ZONE_CUT, 0.2, 0.046)
+    elif place == "spell":
+        parts += path(outline, 0.016, "etch", True)
+        parts += diamond(0.16, "faint") + placed(sparkle(0.3, 0.05, "faint"))
+        parts += bracket(x, y, ZONE_CUT, 0.09, 0.024)
     else:
-        square = [(0.44, 0), (0, 0.44), (-0.44, 0), (0, -0.44)]
-        parts += path(square, 0.014, "etch", True)
-        parts += placed(path(square, 0.014, "etch", True), turn=45)
-        parts += ring(0, 0, 0.5, 0.01, "etch")
-    parts += path(cut_box(x - 0.09, y - 0.09, ZONE_CUT - 0.03), 0.01, "light", True)
-    parts += path(cut_box(x, y, ZONE_CUT), 0.036, "wire", True)
-    clasp = placed(sparkle(0.13, 0.34), x - 0.1, y - 0.1, 45) + disc(
-        x - 0.1, y - 0.1, 0.026, "gem"
-    )
-    return parts + everywhere(clasp)
+        parts += path(outline, 0.016, "etch", True)
+        parts += path(cut_box(x - 0.1, y - 0.1, ZONE_CUT - 0.04), 0.008, "etch", True)
+        square = [(0.3, 0), (0, 0.3), (-0.3, 0), (0, -0.3)]
+        parts += path(square, 0.01, "etch", True) + diamond(0.07, "faint")
+        parts += bracket(x, y, ZONE_CUT, 0.03, 0.024)
+    return parts
 
 
 def star_chart():
@@ -243,85 +242,71 @@ def star_chart():
 
 
 def medallion():
-    """The sun and the moon in the middle of the field."""
+    """The sun in the middle of the field, within the scale of an astronomer's dial."""
     parts = disc(0, 0, MEDALLION, "deep") + ring(0, 0, MEDALLION, 0.05)
-    parts += ring(0, 0, MEDALLION - 0.09, 0.014)
+    parts += ring(0, 0, MEDALLION - 0.17, 0.012)
+    for i in range(TICKS):
+        near = MEDALLION - (0.12 if i % 6 else 0.15)
+        parts += placed(
+            path([(0, -near), (0, 0.045 - MEDALLION)], 0.009 if i % 6 else 0.016),
+            turn=i * 360 / TICKS,
+        )
     for i in range(RAYS * 2):
-        length = 0.56 if i % 2 == 0 else 0.4
-        ray = polygon([(0, -length), (0.055, -0.2), (0, -0.16), (-0.055, -0.2)], "gold")
+        length, wide = ((0.56, 0.036), (0.3, 0.02), (0.44, 0.028), (0.3, 0.02))[i % 4]
+        ray = polygon([(0, -length), (wide, -0.2), (0, -0.16), (-wide, -0.2)], "gold")
         parts += placed(ray, turn=i * 180 / RAYS)
-    parts += disc(0, 0, 0.17, "gem") + ring(0, 0, 0.19, 0.03)
-    return parts
-
-
-def braid(length, height, period, width):
-    """Two bands that cross each other again and again, from the origin along +x, with a gem in every eye."""
-    count = max(2, round(length / period))
-    period = length / count
-    steps = count * 14
-    parts = ""
-    for side in (1, -1):
-        wave = [
-            (
-                length * i / steps,
-                side * height * math.sin(math.pi * count * i / steps),
-            )
-            for i in range(steps + 1)
-        ]
-        parts += path(wave, width)
-    for i in range(count):
-        parts += disc((i + 0.5) * period, 0, height * 0.42, "gem")
+    parts += disc(0, 0, 0.17, "gem") + ring(0, 0, 0.2, 0.022)
     return parts
 
 
 def border():
-    """The field's rich frame: a violet band between golden bars, with a braid that runs all around."""
+    """The field's frame: one dark band between a strong and a slight golden bar."""
     x, y = HALF
-    outer, inner = cut_box(x, y, CUT), cut_box(x - 0.34, y - 0.34, CUT - 0.14)
+    outer, inner = cut_box(x, y, CUT), cut_box(x - BAND, y - BAND, CUT - 0.08)
     parts = f'<path class="band" fill-rule="evenodd" d="M{points(outer)}Z M{points(inner)}Z"/>'
-    middle = cut_box(x - 0.17, y - 0.17, CUT - 0.07)
-    for i, start in enumerate(middle):
-        end = middle[(i + 1) % len(middle)]
-        length = math.dist(start, end)
-        turn = math.degrees(math.atan2(end[1] - start[1], end[0] - start[0]))
-        parts += placed(braid(length, 0.075, 0.36, 0.02), *start, turn)
-    parts += path(outer, 0.075, closed=True) + path(inner, 0.045, closed=True)
-    parts += path(cut_box(x - 0.4, y - 0.4, CUT - 0.16), 0.012, closed=True)
-    for corner in outer:
-        parts += disc(*corner, 0.1, "gold") + disc(*corner, 0.06, "gem")
+    parts += path(outer, 0.085, closed=True) + path(inner, 0.024, closed=True)
     return parts
 
 
 def field():
     """Everything within the frame."""
     parts = polygon(cut_box(*HALF, CUT), "night") + star_chart()
-    # The line between the halves, with a flourish at each end of the medallion's axis.
+    # The horizon between the halves.
     for side in (1, -1):
         parts += placed(
-            path([(2.6, 0), (4.35, 0)], 0.026)
-            + placed(flourish(0.62), 2.72, 0)
-            + placed(sparkle(0.2), 4.45, 0),
+            thinning(2.66, 5.1, 0.035) + placed(diamond(0.06), 2.62, 0),
             scale=(side, 1),
         )
     parts += medallion()
-    for x, y, single in zones():
-        parts += placed(zone(single), x, y)
+    for x, y, kind in zones():
+        parts += placed(zone(kind), x, y)
     return parts + border()
 
 
+def moon_phases():
+    """The moon grows and wanes along x, the only ornament of each side of the collar."""
+    parts = disc(0, 0, 0.15, "gold") + disc(0, 0, 0.115, "gem")
+    for side in (1, -1):
+        for i, thickness in enumerate((0.78, 0.4)):
+            radius = 0.1 - i * 0.02
+            moon = disc(0, 0, radius, "gold")
+            moon += disc(radius * thickness, 0, radius * 0.96, "deep")
+            parts += placed(moon, side * (0.36 + i * 0.27), 0, scale=(side, 1))
+        parts += placed(thinning(0.84, 3.3, 0.02), scale=(side, 1))
+    return parts
+
+
 def collar():
-    """The floor around the field, with a tendril from each of the field's corners."""
+    """The dark floor around the field, with the phases of the moon in the middle of each side."""
     x, y = HALF
     outline = cut_box(x + COLLAR, y + COLLAR, CUT + 0.3)
-    parts = polygon(outline, "deep") + path(outline, 0.06, closed=True)
+    parts = polygon(outline, "deep") + path(outline, 0.05, closed=True)
     parts += path(
-        cut_box(x + COLLAR - 0.12, y + COLLAR - 0.12, CUT + 0.26), 0.014, "light", True
+        cut_box(x + COLLAR - 0.1, y + COLLAR - 0.1, CUT + 0.27), 0.008, "etch", True
     )
     for side in (1, -1):
-        for row in range(-4, 5):
-            parts += placed(sparkle(0.13, 0.26), side * (x + 0.29), row * 0.94)
-        for column in range(-6, 7):
-            parts += placed(sparkle(0.13, 0.26), column * 0.94, side * (y + 0.29))
+        parts += placed(moon_phases(), 0, side * (y + 0.32))
+        parts += placed(moon_phases(), side * (x + 0.32), 0, 90)
     return parts
 
 
