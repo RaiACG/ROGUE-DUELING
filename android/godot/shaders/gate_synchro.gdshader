@@ -9,15 +9,18 @@ uniform float stars_shown = 6.0;
 
 const vec3 GREEN = vec3(0.12, 1.0, 0.42);
 const vec3 DEEP = vec3(0.0, 0.16, 0.2);
+const vec3 GOLD = vec3(1.0, 0.72, 0.2);
+const float NEAREST_STAR = 0.52; // the size of the first in line; each further one is so much smaller
+const float STAR_SHRINK = 0.76;
+const float POINTED = 1.75; // how slender the points of a star are
 const float FIRST_RING = 1.2; // how far away the first ring is, and the gap to the next
 const float RING_GAP = 0.75;
 const float FLIGHT = 6.5; // how far the view flies
 
-float star(vec2 p, float radius) {
-	// Five points.
+// How far outside a star of five points a place is, by the star's own size: below 0 it lies within.
+float beyond_star(vec2 p, float radius) {
 	float angle = mod(atan(p.x, -p.y) + PI / 5.0, TAU / 5.0) - PI / 5.0;
-	float edge = length(p) * cos(angle) + abs(length(p) * sin(angle)) * 0.95;
-	return smoothstep(radius, radius * 0.9, edge) + 0.4 * exp(-max(edge - radius, 0.0) / radius * 3.5);
+	return (length(p) * cos(angle) + abs(length(p) * sin(angle)) * POINTED) / radius - 1.0;
 }
 
 void fragment() {
@@ -46,13 +49,20 @@ void fragment() {
 		float inner = radius * 0.88;
 		color += GREEN * smoothstep(wide, 0.0, abs(far - inner)) * near * step(0.35, fract(turn * 24.0 + age * 2.0)) * 0.7;
 	}
-	// The Levels, one behind the other, drawn together into one line.
-	float gather = smoothstep(0.15, 0.6, age);
+	// The Levels: golden stars that turn into outlines of light and line up one behind the other, as a tunnel of stars.
+	float gather = smoothstep(0.2, 0.55, age);
+	float outlined = smoothstep(0.24, 0.36, age);
+	float melt = smoothstep(0.62, 0.84, age);
 	for (float i = 0.0; i < stars_shown; i++) {
 		float step_wide = min(0.3, 1.5 / stars_shown);
-		vec2 at = vec2((i - (stars_shown - 1.0) * 0.5) * step_wide * (1.0 - gather * 0.75), sin(i * 2.4 + age * 6.0) * 0.12 * (1.0 - gather));
-		vec2 spot = turned(age * 2.0 + i) * (p - at);
-		color += mix(vec3(1.0, 0.78, 0.25), vec3(0.8, 1.0, 0.85), gather) * star(spot, 0.055 * (1.0 + age)) * smoothstep(0.0, 0.12, age) * 1.3;
+		vec2 loose = vec2((i - (stars_shown - 1.0) * 0.5) * step_wide, sin(i * 2.4 + age * 6.0) * 0.12);
+		vec2 spot = turned((1.0 - gather) * (age * 2.0 + i) + age * 1.2) * (p - loose * (1.0 - gather));
+		float lined_up = NEAREST_STAR * pow(STAR_SHRINK, i) * (1.0 - 0.85 * melt);
+		float beyond = beyond_star(spot, mix(0.075, lined_up, gather * gather));
+		float full = smoothstep(0.0, -0.1, beyond) + 0.4 * exp(-max(beyond, 0.0) * 3.5);
+		vec3 outline = GREEN * glow(beyond, 0.03) * 0.7 + mix(GREEN, vec3(1.0), 0.6) * smoothstep(0.045, 0.02, abs(beyond)) * 2.2;
+		vec3 light = mix(GOLD * full, outline, outlined);
+		color += light * smoothstep(0.0, 0.12, age) * mix(1.3, 0.85, outlined);
 	}
 	// The beam.
 	float beam = smoothstep(0.55, 0.85, age);

@@ -17,7 +17,11 @@ void fragment() {
 	float away = length(max(off, vec2(0.0))) + min(max(off.x, off.y), 0.0) - CORNER;
 	float inside = smoothstep(0.008, -0.008, away);
 	vec3 card = texture(TEXTURE, clamp(at + 0.5, vec2(0.0), vec2(1.0))).rgb;
-	vec3 color = mix(card, mix(tint.rgb, vec3(1.0), 0.8) * 1.3, light);
+	// Its picture stays to be seen in the light it turns into; only its edge and its brightest places grow white.
+	float bright = dot(card, vec3(0.3, 0.59, 0.11));
+	float rim = exp(-max(-away, 0.0) * 22.0);
+	vec3 lit = tint.rgb * (0.3 + bright * 0.9) + vec3(1.0) * (bright * bright * 0.7 + rim * 0.8);
+	vec3 color = mix(card, lit, light);
 	float halo = pow(clamp(1.0 - max(away, 0.0) / 0.33, 0.0, 1.0), 3.0) * (0.45 + 0.55 * light);
 	COLOR = vec4(mix(mix(tint.rgb, vec3(1.0), 0.25 * light), color, inside), max(inside, halo)) * vec4(1.0, 1.0, 1.0, COLOR.a);
 }
