@@ -26,6 +26,11 @@ const BANNER_FONT := preload("res://art/SairaSemiCondensed-ExtraBold.woff2")
 const BANNER_LEAN := 0.16
 const SPOTLIGHT := preload("res://shaders/spotlight.gdshader")
 const SEAL := preload("res://shaders/seal.gdshader")
+## What scenes over the table are drawn with: prepared at the first duel's start, or the picture would stand still when the
+## first ace, seal or result comes.
+const SCENE_SHADERS: Array[Shader] = [
+	SPOTLIGHT, SEAL, MonsterReveal.STAGE, LivingCard.LOOK, ScreenFx.IMPACT, PhaseBanner.SHADER, TargetLock.LOCK, Outcome.SHADER,
+]
 const BLUE := Color(0.3, 0.72, 1.0)
 const RED := Color(1.0, 0.36, 0.42)
 const GOLD := Color(1.0, 0.8, 0.38)
@@ -101,6 +106,7 @@ const NEWS_TOP := 96.0
 const RELIC_ROW := RelicBar.TILE + 17.0
 ## How much taller a question is that names the relic it comes from.
 const QUESTION_LETTERS := 17
+const TURN_OVER_TIME := 0.24
 const MENU_BUTTON := Vector2(46, 42)
 const NOWHERE := Vector2.INF
 const ASKING_BUTTON := Vector2(46, 30)
@@ -269,7 +275,11 @@ static func window_uniform(code: int) -> Vector4:
 
 func card_picture(code: int, small := false) -> TextureRect:
 	var picture := TextureRect.new()
-	picture.texture = (thumbs if small else art).texture(code)
+	var cards := thumbs if small else art
+	picture.texture = cards.texture(code)
+	if not cards.is_ready(code):
+		# It lies face down until its scan is there.
+		picture.texture = cards.back
 	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	picture.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
@@ -308,9 +318,20 @@ func renew_card(code: int) -> void:
 func _on_art_changed(code: int, small := false) -> void:
 	for picture: TextureRect in get_tree().get_nodes_in_group(PICTURES):
 		if picture.get_meta("code") == code and picture.get_meta("small", false) == small:
-			picture.texture = artwork(code) if picture.get_meta("cropped") else (thumbs if small else art).texture(code)
+			var cards := thumbs if small else art
+			var arrives: bool = picture.texture == cards.back and code != 0
+			picture.texture = artwork(code) if picture.get_meta("cropped") else cards.texture(code)
+			if arrives:
+				_turn_over(picture)
 			if picture.material is ShaderMaterial and picture.material.shader == Finish.FLAT:
 				Finish.dress(picture.material, code)
+
+
+func _turn_over(picture: TextureRect) -> void:
+	picture.pivot_offset = picture.size / 2
+	picture.scale.x = 0.0
+	picture.create_tween().tween_property(picture, "scale:x", 1.0, TURN_OVER_TIME) \
+			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func artwork(code: int) -> AtlasTexture:
@@ -403,8 +424,7 @@ func _duel_parts() -> Array[Control]:
 func _show_duel(shown: bool) -> void:
 	for node in _duel_parts():
 		node.visible = shown
-	if shown and not _phase.text:
-		_phase.modulate.a = 0.0
+	_show_corner()
 	offer_extra([])
 
 
@@ -444,8 +464,14 @@ func show_phase(phase: int) -> void:
 	# The Battle Phase has several steps (8 to 128).
 	_phase.text = PHASES.get(phase, "BATTLE" if phase > PHASE_BATTLE and phase < PHASE_MAIN_2 else "")
 	_phase.lit = PHASES.values().find(_phase.text) + 1
-	# Before the first turn there is nothing to tell.
-	_phase.modulate.a = 1.0 if _phase.text else 0.0
+	_show_corner()
+
+
+# The phase and the turn's number, unless a question lies over them or, before the first turn, there is nothing to tell.
+func _show_corner() -> void:
+	var free := not _question or not _question.get_rect().intersects(_phase.get_rect())
+	_phase.modulate.a = 1.0 if free and _phase.text else 0.0
+	_turn_label.modulate.a = 1.0 if free else 0.0
 
 
 # --- relics ---
@@ -627,6 +653,15 @@ func gate(kind: int, event: Dictionary, from: Vector2, pictures: Array[Texture2D
 func warm_up() -> void:
 	SummonGate.warm_up(_root)
 	SummonStorm.warm_up(_root)
+	NameTitle.warm_up(_root)
+	for shader in SCENE_SHADERS:
+		var speck := ColorRect.new()
+		speck.size = Vector2.ONE
+		speck.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		speck.material = ShaderMaterial.new()
+		speck.material.shader = shader
+		_root.add_child(speck)
+		speck.create_tween().tween_callback(speck.queue_free).set_delay(SummonStorm.WARM_TIME)
 
 
 ## A summoned ace fills the display for `time` seconds.
@@ -965,6 +1000,7 @@ func _show_extra_button() -> void:
 
 # The button's place is above the turn's number; a question that would lie under it moves it to right above itself.
 func _place_extra() -> void:
+	_show_corner()
 	_extra_button.position = Vector2(safe.end.x, _turn_label.position.y - 4) - _extra_button.size
 	if not _question:
 		return

@@ -37,6 +37,14 @@ const BETWEEN := 0.055
 const APPEAR := 0.3
 const SLIDE := 0.9
 const COUNT_TIME := 0.45
+## Letters and figures that nearly every title has, for warm_up().
+const SAMPLE := {
+	"name": "The Quick Brown Fox Jumps Over Lazy Dog", "attribute": 0, "type": Bursts.SYNCHRO, "level": 8,
+	"attack": 1234567890, "defense": 0,
+}
+const SAMPLE_WIDTH := 350.0
+const UNSEEN := 0.002
+const WARM_TIME := 1.2 # until its last part has come
 
 var _tint := Color.WHITE
 var _font: Font = Hud.grand_font()
@@ -46,6 +54,15 @@ var _to_right := false
 var _down := 0.0
 var _parts := 0
 var _metal: Array[ShaderMaterial] = []
+
+
+## Sets a title once, too small and dark to see, so that its letters and its metal are ready for the first ace.
+static func warm_up(parent: Control) -> void:
+	var title := NameTitle.new(Color.BLACK, false)
+	title.scale = Vector2.ONE * UNSEEN
+	parent.add_child(title)
+	title.fill(SAMPLE, SAMPLE_WIDTH, BESIDE)
+	title.create_tween().tween_callback(title.queue_free).set_delay(WARM_TIME)
 
 
 ## `to_right`: it hangs on the right side, as the opponent's does.

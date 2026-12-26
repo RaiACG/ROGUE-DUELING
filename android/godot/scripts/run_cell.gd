@@ -39,14 +39,11 @@ const TOLD_LETTERS := 13
 const TOLD_LETTER := 7.1 # about the width of one, and of the gap that words leave at the end of a line
 const TOLD_LINE := 17.0
 const TOLD_NAME := 30.0
-const TOLD_MOST := 10 # lines below a picture; the closer look has the rest
-const BESIDE_PICTURE := 76.0 # its width, and the least height of the row
-const BESIDE_NAME := 24.0
-const BESIDE_LETTERS := 11
-const BESIDE_LETTER := 6.4
-const BESIDE_LINE := 17.0
-const BESIDE_SOLD := 3 # lines beside a price: a shop's rows are alike
-const BESIDE_PRICE := Vector2(84, 30)
+const TOLD_MOST := 6 # lines below a picture; the closer look has the rest
+const BESIDE_PICTURE := 96.0 # its width, and the least height of the row
+const BESIDE_NAME := 32.0
+const BESIDE_MOST := 3 # lines: rows are alike, and calm
+const BESIDE_PRICE := Vector2(86, 24)
 const ROOM_FOR_TWO_LINES := 30.0
 
 var item: Dictionary
@@ -76,8 +73,7 @@ static func height_of(what: Dictionary, width: float) -> float:
 		return WORD_HEIGHT
 	var price := PRICE_HEIGHT + 4 if what.has("price") else 0.0
 	if what.get("told") == TOLD_BESIDE:
-		var lines := BESIDE_SOLD if what.has("price") else _lines_of(what, _beside_room(what, width), BESIDE_LETTER)
-		return maxf(BESIDE_PICTURE, BESIDE_NAME + lines * BESIDE_LINE + 10)
+		return BESIDE_PICTURE
 	return width * what.get("shape", SHAPES[what.kind]) + foot_of(what, width) + price
 
 
@@ -90,8 +86,20 @@ static func _lines_of(what: Dictionary, width: float, letter: float) -> int:
 
 
 # The width of the words beside a picture.
-static func _beside_room(what: Dictionary, width: float) -> float:
-	return width - BESIDE_PICTURE - 24 - (BESIDE_PRICE.x + 8 if what.has("price") else 0.0)
+static func _beside_room(width: float) -> float:
+	return width - BESIDE_PICTURE - 26
+
+
+# As many whole sentences of a text as fit into that many lines, or the beginning of its first; the closer look has all.
+static func _brief(text: String, width: float, lines: int) -> String:
+	var room := int(width / TOLD_LETTER * lines)
+	text = text.replace("\n", " ")
+	if text.length() <= room:
+		return text
+	var end := text.rfind(". ", room - 1)
+	if end > 0:
+		return text.left(end + 1) + " …"
+	return text.left(text.rfind(" ", room - 1)).rstrip(",;:") + "…"
 
 
 ## The room below the picture: for the name, and for what is told about it. `foot` sets it for a whole row.
@@ -152,15 +160,16 @@ func _pane(color: Color, room: Vector2) -> CutPanel:
 	return pane
 
 
-# A low row: the picture at the left, the name and what it does beside it, the price at the right.
+# A low row: the picture at the left, the name and what it does beside it, the price at the end of the name.
 func _build_beside() -> void:
 	_pane(_color, size)
 	_add_stage(Vector2(BESIDE_PICTURE, size.y - RIM * 2), size)
 	var left := BESIDE_PICTURE + PICTURE_INSET.x + 10
-	var wide := _beside_room(item, size.x)
-	var title := _add_line(item.name, 15, Rect2(left, 4, wide, BESIDE_NAME))
+	var wide := _beside_room(size.x)
+	var named := wide - (BESIDE_PRICE.x + 4 if item.has("price") else 0.0)
+	var title := _add_line(item.name, 16, Rect2(left, 6, named, BESIDE_NAME - 8))
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	_add_told(BESIDE_LETTERS, Rect2(left, BESIDE_NAME + 2, wide, size.y - BESIDE_NAME - 4))
+	_add_told(Rect2(left, BESIDE_NAME + 4, wide, size.y - BESIDE_NAME - 6), BESIDE_MOST)
 
 
 func _add_stage(room: Vector2, pane: Vector2) -> void:
@@ -173,8 +182,8 @@ func _add_stage(room: Vector2, pane: Vector2) -> void:
 	_stage = stage
 
 
-func _add_told(letters: int, place: Rect2) -> void:
-	var label := _add_line(str(item.text), letters, place, TOLD_COLOR)
+func _add_told(place: Rect2, lines: int) -> void:
+	var label := _add_line(_brief(str(item.text), place.size.x, lines), TOLD_LETTERS, place, TOLD_COLOR)
 	label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	label.text_overrun_behavior = TextServer.OVERRUN_TRIM_WORD_ELLIPSIS
 	if item.told == TOLD_BESIDE:
@@ -190,7 +199,7 @@ func _build_pane() -> void:
 	_add_stage(Vector2(size.x - PICTURE_INSET.x - RIM, picture_height), room)
 	if item.has("told"):
 		_add_line(item.name, 17, Rect2(6, picture_height + 4, size.x - 12, TOLD_NAME - 4))
-		_add_told(TOLD_LETTERS, Rect2(10, picture_height + TOLD_NAME + 4, size.x - 20, foot - TOLD_NAME - 8))
+		_add_told(Rect2(10, picture_height + TOLD_NAME + 4, size.x - 20, foot - TOLD_NAME - 8), TOLD_MOST)
 		return
 	if item.has("unlock"):
 		_stage.modulate = SHADOWED
@@ -282,7 +291,7 @@ static func make_picture(what: Dictionary, color: Color, hud: Hud) -> TextureRec
 func _add_price() -> void:
 	var place := Rect2(0, size.y - PRICE_HEIGHT, size.x, PRICE_HEIGHT)
 	if item.get("told") == TOLD_BESIDE:
-		place = Rect2(Vector2(size.x - BESIDE_PRICE.x - 8, (size.y - BESIDE_PRICE.y) / 2), BESIDE_PRICE)
+		place = Rect2(Vector2(size.x - BESIDE_PRICE.x - 8, 6), BESIDE_PRICE)
 	var pill := CutPanel.new(Color(Hud.RED if item.get("dear") and not item.get("sold") else Hud.GOLD, 0.9), 7.0)
 	pill.position = place.position
 	pill.size = place.size
