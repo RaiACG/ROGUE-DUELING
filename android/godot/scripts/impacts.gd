@@ -62,7 +62,6 @@ func lamp(at: Vector3, color: Color, power: float, time: float, reach := 9.0) ->
 	light.omni_range = reach
 	light.light_energy = power
 	light.position = at + LAMP_HEIGHT
-	light.shadow_enabled = Lavish.on
 	light.light_volumetric_fog_energy = AIR_LIGHT
 	add_child(light)
 	var tween := light.create_tween()

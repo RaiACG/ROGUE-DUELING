@@ -7,7 +7,7 @@ uniform sampler2D mist : filter_linear_mipmap, repeat_enable; // clouds, veils
 uniform vec3 haze : source_color = vec3(0.17, 0.14, 0.38);
 uniform float shade = 0.27; // the board shall stay the brightest thing in sight
 
-const int STEPS = 14;
+const int STEPS = 10;
 // The flattest look for which the steps still lie close together; below it they would show as rungs, one behind the other.
 const float FLATTEST = 0.62;
 const float SOFT = 0.34; // how gradually a cloud begins
