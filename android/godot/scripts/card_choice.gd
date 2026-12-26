@@ -19,6 +19,8 @@ const COLUMNS := 3
 const WANTED := Vector2(66, 96)
 const TITLE_HEIGHT := 40.0
 const BUTTON := Vector2(132, 44)
+## On the button that confirms, while the chosen cards do not suffice.
+const MORE := "CHOOSE MORE"
 const BADGE := 30.0
 const EDGE := 4.0
 const NAME_LETTERS := 20
@@ -117,9 +119,11 @@ func _build() -> void:
 	_refresh()
 
 
-# The card the choice is for, and what it needs.
+# The card the choice is for, and what it needs. A relic only borrows the picture of its card.
 func _add_wanted(card: Dictionary) -> void:
 	var code := int(card.code)
+	var relic := _hud.relic(card.get("relic") if card.get("relic") else "")
+	var words := relic if relic else card
 	var picture := _hud.card_picture(code)
 	picture.position = Vector2(INSET, GAP * 1.5)
 	picture.size = WANTED
@@ -127,14 +131,14 @@ func _add_wanted(card: Dictionary) -> void:
 	_content.add_child(picture)
 	var left := INSET + WANTED.x + GAP * 1.5
 	var width := size.x - left - INSET
-	var title := _hud.text_label(card.name, NAME_LETTERS)
+	var title := _hud.text_label(words.name, NAME_LETTERS)
 	title.add_theme_font_override("font", _hud.headline)
 	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	title.position = Vector2(left, GAP)
 	title.size = Vector2(width, NAME_LETTERS * 1.4)
 	_content.add_child(title)
 	var needs := RichTextLabel.new()
-	needs.text = card.text
+	needs.text = words.text
 	needs.add_theme_font_size_override("normal_font_size", 13)
 	needs.add_theme_color_override("default_color", WORDS)
 	needs.position = Vector2(left, title.position.y + title.size.y + GAP / 2)
@@ -285,6 +289,8 @@ func _refresh() -> void:
 	_confirm.primary = ready
 	if _ask.has("sum") and not ready:
 		_confirm.text = MaterialSum.progress(_ask, _picks)
+	elif count and not ready:
+		_confirm.text = MORE
 	else:
 		_confirm.text = "%s  %d" % [Hud.CONFIRM, count] if count else Hud.CONFIRM
 

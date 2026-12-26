@@ -79,5 +79,6 @@ void fragment() {
 	float beside = tall ? smoothstep(0.52, 0.86, UV.y) : smoothstep(0.62, 0.08, mix(UV.x, 1.0 - UV.x, mirrored)) * smoothstep(-0.1, 0.75, UV.y);
 	color = mix(color, NIGHT, beside * TITLE_SHADE);
 	shade = max(shade, beside * TITLE_SHADE);
-	COLOR = vec4(color, shade * open);
+	// Fully open it covers the table, which then need not be drawn (monster_reveal.gd).
+	COLOR = vec4(color, mix(shade, 1.0, open) * open);
 }

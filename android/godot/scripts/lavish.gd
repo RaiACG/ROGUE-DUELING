@@ -12,6 +12,7 @@ const AIR_LENGTH := 46.0
 const AIR_COLOR := Color(0.75, 0.7, 1.0)
 const BOUNCE := 0.7
 const BOUNCE_REACH := 3.0
+const BOUNCE_FADE := Vector2(30.0, 60.0) # it is not looked for farther away than this
 
 ## Whether it is on; Effects and Impacts ask as they build something.
 static var on := false
@@ -37,6 +38,9 @@ static func apply(shown: bool, view: Viewport, environment: Environment) -> void
 	RenderingServer.directional_soft_shadow_filter_set_quality(
 			RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM if on else RenderingServer.SHADOW_QUALITY_SOFT_LOW)
 	RenderingServer.environment_glow_set_use_bicubic_upscale(on)
+	# Soft light needs no fine drawing: half the points in each direction look the same and cost a quarter.
+	RenderingServer.environment_set_ssil_quality(
+			RenderingServer.ENV_SSIL_QUALITY_LOW, true, 0.5, 4, BOUNCE_FADE.x, BOUNCE_FADE.y)
 	environment.ssil_enabled = on
 	environment.ssil_intensity = BOUNCE
 	environment.ssil_radius = BOUNCE_REACH

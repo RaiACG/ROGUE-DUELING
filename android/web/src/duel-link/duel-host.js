@@ -9,7 +9,7 @@
 //                                       whyCaption, why, whyFoe, whyCode: what a "chain" answers to, and its
 //                                       options' name, what and text: what each effect does (ask-context.js)
 //                                       pendulum: why a "command" offers no Pendulum Summon with both scales set
-//                                       card: what is chosen for ({code, name, text}); undo: the move can be taken
+//                                       card: what is chosen for ({code, name, text, relic}); undo: the move can be taken
 //                                       back; sheet: all its cards on one sheet; live: every tap is an answer.
 //                                       Options are then on (number among the chosen) or off (not now)
 //           {t:"over", winner}          0 = player, 1 = CPU, else a draw
@@ -650,8 +650,11 @@ export class DuelHost {
     const option = this.ask.message.options[picks[0]];
     this.picks = null;
     const move = new OpenMove(option, sure, this.mark());
-    const { code, text, at } = option;
-    move.card = wantedCard(this.engine, { code }, at.l === L.EXTRA ? "" : text);
+    const { code, text, at, relic } = option;
+    move.card = {
+      ...wantedCard(this.engine, { code }, at.l === L.EXTRA ? "" : text),
+      relic,
+    };
     return move;
   }
 

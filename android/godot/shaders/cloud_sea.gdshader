@@ -31,8 +31,7 @@ float height(vec2 spot) {
 	float drift = TIME * 0.0011;
 	float broad = texture(mist, spot / SPAN + drift, BLUR).r;
 	float lumps = texture(mist, spot / SPAN * 3.3 - drift * 1.7, BLUR).r;
-	float wisps = texture(mist, spot / SPAN * 9.0 + drift * 2.5, BLUR).r;
-	return broad * 0.68 + lumps * 0.29 + wisps * 0.03;
+	return broad * 0.7 + lumps * 0.3;
 }
 
 void vertex() {

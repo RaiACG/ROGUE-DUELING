@@ -16,15 +16,17 @@ const LEVELS := [
 	[0.59, Viewport.MSAA_2X, false, false],
 	[0.5, Viewport.MSAA_DISABLED, false, false],
 ]
-## What the setting "Picture" holds; "ultra" draws every point of the display, "max" adds what Lavish has. That is as
-## much again as all else, so it leaves some points to the sharpening: at this size no eye tells them apart.
+## What the setting "Picture" holds; "ultra" draws every point of the display, "max" adds what Lavish has. A
+## recording showed that all points at once are too many for the phone (15 frames a second), so it leaves some to the
+## sharpening.
 const HELD := {
 	"finest": [0.77, Viewport.MSAA_4X, true, true],
 	"ultra": [1.0, Viewport.MSAA_4X, true, true],
-	"max": [0.85, Viewport.MSAA_2X, true, true],
+	"max": [0.77, Viewport.MSAA_2X, true, true],
 }
-## The share of its points that a held picture draws, from its first step on.
-const EASE := [1.0, 0.9, 0.8, 0.7]
+## The share of its points in each direction that a held picture draws, from its first step on. The last step of Max also
+## goes without what Lavish adds.
+const EASE := [1.0, 0.88, 0.77, 0.68]
 const EASED := "eased"
 const LAVISH := "max"
 const FIRST := 1
@@ -33,8 +35,10 @@ const FRAMES := 60
 ## A frame this many times too long is late; one far longer than that is a moment of loading, which no level changes.
 const LATE := 1.35
 const LOADING := 6.0
+## When the frames of a window take this many times too long on average, it gives up two steps at once.
+const FAR_BEHIND := 2.2
 ## So many frames are looked at together, and this share of them may be late.
-const WINDOW := 90
+const WINDOW := 60
 const TOLERATED := 0.3
 
 ## Whether a duel is on: the menus need no measuring.
@@ -43,6 +47,7 @@ var measuring := false:
 		measuring = value
 		_seen = 0
 		_late = 0
+		_spent = 0.0
 		_apply()
 var _level := FIRST
 var _picture := ""
@@ -52,6 +57,7 @@ var _on_phone := OS.has_feature("mobile") and not Autoplay.is_on()
 var _environment: Environment
 var _seen := 0
 var _late := 0
+var _spent := 0.0
 
 
 func _ready() -> void:
@@ -79,11 +85,11 @@ func hold(picture: String) -> void:
 	_apply()
 
 
-func _give_up_a_step() -> void:
+func _give_up(steps: int) -> void:
 	if HELD.has(_picture):
-		_eased += 1
+		_eased = mini(_eased + steps, EASE.size() - 1)
 	else:
-		_level += 1
+		_level = mini(_level + steps, LEVELS.size() - 1)
 	_apply()
 	_save()
 
@@ -113,7 +119,7 @@ func _apply() -> void:
 		_environment.ssr_enabled = level[2]
 		_environment.ssao_enabled = level[3]
 	if _environment:
-		Lavish.apply(_picture == LAVISH, view, _environment)
+		Lavish.apply(_picture == LAVISH and not _is_lightest(), view, _environment)
 
 
 func _process(delta: float) -> void:
@@ -124,11 +130,13 @@ func _process(delta: float) -> void:
 	if time > LOADING:
 		return
 	_seen += 1
+	_spent += time
 	if time > LATE:
 		_late += 1
 	if _seen < WINDOW:
 		return
 	if _late > WINDOW * TOLERATED and not _is_lightest():
-		_give_up_a_step()
+		_give_up(2 if _spent > WINDOW * FAR_BEHIND else 1)
 	_seen = 0
 	_late = 0
+	_spent = 0.0

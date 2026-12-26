@@ -80,9 +80,19 @@ func play(event: Dictionary, time: float) -> void:
 	var margin := view.x * TITLE_MARGIN
 	_title.position = Vector2(view.x - margin - _title.size.x if _foe else margin, view.y * TITLE_END - _title.size.y)
 	add_child(_title)
+	tween.tween_callback(_rest_table.bind(true)).set_delay(OPEN_TIME)
+	tween.tween_callback(_rest_table.bind(false)).set_delay(time - OPEN_TIME)
 	tween.tween_method(_set_open, 1.0, 0.0, OPEN_TIME).set_delay(time - OPEN_TIME)
 	tween.tween_property(self, "modulate:a", 0.0, OPEN_TIME).set_delay(time - OPEN_TIME)
 	tween.chain().tween_callback(queue_free)
+
+
+func _rest_table(rests: bool) -> void:
+	get_viewport().disable_3d = rests
+
+
+func _exit_tree() -> void:
+	_rest_table(false)
 
 
 func _set_age(age: float) -> void:

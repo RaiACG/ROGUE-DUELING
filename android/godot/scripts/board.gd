@@ -84,6 +84,7 @@ const FINISH_LAMP := 14.0
 const FINISH_DEBRIS := 110
 const FINISH_THROW := 14.0
 const FINISH_COLOR := Color(1.0, 0.16, 0.2)
+const FINISH_HEART := Color(1.0, 0.84, 0.42) # with white its flames would turn pink
 ## The size of the swords over an attacking monster, and the speed lines after them.
 const SWORDS_SIZE := 2.2
 const RUSH_TIME := 0.4
@@ -801,7 +802,7 @@ func _finish(loser: int) -> void:
 	effects.blast(at, FINISH_SIZE, FINISH_COLOR.darkened(0.25), FINISH_TIME, 0.0)
 	effects.blast(at, DIRECT_SIZE, FINISH_COLOR, FINISH_TIME * 0.6, 0.6)
 	effects.dome(at, FINISH_SIZE, FINISH_COLOR, false, FINISH_TIME)
-	strikes.impacts.explode(at, FINISH_SIZE * 0.45, FINISH_COLOR, Color.WHITE, Impacts.SMOKE, FINISH_TIME)
+	strikes.impacts.explode(at, FINISH_SIZE * 0.45, FINISH_COLOR, FINISH_HEART, Impacts.SMOKE, FINISH_TIME)
 	strikes.impacts.shock(at, FINISH_SIZE, FINISH_COLOR, FINISH_TIME * 0.7)
 	strikes.impacts.lamp(at, FINISH_COLOR, FINISH_LAMP, FINISH_TIME, FINISH_SIZE)
 	strikes.impacts.debris(at, FINISH_COLOR, FINISH_DEBRIS, FINISH_THROW)
@@ -846,6 +847,8 @@ func _on_dice(event: Dictionary) -> void:
 
 
 func _on_attack(event: Dictionary) -> void:
+	# What a card says would stand before the blow.
+	hud.hide_card()
 	_beaten = null
 	var card := _card_from(event.from)
 	if not card:

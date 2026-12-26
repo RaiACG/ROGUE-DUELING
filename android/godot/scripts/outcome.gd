@@ -66,6 +66,15 @@ func _init(hud: Hud, safe: Rect2, view: Vector2, winner: int, fighter: Dictionar
 	room_for_ways = Rect2(place.position.x, below, width, safe.end.y - below)
 
 
+# The page covers the display: the table behind it need not be drawn.
+func _ready() -> void:
+	get_viewport().disable_3d = true
+
+
+func _exit_tree() -> void:
+	get_viewport().disable_3d = false
+
+
 ## Lets everything come in; what does not play is there at once.
 func play() -> void:
 	create_tween().tween_property(_look, "shader_parameter/open", 1.0, OPEN_TIME).from(0.0) \
