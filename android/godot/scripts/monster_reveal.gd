@@ -1,38 +1,43 @@
 class_name MonsterReveal
 extends Control
 ## A summoned ace fills the display: the monster itself out of its card, or its artwork in a slanted pane, before the
-## power of its attribute (reveal.gdshader). Below it stands its NamePlate.
+## power of its attribute (reveal.gdshader). Beside it, or below it on a tall display,
+## stands its NameTitle.
 
 const STAGE := preload("res://shaders/reveal.gdshader")
 ## Where the pane lies along the display's longer side.
-const EDGES_WIDE := Vector2(0.17, 0.83)
-const EDGES_TALL := Vector2(0.12, 0.76)
-## The middle of the monster, as a share of the display's height.
-const MIDDLE_WIDE := 0.45
-const MIDDLE_TALL := 0.42
+const EDGES_WIDE := Vector2(0.4, 0.95)
+const EDGES_TALL := Vector2(0.06, 0.66)
+## The middle of the monster, as shares of the display.
+const MIDDLE_WIDE := Vector2(0.68, 0.48)
+const MIDDLE_TALL := Vector2(0.5, 0.36)
 ## The height of a monster or a card that stands there itself, as a share of the display's.
 const HERO_HEIGHT := 1.0
-const CARD_HEIGHT := 0.74
+const CARD_HEIGHT := 0.8
 ## How long a card rests before its monster bursts out, and the height of it that leaves room above.
 const BURST_DELAY := 0.34
-const BURST_HEIGHT := 0.64
+const BURST_HEIGHT := 0.68
 const OPEN_TIME := 0.18
 const GROW_TIME := 0.3
 const GROW_FROM := 0.78
 const DRIFT := 1.05 # how large it has grown when it leaves
-## The upper edge of the name's plate, as a share of the display's height.
-const PLATE_WIDE := 0.815
-const PLATE_TALL := 0.73
+## The title: the width of its column, its distance from the sides and where it ends, as shares of the display.
+const TITLE_WIDE := 0.37
+const TITLE_TALL := 0.88
+const TITLE_MARGIN := 0.05
+const TITLE_END := 0.94
 
 var _hud: Hud
 var _look := ShaderMaterial.new()
 var _stage := ColorRect.new()
-var _plate: NamePlate
+var _title: NameTitle
+var _foe := false
 
 
 func _init(hud: Hud, event: Dictionary, color: Color) -> void:
 	_hud = hud
-	_plate = NamePlate.new(hud.headline, color)
+	_foe = int(event.at.p) == 1
+	_title = NameTitle.new(color, _foe)
 	mouse_filter = MOUSE_FILTER_IGNORE
 	_stage.mouse_filter = MOUSE_FILTER_IGNORE
 	_look.shader = STAGE
@@ -40,7 +45,7 @@ func _init(hud: Hud, event: Dictionary, color: Color) -> void:
 	_look.set_shader_parameter("attribute", Strikes.attribute_of(int(event.attribute)))
 	_look.set_shader_parameter("picture", hud.art.texture(int(event.code)))
 	_look.set_shader_parameter("window", Hud.window_uniform(int(event.code)))
-	_look.set_shader_parameter("mirrored", float(int(event.at.p) == 1))
+	_look.set_shader_parameter("mirrored", float(_foe))
 	_stage.material = _look
 	add_child(_stage)
 
@@ -50,9 +55,14 @@ func play(event: Dictionary, time: float) -> void:
 	_stage.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	var view := get_parent_control().size
 	var tall := view.y > view.x
-	var middle := Vector2(0.5, MIDDLE_TALL if tall else MIDDLE_WIDE)
+	var middle := MIDDLE_TALL if tall else MIDDLE_WIDE
+	var edges := EDGES_TALL if tall else EDGES_WIDE
+	if _foe and not tall:
+		# The opponent's scene is laid out the other way round.
+		middle.x = 1.0 - middle.x
+		edges = Vector2(1.0 - edges.y, 1.0 - edges.x)
 	_look.set_shader_parameter("size", view)
-	_look.set_shader_parameter("edges", EDGES_TALL if tall else EDGES_WIDE)
+	_look.set_shader_parameter("edges", edges)
 	_look.set_shader_parameter("middle", middle)
 	var tween := create_tween().set_parallel()
 	tween.tween_method(_set_age, 0.0, 1.0, time)
@@ -66,9 +76,10 @@ func play(event: Dictionary, time: float) -> void:
 			# The monster reaches out above its card.
 			picture.position.y += view.y * (1.0 - BURST_HEIGHT) * 0.12
 		_grow(tween, picture, time)
-	_plate.fill(event, view.x)
-	_plate.position.y = view.y * (PLATE_TALL if tall else PLATE_WIDE)
-	add_child(_plate)
+	_title.fill(event, view.x * (TITLE_TALL if tall else TITLE_WIDE), NameTitle.BELOW if tall else NameTitle.BESIDE)
+	var margin := view.x * TITLE_MARGIN
+	_title.position = Vector2(view.x - margin - _title.size.x if _foe else margin, view.y * TITLE_END - _title.size.y)
+	add_child(_title)
 	tween.tween_method(_set_open, 1.0, 0.0, OPEN_TIME).set_delay(time - OPEN_TIME)
 	tween.tween_property(self, "modulate:a", 0.0, OPEN_TIME).set_delay(time - OPEN_TIME)
 	tween.chain().tween_callback(queue_free)
@@ -76,7 +87,7 @@ func play(event: Dictionary, time: float) -> void:
 
 func _set_age(age: float) -> void:
 	_look.set_shader_parameter("age", age)
-	_plate.set_age(age)
+	_title.set_age(age)
 
 
 func _set_open(share: float) -> void:

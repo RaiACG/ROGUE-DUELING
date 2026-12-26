@@ -18,6 +18,8 @@ uniform float mirrored = 0.0; // 1: the opponent's turns the other way
 
 const float LEAN = 0.16;
 const float TWIST = 2.6;
+const float TITLE_SHADE = 0.8; // how dark the scene is where the title stands
+const vec3 NIGHT = vec3(0.01, 0.01, 0.028);
 const float RAYS = 9.0;
 const float STORM_BESIDE = 0.3; // how much of the storm is left beside another power
 
@@ -60,7 +62,7 @@ void fragment() {
 	color += mix(tint.rgb, vec3(1.0), 0.6) * pow(1.0 - age, 14.0) * exp(-far * 1.2) * 1.6;
 	float shade = clamp(0.84 + (storm + power.x) * 0.3, 0.0, 1.0);
 	if (pane > 0.0) {
-		float along = tall ? UV.y + (UV.x - 0.5) * LEAN : UV.x + (UV.y - 0.5) * LEAN;
+		float along = tall ? UV.y + (UV.x - 0.5) * LEAN : UV.x + (UV.y - 0.5) * LEAN * mix(-1.0, 1.0, mirrored); // its foot leans away from the title
 		float centre = (edges.x + edges.y) * 0.5;
 		vec2 at = tall ? vec2(0.5, centre) : vec2(centre, 0.5);
 		float side = (edges.y - edges.x + LEAN) * (tall ? size.y : size.x);
@@ -73,5 +75,9 @@ void fragment() {
 		float rim = min(abs(along - edges.x), abs(along - edges.y));
 		color += mix(tint.rgb, vec3(1.0), 0.75) * (smoothstep(0.0042, 0.0022, rim) + 0.45 * exp(-rim * 60.0));
 	}
+	// The scene sinks into the night toward the title, without an edge.
+	float beside = tall ? smoothstep(0.52, 0.86, UV.y) : smoothstep(0.62, 0.08, mix(UV.x, 1.0 - UV.x, mirrored)) * smoothstep(-0.1, 0.75, UV.y);
+	color = mix(color, NIGHT, beside * TITLE_SHADE);
+	shade = max(shade, beside * TITLE_SHADE);
 	COLOR = vec4(color, shade * open);
 }

@@ -38,7 +38,7 @@ chip, to judge the animations in motion. It runs when either file changes, and i
 | `settings.gd`                                      | What the player set, kept on the device                                         |
 | `hud.gd`                                           | Life Points, phases, card panel, questions                                      |
 | `summon_gate.gd`, `monster_reveal.gd`              | The full-screen scenes of a summon: its gate, then the monster                  |
-| `name_plate.gd`                                    | The metal name on dark glass under a summoned ace, with its level and strength  |
+| `name_title.gd`                                    | The title of a summoned ace: its name in metal, its level and strength          |
 | `level_stars.gd`                                   | The stars that count a summoned ace's level                                     |
 | `material_sum.gd`                                  | Counts along while materials must add up to a Level                             |
 | `phase_banner.gd`, `flying_word.gd`                | The bands of turns and phases; CHAIN and RESOLVE letter by letter               |
