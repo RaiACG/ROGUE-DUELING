@@ -1,11 +1,14 @@
-// The stage of a summoned ace: a storm in its attribute's colour that turns behind it, with rays and stars, over the darkened
-// table. A monster that does not come out of its card is shown in a slanted pane with edges of light.
+// The stage of a summoned ace: the power of its attribute (elements.gdshaderinc) and a storm in its colour behind it, with
+// rays and stars, over the darkened table. A monster that does not come out of its card is shown in a slanted pane with edges of light.
 shader_type canvas_item;
+
+#include "res://shaders/elements.gdshaderinc"
 
 uniform sampler2D picture : source_color, filter_linear_mipmap;
 uniform vec4 window = vec4(0.0, 0.0, 1.0, 1.0); // of the artwork on the picture
 uniform vec2 size = vec2(951.0, 669.0);
 uniform vec4 tint : source_color = vec4(0.4, 0.7, 1.0, 1.0);
+uniform int attribute = 16; // light and the divine keep the storm and its rays alone
 uniform float age = 0.0; // 0 to 1 over the whole scene
 uniform float open = 1.0;
 uniform float pane = 1.0; // 0: no pane, the monster stands there itself
@@ -16,20 +19,7 @@ uniform float mirrored = 0.0; // 1: the opponent's turns the other way
 const float LEAN = 0.16;
 const float TWIST = 2.6;
 const float RAYS = 9.0;
-
-float hash(vec2 p) {
-	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
-}
-
-float noise(vec2 p) {
-	vec2 cell = floor(p);
-	vec2 f = smoothstep(0.0, 1.0, fract(p));
-	return mix(mix(hash(cell), hash(cell + vec2(1.0, 0.0)), f.x), mix(hash(cell + vec2(0.0, 1.0)), hash(cell + 1.0), f.x), f.y);
-}
-
-float cloud(vec2 p) {
-	return noise(p) * 0.5 + noise(p * 2.1 + 3.7) * 0.3 + noise(p * 4.3 + 9.1) * 0.2;
-}
+const float STORM_BESIDE = 0.3; // how much of the storm is left beside another power
 
 vec3 art(vec2 at) {
 	return texture(picture, window.xy + clamp(at, vec2(0.01), vec2(0.99)) * window.zw).rgb;
@@ -47,9 +37,13 @@ void fragment() {
 	float arms = cloud(wound * vec2(1.3, 3.6) + 4.0);
 	arms *= 0.45 + cloud(wound * 0.9 + 11.0);
 	float storm = smoothstep(0.24, 0.72, arms) * exp(-far * 0.95) * 2.1;
+	bool elemental = attribute == EARTH || attribute == WATER || attribute == FIRE || attribute == WIND || attribute == DARK;
+	storm *= elemental ? STORM_BESIDE : 1.0;
 	float heart = exp(-far * far * 1.3);
 	vec3 rich = tint.rgb * tint.rgb * 0.9 + tint.rgb * 0.12;
 	vec3 color = rich * (storm * 0.85 + heart * 0.5) + mix(tint.rgb, vec3(1.0), 0.4) * pow(storm, 3.0) * 0.16;
+	vec2 power = power_of(attribute, p, age) * smoothstep(0.0, 0.12, age);
+	color += rich * power.x * 1.25 + core_of(attribute, tint.rgb) * power.y * 0.9;
 	// Rays that sweep around behind the monster.
 	vec2 way = p / max(far, 0.001);
 	float ray = pow(noise(way * RAYS * 0.4 + age * 1.2) * noise(way * RAYS - age * 0.9 + 5.0), 1.6);
@@ -64,7 +58,7 @@ void fragment() {
 		color += mix(tint.rgb, vec3(1.0), 0.6) * spark * step(0.78, chance) * (0.35 + 0.65 * abs(sin(age * 9.0 + chance * 40.0))) * smoothstep(0.5, 0.2, length(off));
 	}
 	color += mix(tint.rgb, vec3(1.0), 0.6) * pow(1.0 - age, 14.0) * exp(-far * 1.2) * 1.6;
-	float shade = clamp(0.84 + storm * 0.3, 0.0, 1.0);
+	float shade = clamp(0.84 + (storm + power.x) * 0.3, 0.0, 1.0);
 	if (pane > 0.0) {
 		float along = tall ? UV.y + (UV.x - 0.5) * LEAN : UV.x + (UV.y - 0.5) * LEAN;
 		float centre = (edges.x + edges.y) * 0.5;

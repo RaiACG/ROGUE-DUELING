@@ -1,7 +1,7 @@
 class_name MonsterReveal
 extends Control
-## A summoned ace fills the display: the monster itself out of its card, or its artwork in a slanted pane, before a storm in
-## its attribute's colour (reveal.gdshader). Below it stand its level, its name and its strength in the duelist's colour.
+## A summoned ace fills the display: the monster itself out of its card, or its artwork in a slanted pane, before the
+## power of its attribute (reveal.gdshader). Below it stand its level, its name and its strength in the duelist's colour.
 
 const STAGE := preload("res://shaders/reveal.gdshader")
 ## Where the pane lies along the display's longer side.
@@ -49,6 +49,7 @@ func _init(hud: Hud, event: Dictionary, color: Color) -> void:
 	_stage.mouse_filter = MOUSE_FILTER_IGNORE
 	_look.shader = STAGE
 	_look.set_shader_parameter("tint", color)
+	_look.set_shader_parameter("attribute", Strikes.attribute_of(int(event.attribute)))
 	_look.set_shader_parameter("picture", hud.art.texture(int(event.code)))
 	_look.set_shader_parameter("window", Hud.window_uniform(int(event.code)))
 	_look.set_shader_parameter("mirrored", float(_foe))

@@ -7,7 +7,9 @@ uniform sampler2D mist : filter_linear_mipmap, repeat_enable; // clouds, veils
 uniform vec3 haze : source_color = vec3(0.55, 0.32, 0.72);
 uniform float shade = 0.27; // the board shall stay the brightest thing in sight
 
-const int STEPS = 7;
+const int STEPS = 9;
+// The flattest look for which the steps still lie close together; below it they would show as rungs, one behind the other.
+const float FLATTEST = 0.62;
 const float HIDDEN = 0.03; // nothing below is seen any more
 const float THICK = 13.0; // world units from the highest tops to the ground of the gaps
 const float SPAN = 105.0; // world units that the largest shapes repeat after
@@ -34,7 +36,7 @@ void vertex() {
 
 void fragment() {
 	vec3 eye = (INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz;
-	vec2 slide = -eye.xz / max(eye.y, 0.2) * THICK / float(STEPS);
+	vec2 slide = -eye.xz / max(eye.y, FLATTEST) * THICK / float(STEPS);
 	vec3 color = vec3(0.0);
 	float seen = 1.0;
 	for (int i = 0; i < STEPS; i++) {
