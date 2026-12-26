@@ -17,6 +17,11 @@ const PICTURE_INSET := Vector2(3, RIM) # inside the frame, whose left side is a 
 const TALL_FOOT := 64.0
 const PRICE_HEIGHT := 24.0
 const RELIC := Color(0.72, 0.5, 1.0)
+## The light a duelist stands in, by their picture.
+const LIGHTS := [
+	Color(0.24, 0.56, 1.0), Color(0.56, 0.34, 1.0), Color(1.0, 0.26, 0.34), Color(0.12, 0.78, 0.8), Color(1.0, 0.6, 0.2),
+]
+const RIM_LIGHT := 0.75
 const DARK := Color(0.02, 0.03, 0.06, 0.82)
 const FADED := Color(0.42, 0.45, 0.55)
 ## A locked duelist stands in the dark; how to unlock them stays bright.
@@ -181,7 +186,12 @@ static func make_picture(what: Dictionary, color: Color, hud: Hud) -> TextureRec
 	backdrop.set_anchors_preset(PRESET_FULL_RECT)
 	var look := ShaderMaterial.new()
 	look.shader = STAGE
-	look.set_shader_parameter("tint", color)
+	var alone: bool = what.has("picture") and what.get("kind", "person") == "person"
+	var light: Color = LIGHTS[hash(what.picture) % LIGHTS.size()] if alone else color
+	look.set_shader_parameter("tint", light)
+	look.set_shader_parameter("phase", float(hash(what.name) % 100) if what.has("name") else 0.0)
+	if alone and not OwnLook.is_own(what.picture):
+		picture.material.set_shader_parameter("rim", Color(light.lightened(0.5), RIM_LIGHT))
 	backdrop.material = look
 	picture.add_child(backdrop)
 	if what.kind == "pack":

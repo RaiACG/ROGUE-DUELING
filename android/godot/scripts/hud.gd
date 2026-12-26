@@ -171,6 +171,7 @@ func _ready() -> void:
 	thumbs.changed.connect(_on_art_changed.bind(true))
 	add_child(thumbs)
 	theme.default_font_size = 15
+	theme.set_font("bold_font", "RichTextLabel", headline)
 	_root.theme = theme
 	look = theme
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -786,7 +787,7 @@ static func card_words(info: Dictionary) -> String:
 	var rarity := Finish.rarity(int(info.code))
 	if rarity:
 		rarity = "[color=#%s]%s[/color]  " % [CardFacts.COLORS[rarity].to_html(false), rarity]
-	return "[font_size=17]%s[/font_size]\n%s[color=#8fd0ff]%s[/color]%s\n\n%s" % [info.name, rarity, info.kind, numbers, info.text]
+	return "[font_size=17][b]%s[/b][/font_size]\n%s[color=#8fd0ff]%s[/color]%s\n\n%s" % [info.name, rarity, info.kind, numbers, info.text]
 
 
 ## A card's picture, kind and text at the side of the display, away from the finger at `tapped`.

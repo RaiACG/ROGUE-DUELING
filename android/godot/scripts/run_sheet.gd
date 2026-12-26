@@ -137,7 +137,7 @@ func _write() -> void:
 		if info:
 			parts.append(Hud.card_words(info))
 	else:
-		parts.append("[font_size=23]%s[/font_size]" % _item.name)
+		parts.append("[font_size=23][b]%s[/b][/font_size]" % _item.name)
 		if _item.get("tags"):
 			parts.append("[color=#ffd37a]Reward: %s[/color]" % ", ".join(_item.tags))
 		if _item.get("text"):
