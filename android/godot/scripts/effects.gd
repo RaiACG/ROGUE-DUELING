@@ -27,6 +27,10 @@ const SHARD_COLUMNS := 6
 const SHARD_ROWS := 8
 const SHARD_JITTER := 0.36
 const TRAIL_LIFE := 0.45
+## The dots of a trail: small and in a thin line, or they hide the picture behind them.
+const TRAIL_DOT := 0.1
+const TRAIL_WIDTH := 0.2
+const WISP_DOT := 0.12
 ## While the lights are prepared: their size, and how long they stay.
 const UNSEEN := 0.01
 const WARM_TIME := 0.3
@@ -294,11 +298,11 @@ static func _on_card(share: Vector2) -> Vector2:
 
 
 ## Sparks that stream from a moving node until `time` is over.
-func trail(node: Node3D, color: Color, time: float, size := 0.16) -> void:
-	var stream := emitter(color, 90, TRAIL_LIFE, size)
+func trail(node: Node3D, color: Color, time: float, size := TRAIL_DOT) -> void:
+	var stream := emitter(Lavish.share(color), 90, TRAIL_LIFE, size)
 	var motion: ParticleProcessMaterial = stream.process_material
 	motion.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
-	motion.emission_sphere_radius = 0.35
+	motion.emission_sphere_radius = TRAIL_WIDTH
 	motion.gravity = Vector3.ZERO
 	motion.initial_velocity_max = 0.6
 	stream.local_coords = false
@@ -315,7 +319,7 @@ func wisp(from: Vector3, to: Vector3, color: Color, time := 0.45) -> void:
 	var node := Node3D.new()
 	node.position = from
 	add_child(node)
-	trail(node, color, time, 0.22)
+	trail(node, color, time, WISP_DOT)
 	var tween := node.create_tween()
 	tween.tween_method(
 			func(t: float) -> void: node.position = from.lerp(to, t) + Vector3.UP * sin(t * PI) * 1.4, 0.0, 1.0, time)

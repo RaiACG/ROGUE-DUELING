@@ -32,6 +32,11 @@ static func size(usual: float) -> float:
 	return usual * PARTICLE_SIZE if on else usual
 
 
+## The colour of lights that fly close together: so many more add up to white unless each is as much dimmer.
+static func share(color: Color) -> Color:
+	return Color(color, color.a / (PARTICLES * PARTICLE_SIZE * PARTICLE_SIZE)) if on else color
+
+
 ## Turns it on or off for a view and the arena it looks at.
 static func apply(shown: bool, view: Viewport, environment: Environment) -> void:
 	on = shown
