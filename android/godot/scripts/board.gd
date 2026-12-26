@@ -85,6 +85,8 @@ const FINISH_DEBRIS := 110
 const FINISH_THROW := 14.0
 const FINISH_COLOR := Color(1.0, 0.16, 0.2)
 const FINISH_HEART := Color(1.0, 0.84, 0.42) # with white its flames would turn pink
+## The black heart of the dark would leave a hole in so large a burst.
+const FINISH_HEARTS := {Strikes.DARK: Color(0.94, 0.8, 1.0)}
 ## The size of the swords over an attacking monster, and the speed lines after them.
 const SWORDS_SIZE := 2.2
 const RUSH_TIME := 0.4
@@ -156,6 +158,7 @@ var _effect_color := Color.TRANSPARENT
 var _resolving := false
 # Where the last blow landed, and the monster that will burst from it.
 var _struck_at := Vector3.INF
+var _struck_with := 0 # the attribute of that blow
 var _beaten: Card3D
 # Points from the attacker to its target while an attack is under way, and the attacker's place (Places.key).
 var _aim: AimLine
@@ -778,6 +781,7 @@ func _on_phase(event: Dictionary) -> void:
 
 
 func _on_damage(event: Dictionary) -> void:
+	var attribute := _struck_with if _struck_at.is_finite() else 0
 	hud.life_change(int(event.p), -int(event.amount), _struck_on_display())
 	if arena.wound(int(event.p), hud.life_lost(int(event.p), event.amount)):
 		sounds.play("crack")
@@ -788,27 +792,30 @@ func _on_damage(event: Dictionary) -> void:
 	if event.amount >= HEAVY_DAMAGE:
 		fx.crack(hud.plate_centre(int(event.p)))
 	if hud.life_lost(int(event.p), event.amount) >= 1.0:
-		await _finish(int(event.p))
+		await _finish(int(event.p), attribute)
 	await _pause(LIFE_PAUSE)
 
 
-# The last Life Points are gone: the picture stands still in ink, then a red burst covers the table.
-func _finish(loser: int) -> void:
+# The last Life Points are gone: the picture stands still in ink, then a burst covers the table, in the
+# colour of the `attribute` that struck or, when no monster did (0), in red.
+func _finish(loser: int, attribute: int) -> void:
+	var color: Color = Strikes.COLORS.get(attribute, FINISH_COLOR)
+	var heart: Color = FINISH_HEARTS.get(attribute, Strikes.HEARTS.get(attribute, FINISH_HEART))
 	var at := _duelist_place(loser)
 	fx.crack(camera.unproject_position(at))
 	fx.rush(camera.unproject_position(at), FINISH_TIME)
 	sounds.play("divine_hit", 0.8)
 	# A white burst of this size would dazzle: only its heart is bright.
-	effects.blast(at, FINISH_SIZE, FINISH_COLOR.darkened(0.25), FINISH_TIME, 0.0)
-	effects.blast(at, DIRECT_SIZE, FINISH_COLOR, FINISH_TIME * 0.6, 0.6)
-	effects.dome(at, FINISH_SIZE, FINISH_COLOR, false, FINISH_TIME)
-	strikes.impacts.explode(at, FINISH_SIZE * 0.45, FINISH_COLOR, FINISH_HEART, Impacts.SMOKE, FINISH_TIME)
-	strikes.impacts.shock(at, FINISH_SIZE, FINISH_COLOR, FINISH_TIME * 0.7)
-	strikes.impacts.lamp(at, FINISH_COLOR, FINISH_LAMP, FINISH_TIME, FINISH_SIZE)
-	strikes.impacts.debris(at, FINISH_COLOR, FINISH_DEBRIS, FINISH_THROW)
-	effects.sparks(at, FINISH_COLOR, 120, 12.0)
-	arena.react(at, FINISH_COLOR, 1.0)
-	await director.strike(at, Director.Weight.GRAND, 0.0, FINISH_COLOR)
+	effects.blast(at, FINISH_SIZE, color.darkened(0.25), FINISH_TIME, 0.0)
+	effects.blast(at, DIRECT_SIZE, color, FINISH_TIME * 0.6, 0.6)
+	effects.dome(at, FINISH_SIZE, color, false, FINISH_TIME)
+	strikes.impacts.explode(at, FINISH_SIZE * 0.45, color, heart, Strikes.smoke_of(attribute), FINISH_TIME)
+	strikes.impacts.shock(at, FINISH_SIZE, color, FINISH_TIME * 0.7)
+	strikes.impacts.lamp(at, color, FINISH_LAMP, FINISH_TIME, FINISH_SIZE)
+	strikes.impacts.debris(at, color, FINISH_DEBRIS, FINISH_THROW)
+	effects.sparks(at, color, 120, 12.0)
+	arena.react(at, color, 1.0)
+	await director.strike(at, Director.Weight.GRAND, 0.0, color)
 	await _pause(FINISH_REST)
 
 
@@ -953,6 +960,7 @@ func _land_blow(goal: Vector3, attribute: int, weight: Director.Weight, target: 
 	var strong := weight == Director.Weight.GRAND
 	var color: Color = Strikes.COLORS[attribute]
 	_struck_at = goal
+	_struck_with = attribute
 	strikes.sound(attribute, "hit", strong)
 	strikes.land(goal, attribute, strong)
 	if target:
