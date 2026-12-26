@@ -32,9 +32,13 @@ void fragment() {
 	vec3 shade = temper(tint.rgb, 0.0);
 	vec3 color = mix(smoke.rgb, shade, 0.3 + facing * 0.2);
 	color = mix(color, shade, smoothstep(0.02, 0.1, heat));
-	color = mix(color, temper(tint.rgb, 0.32), smoothstep(0.26, 0.32, heat));
-	color = mix(color, temper(tint.rgb, 0.66) * 1.1, smoothstep(0.5, 0.56, heat));
-	color = mix(color, heart.rgb * HEART_LIGHT, smoothstep(0.84, 0.92, heat));
+	// Each step of heat leans further from the attack's colour to that of its heart: red, orange, yellow, white.
+	color = mix(color, tint.rgb * 0.8, smoothstep(0.2, 0.26, heat));
+	color = mix(color, mix(tint.rgb, heart.rgb, 0.28), smoothstep(0.42, 0.48, heat));
+	color = mix(color, mix(tint.rgb, heart.rgb, 0.62) * 1.1, smoothstep(0.62, 0.68, heat));
+	color = mix(color, heart.rgb * HEART_LIGHT, smoothstep(0.82, 0.9, heat));
+	// A fine line of light along its rim lifts it off the table.
+	color += tint.rgb * smoothstep(0.45, 0.2, facing) * 0.35;
 	ALBEDO = color;
 	float eaten = smoothstep(0.25, 1.0, age) * 0.9;
 	float whole = smoothstep(eaten - 0.12, eaten + 0.06, fine * 0.75 + swell * 0.3);
