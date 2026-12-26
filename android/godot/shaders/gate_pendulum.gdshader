@@ -11,7 +11,9 @@ const vec2 PIVOT = vec2(0.0, -1.25);
 const float CORD = 1.5;
 const float SWING = 0.52; // the widest angle
 const float SWINGS = 2.5; // half swings in the whole scene
-const int TRAIL = 7;
+const int TRAIL = 9;
+const float COLUMN = 0.26; // half as wide as a column of light
+const vec2 RING_SPOT = vec2(0.0, -0.46);
 
 vec2 bob(float when) {
 	float angle = SWING * cos(when * PI * SWINGS);
@@ -22,50 +24,79 @@ void fragment() {
 	vec2 p = gate_place(UV);
 	float wide = max(size.x, size.y) / min(size.x, size.y);
 	float beside = size.x > size.y ? wide * 0.66 : 0.68;
-	// A night sky with slow light in it.
-	vec3 color = mix(vec3(0.02, 0.015, 0.09), vec3(0.05, 0.03, 0.2), UV.y);
-	vec3 side_tint = mix(BLUE, RED, smoothstep(-0.7, 0.7, p.x));
-	float veil = cloud(vec2(p.x * 0.5 + age * 0.12, p.y * 0.05 + age * 0.2)) * cloud(vec2(p.x * 0.3, p.y * 0.2 - age * 0.3) + 0.4);
-	color += side_tint * smoothstep(0.1, 0.6, veil) * 0.45;
+	// A night sky: banks of cloud, lit from both columns, thin out around the ring.
+	vec3 side_tint = mix(BLUE, RED, smoothstep(-0.8, 0.8, p.x));
+	vec3 color = mix(vec3(0.012, 0.012, 0.07), side_tint * 0.09, smoothstep(-1.0, 1.0, p.y));
+	vec2 drift = vec2(p.x * 0.24, p.y * 0.38) + vec2(age * 0.05, -age * 0.12);
+	float bank = mix(cloud(drift * 0.6), cloud(drift * 1.7 + 0.4), 0.35);
+	float open_sky = smoothstep(0.25, 1.1, length((p - RING_SPOT) * vec2(0.8, 1.2)));
+	color += side_tint * smoothstep(0.35, 0.8, bank) * open_sky * 0.5;
+	// Curtains of light hang between the columns.
+	float fold = cloud(vec2(p.x * 0.55 + 0.05 * sin(p.y * 2.0 + age * 4.0), age * 0.12));
+	color += mix(side_tint, GREEN, 0.4) * pow(smoothstep(0.45, 0.8, fold), 2.0) * smoothstep(1.0, -0.9, p.y) * 0.4;
 	vec2 grid = p * 22.0 + vec2(0.0, age * -1.5);
 	float chance = hash(dot(floor(grid), vec2(1.0, 57.0)));
 	color += vec3(0.8, 0.85, 1.0) * smoothstep(0.25, 0.0, length(fract(grid) - 0.5 - 0.3 * vec2(sin(chance * 900.0), cos(chance * 700.0)))) * step(0.9, chance) * (0.5 + 0.5 * sin(chance * 80.0 + age * 25.0));
-	// The two columns.
+	// The two columns: a bright heart in a mantle of streaming light, with rays that fan out of their feet.
+	float grown = smoothstep(0.02, 0.22, age);
 	for (float i = -1.0; i < 2.0; i += 2.0) {
 		vec3 tint = i < 0.0 ? BLUE : RED;
 		float off = p.x - i * beside;
-		float grown = smoothstep(0.02, 0.22, age);
-		float body = smoothstep(0.24 * grown + 0.001, 0.0, abs(off));
-		float flow = cloud(vec2(off * 1.6, p.y * 0.22 + age * 1.6));
-		color += tint * body * (0.5 + 2.4 * flow * flow) * grown + tint * glow(abs(off) - 0.24 * grown, 0.008) * 0.6 * grown;
+		float broad = COLUMN * grown * (1.0 + 0.5 * pow(max(p.y, 0.0), 4.0)) + 0.001;
+		float share = abs(off) / broad;
+		float flow = cloud(vec2(off * 1.1 + i, p.y * 0.12 + age * 1.9));
+		float fine = cloud(vec2(off * 4.0, p.y * 0.1 + age * 2.7));
+		float mantle = smoothstep(1.0, 0.75, share) * (0.22 + 0.5 * share * share);
+		float strands = smoothstep(1.0, 0.8, share) * pow(smoothstep(0.4, 0.8, flow), 2.0) * 1.1;
+		float threads = smoothstep(1.0, 0.9, share) * pow(smoothstep(0.55, 0.85, fine), 3.0);
+		color *= 1.0 - 0.6 * smoothstep(1.05, 0.95, share) * grown;
+		color += (tint * (mantle + strands) + mix(tint, vec3(1.0), 0.6) * threads) * grown;
+		color += (tint * glow(abs(off) - broad, 0.012) * 0.5 + mix(tint, vec3(1.0), 0.7) * smoothstep(0.012, 0.0, abs(abs(off) - broad))) * grown;
+		color += tint * exp(-length(vec2(off * 0.9, (p.y - 1.05) * 1.6)) * 2.6) * 1.3 * grown;
 	}
-	// The ring in the sky that the crystal's light draws.
-	vec2 sky = (p - vec2(0.0, -0.46)) * vec2(1.0, 2.1);
+	// The ring in the sky that the crystal's light draws: two bands with marks between them, and a star within.
+	vec2 sky = (p - RING_SPOT) * vec2(1.0, 2.1);
 	float around = atan(sky.y, sky.x) / TAU + 0.5;
 	float drawn = smoothstep(0.2, 0.62, age) * 1.06;
-	float ring = length(sky) - 0.62;
-	float marks = step(0.45, fract(around * 40.0 + age * 3.0)) * smoothstep(0.035, 0.02, abs(ring + 0.09));
+	float middle = length(sky);
+	float ring = middle - 0.72;
 	float there = smoothstep(drawn, drawn - 0.03, around);
 	// Until the ring closes, its beginning fades in, or a line would show there.
 	there *= mix(smoothstep(0.0, 0.03, around), 1.0, smoothstep(0.95, 1.06, drawn));
-	vec3 ring_tint = mix(GREEN, vec3(1.0), 0.35);
-	color += ring_tint * (glow(ring, 0.012) * 0.6 + marks * 0.8) * there;
-	color += GREEN * smoothstep(0.0, -0.6, ring) * smoothstep(0.55, 0.8, age) * (0.6 + 0.8 * cloud(sky * 0.5 + age));
+	vec3 ring_tint = mix(GREEN, vec3(1.0), 0.45);
+	float marks = smoothstep(0.62, 0.5, abs(fract(around * 32.0 + age * 0.8) - 0.5) * 2.0) * smoothstep(0.035, 0.025, abs(ring + 0.075));
+	float lines = smoothstep(0.012, 0.004, abs(ring)) + smoothstep(0.008, 0.002, abs(ring + 0.15)) + smoothstep(0.006, 0.0, abs(ring + 0.3)) * 0.7;
+	color += (GREEN * glow(ring, 0.016) * 0.55 + ring_tint * lines * 1.3 + GREEN * marks * 0.9) * there;
+	float opened = smoothstep(0.55, 0.78, age);
+	vec2 star = turned(age * 0.9) * sky;
+	float points = cos(floor(atan(star.y, star.x) / TAU * 8.0 + 0.5) * TAU / 8.0 - atan(star.y, star.x)) * middle;
+	color += ring_tint * smoothstep(0.01, 0.002, abs(points - 0.3)) * step(middle, 0.42) * there;
+	// It opens onto a depth of light.
+	float whirl = cloud(turned(middle * 3.0 - age * 6.0) * sky * 0.35);
+	color += mix(GREEN, vec3(1.0), 0.75 * smoothstep(0.6, 0.0, middle)) * smoothstep(0.0, -0.25, ring) * opened * (0.35 + 1.3 * whirl * whirl);
+	// Its light falls down in a broad shaft.
+	float below = p.y - RING_SPOT.y;
+	float shaft = smoothstep(0.75 + below * 0.3, 0.2, abs(p.x)) * smoothstep(0.0, 0.25, below);
+	color += GREEN * shaft * opened * (0.16 + 0.35 * smoothstep(0.4, 0.8, cloud(vec2(p.x / (1.0 + below * 0.5) * 0.9, age * 0.6))));
 	// The crystal with its trail.
 	for (int i = TRAIL; i >= 0; i--) {
 		vec2 at = bob(age - float(i) * 0.012);
 		vec2 way = normalize(at - PIVOT);
 		vec2 local = p - at;
 		vec2 own = vec2(dot(local, vec2(way.y, -way.x)), dot(local, way));
-		float shape = abs(own.x) / 0.11 + abs(own.y) / (own.y > 0.0 ? 0.3 : 0.15) - 1.0;
+		float shape = abs(own.x) / 0.15 + abs(own.y) / (own.y > 0.0 ? 0.42 : 0.2) - 1.0;
 		float body = smoothstep(0.05, -0.05, shape);
 		float fade = pow(1.0 - float(i) / float(TRAIL + 1), 2.0);
 		color += mix(GREEN, vec3(1.0), 0.3) * exp(-max(shape, 0.0) * 1.6) * fade * 0.3;
 		if (i == 0) {
-			// Its facets.
-			float facet = own.x > 0.0 ? 0.65 : 1.0;
-			facet *= own.y > 0.0 ? 0.9 : 1.25;
-			color = mix(color, mix(vec3(0.05, 0.9, 0.8), vec3(1.6, 1.9, 1.8), facet * facet * 0.7), body);
+			// Its facets: a table in the middle, slanted sides, and an edge that catches the light.
+			float side = own.x / (0.15 * (1.0 - abs(own.y) / (own.y > 0.0 ? 0.42 : 0.2)) + 0.001);
+			float facet = side < -0.35 ? 0.75 : side < 0.35 ? 0.45 : 0.2;
+			facet += own.y < 0.0 ? 0.25 : 0.0;
+			float edges = smoothstep(0.06, 0.0, abs(abs(side) - 0.35)) + smoothstep(0.014, 0.004, abs(own.y));
+			vec3 gem = mix(vec3(0.0, 0.1, 0.22), vec3(0.1, 1.5, 1.05), facet * (0.7 + 0.9 * smoothstep(0.35, -0.2, own.y))) + vec3(0.6, 1.0, 0.9) * (edges * 0.35 + smoothstep(-0.07, 0.0, shape) * 0.9)
+					+ vec3(1.6) * exp(-length(own - vec2(-0.04, -0.05)) * 34.0);
+			color = mix(color, gem, body);
 			float cord = abs(own.x) + step(-0.08, own.y) * 9.0;
 			color += ring_tint * (smoothstep(0.008, 0.002, cord) + 0.15 * exp(-cord * 40.0)) * 0.9;
 		}
@@ -74,7 +105,7 @@ void fragment() {
 	for (float i = 0.0; i < 5.0; i++) {
 		float when = 0.6 + i * 0.045;
 		float fallen = clamp((age - when) / 0.2, 0.0, 1.0);
-		vec2 from = vec2((i - 2.0) * 0.16, -0.46);
+		vec2 from = vec2((i - 2.0) * 0.16, RING_SPOT.y);
 		vec2 to = vec2((i - 2.0) * 0.55, 1.4);
 		vec2 way = normalize(to - from);
 		vec2 local = p - mix(from, to, fallen * fallen);

@@ -33,7 +33,7 @@ void fragment() {
 	float line = smoothstep(0.07, 0.02, path) * step(0.25, fract(chance * 7.0));
 	float node = smoothstep(0.17, 0.1, length(inside - 0.5)) * step(0.72, chance);
 	float near = smoothstep(0.12, 1.3, square);
-	vec3 color = vec3(0.0, 0.012, 0.04) + BLUE * 0.1 * near;
+	vec3 color = vec3(0.0, 0.012, 0.04) + BLUE * (0.06 + 0.28 * pow(cloud(vec2(across * 0.3, run * 0.12)), 2.0)) * near;
 	color += BLUE * (line * 0.75 + node * 1.5) * near * (0.4 + 0.9 * pow(0.5 + 0.5 * sin(run * 1.6 - age * 22.0 + chance * 4.0), 2.0));
 	// The frame: two square rings, the inner one turned.
 	float outer = box(g, vec2(0.46));
@@ -42,6 +42,14 @@ void fragment() {
 	color += BLUE * glow(outer, 0.01) * 0.5 + vec3(0.7, 0.9, 1.0) * smoothstep(0.014, 0.006, abs(outer));
 	color += BLUE * smoothstep(0.05, 0.0, abs(outer + 0.05)) * step(0.4, fract((g.x + g.y) * 9.0 + age * 3.0)) * 0.7;
 	color += BLUE * glow(inner, 0.008) * 0.45 + vec3(0.6, 0.85, 1.0) * smoothstep(0.01, 0.003, abs(inner));
+	// Within the inner square a whirl of light forms.
+	float middle = length(g);
+	float whirl = cloud(turned(middle * 5.0 - age * 7.0) * g * 0.7);
+	color += mix(BLUE, vec3(0.35, 0.8, 1.0), whirl * whirl) * smoothstep(0.0, -0.12, inner) * pow(smoothstep(0.35, 0.8, whirl), 1.5) * (0.4 + age) * 1.3;
+	// Fine marks between the two, and studs at the corners of the outer one.
+	float scale_marks = smoothstep(0.012, 0.006, abs(outer + 0.12)) * step(0.5, fract((abs(g.x) > abs(g.y) ? g.y : g.x) * 26.0));
+	color += BLUE * scale_marks * 0.8;
+	color += vec3(0.6, 0.88, 1.0) * smoothstep(0.012, 0.004, abs(box(abs(g) - 0.46, vec2(0.035)))) * 0.8;
 	float order = 0.0;
 	for (int i = 0; i < 8; i++) {
 		vec2 way = turned(float(i) * PI / 4.0) * vec2(0.0, -1.0);
@@ -56,7 +64,13 @@ void fragment() {
 		float lit = own ? smoothstep(when, when + 0.05, age) : 0.0;
 		order += own ? 1.0 : 0.0;
 		vec3 tint = mix(BLUE * 0.35, RED, lit);
-		color += tint * smoothstep(0.006, -0.006, shape) * mix(0.7, 2.6, lit);
+		// It is a wedge of metal and light: bevelled, paler along its ridge, with a fine bright edge.
+		float body = smoothstep(0.006, -0.006, shape);
+		float bevel = smoothstep(-0.045, 0.0, shape);
+		vec3 deep_tint = mix(BLUE * 0.12, RED * 0.8, lit);
+		vec3 wedge = mix(deep_tint, tint * 1.7, bevel) + mix(BLUE, vec3(1.0, 0.75, 0.35), lit) * smoothstep(0.02, 0.0, side) * mix(0.15, 1.1, lit);
+		color = mix(color, wedge, body * 0.92);
+		color += mix(BLUE, vec3(1.0, 0.85, 0.6), lit) * smoothstep(0.009, 0.002, abs(shape)) * mix(0.6, 1.8, lit);
 		color += mix(BLUE, RED, lit) * glow(max(shape, 0.0), 0.006) * mix(0.12, 0.5, lit);
 		// Each arrow answers with a flash as it is reached.
 		float flash = lit * exp(-(age - when) * 16.0);
@@ -64,7 +78,7 @@ void fragment() {
 	}
 	// Light wells up in the middle once all arrows are lit.
 	float full = smoothstep(0.55, 0.9, age);
-	color += mix(BLUE, vec3(1.0), 0.55) * exp(-max(box(g, vec2(0.2)), 0.0) * 6.0) * full * 1.6;
+	color += mix(BLUE, vec3(1.0), 0.35) * exp(-max(box(g, vec2(0.1)), 0.0) * 7.0) * full * 1.6;
 	color += stars(p, 4.0, 70.0) * vec3(0.5, 0.8, 1.0) * 1.2;
 	COLOR = gate_picture(color, UV, vec3(0.6, 0.85, 1.0));
 }

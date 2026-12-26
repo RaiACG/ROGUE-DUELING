@@ -1,6 +1,6 @@
 class_name FlyingWord
 extends Control
-## A word in large letters that tumble in as outlines, one after the other, fill with light and vanish the same way:
+## A word in large letters that tumble in as outlines, one after the other, fill with polished metal and vanish the same way:
 ## CHAIN and RESOLVE.
 
 const LETTER_DELAY := 0.035
@@ -12,6 +12,9 @@ const TURN := 0.5
 const START_SCALE := 1.5
 const OUTLINE := 0.1 # of a letter, by its size
 const SPACING := 0.02
+const DARK := 0.88 # how much darker the outline gets as a letter fills
+
+var _color: Color
 
 
 ## How long the word stands complete before it leaves is `rest`.
@@ -19,7 +22,8 @@ func play(hud: Hud, text: String, middle: Vector2, letters: int, color: Color, r
 	mouse_filter = MOUSE_FILTER_IGNORE
 	# Before the cards of the chain, which come to the front as they appear.
 	z_index = 1
-	var font := hud.headline
+	_color = color
+	var font := Hud.grand_font()
 	var width := 0.0
 	var starts: Array[float] = []
 	for letter in text:
@@ -33,6 +37,7 @@ func play(hud: Hud, text: String, middle: Vector2, letters: int, color: Color, r
 		label.add_theme_color_override("font_outline_color", color)
 		label.modulate.a = 0.0
 		label.pivot_offset = Vector2(letters * 0.3, letters * 0.6)
+		label.material = NameTitle.metal(color, Vector2(letters, font.get_height(letters)))
 		add_child(label)
 		_fly(label, corner + Vector2(starts[i], 0), i, letters, rest + (text.length() - 1) * LETTER_DELAY)
 	var end := create_tween()
@@ -59,3 +64,4 @@ func _fly(label: Label, place: Vector2, i: int, letters: int, rest: float) -> vo
 
 func _fill(share: float, label: Label) -> void:
 	label.add_theme_color_override("font_color", Color(1, 1, 1, share))
+	label.add_theme_color_override("font_outline_color", _color.darkened(DARK * share))
