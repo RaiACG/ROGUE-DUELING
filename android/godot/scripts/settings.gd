@@ -6,7 +6,7 @@ const SECTION := "duel"
 ## Every setting as [title, [[name shown, value], ...]]; the first value is the default.
 const CHOICES := {
 	"speed": ["Duel speed", [["Normal", 1.0], ["Fast", 1.5], ["Fastest", 2.2]]],
-	"arena": ["Arena", [["Celestial Sanctum", "sanctum"], ["Deep space", "space"]]],
+	"arena": ["Arena", [["Sanctum", "sanctum"], ["Forge", "forge"], ["Glacier", "glacier"], ["Space", "space"]]],
 	"picture": ["Picture", [["Fluid", "fluid"], ["Finest", "finest"], ["Ultra", "ultra"], ["Max", "max"]]],
 	"scenes": ["Duel scenes", [["Cinematic", "cinematic"], ["Short", "short"], ["Off", "off"]]],
 	"finishes": ["Card finishes", [["Animated", "alive"], ["Foil only", "foil"], ["Off", "off"]]],

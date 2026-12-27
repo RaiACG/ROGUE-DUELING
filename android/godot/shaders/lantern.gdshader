@@ -36,6 +36,6 @@ void fragment() {
 	vec3 glass = tint * tint * DEEP + tint * seen.r * BODY + vec3(seen.r * seen.r * seen.r * SPARK);
 	vec3 gold = mix(GILT_DEPTH, GILT_BODY, smoothstep(0.0, 0.7, seen.g));
 	gold = mix(gold, GILT_PALE, smoothstep(0.6, 0.95, seen.g)) + GILT_HOT * smoothstep(0.9, 1.0, seen.g) * 0.35;
-	ALBEDO = mix(glass, gold, smoothstep(0.0, 0.12, seen.g));
+	ALBEDO = mix(glass, alloyed(gold), smoothstep(0.0, 0.12, seen.g));
 	ALPHA = seen.a;
 }

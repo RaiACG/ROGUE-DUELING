@@ -4,6 +4,9 @@ extends Arena
 ## orbits it, lanterns of crystal hover around it and floating towers stand in the distance. What happens on the board
 ## runs through its gold as a wave of light; it cracks as Life Points are lost, and the lanterns turn red once a duelist
 ## is close to defeat.
+##
+## Every arena with this board extends it (forge_arena.gd, glacier_arena.gd): the board stays the same, its enamel, its
+## metal, the light and all that lies around it change.
 
 const ART := "res://art/sanctum/%s.webp"
 const SURFACE := preload("res://shaders/sanctum_board.gdshader")
@@ -19,10 +22,6 @@ const SHAFT := preload("res://shaders/light_shaft.gdshader")
 const DUSKY := 0.4 # the gold of all that lies around the board
 const TOWER_STONE := Color(0.27, 0.23, 0.5)
 const TOWER_ROOF := Color(0.13, 0.1, 0.36)
-const AZURE := Color(0.35, 0.62, 1.0)
-const SUNLIGHT := Color(1.0, 0.93, 0.8)
-const SHADE_LIGHT := Color(0.5, 0.42, 1.0)
-const HAZE := Color(0.42, 0.27, 0.68)
 
 ## The board, as in tools/godot/sanctum_art.py.
 const BOARD := Vector2(7.2, 5.5) # half of what its picture shows
@@ -49,6 +48,7 @@ const LANTERN_APART := 11.0 # steps by which the next lantern's turn is ahead
 const TOWER_WINDOWS := 1.6
 const CLOUD_DEPTH := -24.0
 const CLOUD_SIZE := 420.0
+const DOME_SIZE := 240.0
 ## Floating towers: [place, size]. None shows only a piece of itself above the board while a duel is on.
 const TOWERS := [
 	[Vector3(-25, -9, -30), 1.5], [Vector3(21, -7, -34), 1.9], [Vector3(-34, -4, -62), 2.6], [Vector3(38, -2, -75), 3.0],
@@ -85,6 +85,17 @@ const RESTING_HEAT := 0.14
 const SUN := Vector3(-0.95, 2.5, 0) # from behind on the right, so that the mouldings shine
 const FILL := Vector3(-0.7, -0.6, 0)
 
+## What the arenas with this board differ in.
+var sunlight := Color(1.0, 0.93, 0.8)
+var shade_light := Color(0.5, 0.42, 1.0)
+var haze := Color(0.42, 0.27, 0.68)
+var lantern_color := Color(0.35, 0.62, 1.0)
+## The colours of enamel, metal, cut stones and light from the sky; where the alpha is 0 they are as they were drawn.
+var enamel := Color.TRANSPARENT
+var metal := Color.TRANSPARENT
+var stones := Color(0.16, 0.24, 0.95)
+var skylight := Color.TRANSPARENT
+
 var _board: ShaderMaterial
 var _surfaces: Array[ShaderMaterial] = []
 var _orbit: MeshInstance3D
@@ -93,8 +104,8 @@ var _lights: Array[ShaderMaterial] = []
 var _gold := _gilded(1.0)
 var _far_gold := _gilded(DUSKY)
 # The lanterns' colour between two moments, and how much of a moment's colour they still have.
-var _calm_color := AZURE
-var _moment_color := AZURE
+var _calm_color: Color
+var _moment_color: Color
 var _moment := 0.0
 var _wave: Tween
 var _lost := [0.0, 0.0]
@@ -107,21 +118,65 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	_calm_color = lantern_color
+	_moment_color = lantern_color
+	for look: ShaderMaterial in [_gold, _far_gold]:
+		_plate(look)
 	_add_sky()
-	_add_light(SUN, SUNLIGHT, 1.5, true)
-	_add_light(FILL, SHADE_LIGHT, 0.45, false)
+	_add_light(SUN, sunlight, 1.5, true)
+	_add_light(FILL, shade_light, 0.45, false)
 	add_child(_table)
 	_add_board()
 	_add_orbit()
 	for side: float in [1.0, -1.0]:
 		for spot: Vector3 in LANTERNS:
 			_add_lantern(spot * Vector3(side, 1, 1))
+	_color_lanterns()
+	_add_gleam()
+	_add_surroundings()
+
+
+## All that lies around the board, its ring and its lanterns.
+func _add_surroundings() -> void:
+	var clouds := _add_ground(CLOUDS, CLOUD_DEPTH, CLOUD_SIZE)
+	clouds.set_shader_parameter("billows", _picture("billows"))
 	_add_towers()
 	_add_drift(Effects.spark_mesh(0.05, Color(0.85, 0.78, 1.0, 0.7)), MOTES, 12.0, Vector3(0, 1, -2), Vector3(12, 4, 10))
-	_color_lanterns()
 	for shaft: Array in SHAFTS:
 		_add_shaft(shaft)
-	_add_gleam()
+
+
+## A plain far below that reaches to the horizon.
+func _add_ground(shader: Shader, depth: float, size: float) -> ShaderMaterial:
+	var plain := _add_mesh(self, _quad(Vector2.ONE * size), shader, Vector3(0, depth, 0))
+	plain.rotation.x = -PI / 2
+	return plain.material_override
+
+
+## A plain of drifting plates (tools/godot/ground_art.py) that melts into the haze at the horizon.
+func _add_plates(shader: Shader, plates: Texture2D, depth: float, far_haze: Vector3) -> void:
+	var look := _add_ground(shader, depth, CLOUD_SIZE)
+	look.set_shader_parameter("plates", plates)
+	look.set_shader_parameter("mist", _picture("mist"))
+	look.set_shader_parameter("haze", far_haze)
+
+
+## A sky with mountains at the horizon, in place of the night; the night still lends the board its light.
+func _add_dome(shader: Shader, horizon: Texture2D, far_haze: Vector3, turned := 0.0) -> void:
+	var dome := SphereMesh.new()
+	dome.radius = DOME_SIZE
+	dome.height = DOME_SIZE * 2
+	var look: ShaderMaterial = _add_mesh(self, dome, shader).material_override
+	look.set_shader_parameter("horizon", horizon)
+	look.set_shader_parameter("turned", turned)
+	look.set_shader_parameter("mist", _picture("mist"))
+	look.set_shader_parameter("haze", far_haze)
+
+
+# Gives a material with gold the arena's metal.
+func _plate(look: ShaderMaterial) -> void:
+	look.set_shader_parameter("alloy", metal.a)
+	look.set_shader_parameter("alloy_tint", metal)
 
 
 # Light that falls from the sky beside and behind the board.
@@ -137,7 +192,7 @@ func _add_shaft(shaft: Array) -> void:
 func _add_gleam() -> void:
 	var lamp := SpotLight3D.new()
 	lamp.position = GLEAM_SPOT
-	lamp.light_color = SUNLIGHT
+	lamp.light_color = sunlight
 	lamp.light_energy = GLEAM
 	lamp.spot_range = GLEAM_SPOT.length() * 2.0
 	lamp.spot_angle = GLEAM_ANGLE
@@ -155,6 +210,8 @@ func _add_sky() -> void:
 	look.shader = NIGHT_SKY
 	for part: String in ["clouds", "mist", "sky_light"]:
 		look.set_shader_parameter(part, _picture(part))
+	look.set_shader_parameter("light_dyed", skylight.a)
+	look.set_shader_parameter("light_dye", skylight)
 	sky.sky_material = look
 	sky.radiance_size = Sky.RADIANCE_SIZE_256
 	sky.process_mode = Sky.PROCESS_MODE_QUALITY
@@ -165,7 +222,7 @@ func _add_sky() -> void:
 	environment.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	environment.fog_enabled = true
 	environment.fog_mode = Environment.FOG_MODE_DEPTH
-	environment.fog_light_color = HAZE
+	environment.fog_light_color = haze
 	environment.fog_density = 0.85
 	environment.fog_depth_begin = 26.0
 	environment.fog_depth_end = 130.0
@@ -173,9 +230,6 @@ func _add_sky() -> void:
 	# Contact shadows need the full renderer; pace.gd turns them on and off.
 	environment.ssao_radius = 0.7
 	environment.ssao_intensity = 2.0
-	var clouds := _add_mesh(self, _quad(Vector2.ONE * CLOUD_SIZE), CLOUDS, Vector3(0, CLOUD_DEPTH, 0))
-	clouds.rotation.x = -PI / 2
-	clouds.material_override.set_shader_parameter("mist", _picture("mist"))
 
 
 func _add_light(way: Vector3, color: Color, energy: float, shadows: bool) -> void:
@@ -217,6 +271,9 @@ func _surface(name_text: String, glow: float) -> ShaderMaterial:
 	look.set_shader_parameter("near_color", NEAR_COLOR)
 	look.set_shader_parameter("far_color", FAR_COLOR)
 	look.set_shader_parameter("glow", glow)
+	look.set_shader_parameter("dyed", enamel.a)
+	look.set_shader_parameter("dye", enamel)
+	_plate(look)
 	_surfaces.append(look)
 	return look
 
@@ -298,6 +355,7 @@ func _add_stone(at: Vector3, size: float) -> void:
 	var look: ShaderMaterial = _add_mesh(_table, stone, GEM, at).material_override
 	look.set_shader_parameter("film", _picture("stone"))
 	look.set_shader_parameter("size", size)
+	look.set_shader_parameter("tint", stones)
 	_place(_table, SanctumShapes.moulding([SanctumShapes.circle(size * 1.12, FACETS)], Vector2.ONE * size * 0.17), _gold, at)
 
 
@@ -322,6 +380,7 @@ func _add_lantern(at: Vector3) -> void:
 	crystal.set_shader_parameter("film", _picture("lantern"))
 	crystal.set_shader_parameter("phase", _lanterns.size() * LANTERN_APART)
 	crystal.render_priority = 1
+	_plate(crystal)
 	var halo: ShaderMaterial = _add_mesh(node, _quad(Vector2.ONE * 4.0), HALO).material_override
 	_lights.append_array([crystal, halo])
 
@@ -352,7 +411,7 @@ func _tower_look(stone: Color, windows: float) -> ShaderMaterial:
 	var look := ShaderMaterial.new()
 	look.shader = TOWER
 	look.set_shader_parameter("stone", stone)
-	look.set_shader_parameter("haze", HAZE)
+	look.set_shader_parameter("haze", haze)
 	look.set_shader_parameter("windows", windows)
 	return look
 
@@ -401,7 +460,7 @@ func wound(player: int, lost: float) -> bool:
 	if deeper or lost == 0.0:
 		_lost[player] = lost
 		_board.set_shader_parameter("damage", Vector2(_lost[0], _lost[1]))
-		_calm_color = DANGER_COLOR if maxf(_lost[0], _lost[1]) >= DANGER else AZURE
+		_calm_color = DANGER_COLOR if maxf(_lost[0], _lost[1]) >= DANGER else lantern_color
 		_color_lanterns()
 	if deeper:
 		create_tween().tween_method(_heat, 1.0, RESTING_HEAT, COOL_TIME).set_ease(Tween.EASE_IN)

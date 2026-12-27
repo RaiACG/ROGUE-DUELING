@@ -6,6 +6,11 @@ uniform sampler2D clouds : source_color, filter_linear_mipmap, repeat_enable; //
 uniform sampler2D mist : filter_linear_mipmap, repeat_enable; // its first channel marks the face of the moon
 uniform sampler2D sky_light : source_color, filter_linear, repeat_enable;
 uniform vec3 haze : source_color = vec3(0.17, 0.14, 0.38); // as the cloud sea has it
+// Another light in the sunset's place: how much of its own colour is gone, and the tint of what comes instead.
+uniform float light_dyed = 0.0;
+uniform vec3 light_dye : source_color = vec3(1.0);
+
+#include "res://shaders/stars.gdshaderinc"
 
 const vec3 ZENITH = vec3(0.004, 0.005, 0.03);
 const vec3 LOW = vec3(0.05, 0.035, 0.17);
@@ -15,21 +20,12 @@ const vec3 MOON_FACE = vec3(1.0, 0.95, 0.88);
 const vec2 MOON = vec2(-0.16, 0.222); // to the right of the way the duel's camera looks, and up; in radians
 const float MOON_SIZE = 0.062;
 const float CLOUD_TOP = 0.3927; // how high the picture of the clouds reaches
-const float STARS = 95.0; // cells for each radian
 const float CLOUD_LIGHT = 0.8;
-
-// Stars of many sizes, strewn over cells of equal size.
-float stars(vec2 at) {
-	vec2 cell = floor(at * STARS);
-	vec3 chance = fract(sin(vec3(dot(cell, vec2(127.1, 311.7)), dot(cell, vec2(269.5, 183.3)), dot(cell, vec2(419.2, 371.9)))) * 43758.5);
-	float far = length(fract(at * STARS) - 0.2 - 0.6 * chance.xy);
-	float size = chance.z * chance.z * chance.z;
-	return smoothstep(0.05 + 0.11 * size, 0.0, far) * step(0.74, chance.z) * (size * 1.7 - 0.55);
-}
 
 void sky() {
 	if (AT_CUBEMAP_PASS) {
-		COLOR = textureLod(sky_light, SKY_COORDS, 0.0).rgb;
+		vec3 light = textureLod(sky_light, SKY_COORDS, 0.0).rgb;
+		COLOR = mix(light, dot(light, vec3(0.33)) * light_dye, light_dyed);
 	} else {
 		float up = asin(clamp(EYEDIR.y, -1.0, 1.0));
 		float along = atan(EYEDIR.x, -EYEDIR.z);

@@ -1,4 +1,4 @@
-// A piece of the duel table that a blow broke out (tools/godot/rubble_art.py): polished blue marble above, rough stone where
+// A piece of the duel table that a blow broke out (tools/godot/rubble_art.py): polished marble above, rough stone where
 // it broke, still hot from the blow. It tumbles through the air and comes to lie flat.
 shader_type spatial;
 render_mode shadows_disabled;
@@ -7,9 +7,9 @@ render_mode shadows_disabled;
 
 uniform vec4 tint : source_color = vec4(1.0, 0.6, 0.2, 1.0);
 uniform float heat = 1.0;
+uniform vec3 marble : source_color = vec3(0.21, 0.25, 0.44); // the polished side, as the table is
 
 const float PIECES = 6.0; // in the mesh; every particle shows one of them
-const vec3 MARBLE = vec3(0.035, 0.05, 0.16);
 const vec3 STONE = vec3(0.075, 0.06, 0.13);
 const vec3 WORN = vec3(0.78, 0.52, 0.2); // the gilded rim
 const float TURNS = 16.0; // the farthest it tumbles, as an angle
@@ -42,7 +42,7 @@ void vertex() {
 void fragment() {
 	float grain = clouds(spot * 6.0);
 	float broken = 1.0 - shine - rim;
-	ALBEDO = MARBLE * shine * (0.7 + grain) + WORN * rim + STONE * broken * (0.5 + grain);
+	ALBEDO = marble * shine * (0.7 + grain) + WORN * rim + STONE * broken * (0.5 + grain);
 	METALLIC = rim * 0.8;
 	ROUGHNESS = mix(0.85, 0.18, shine + rim * 0.5);
 	SPECULAR = 0.6;

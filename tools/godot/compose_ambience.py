@@ -1,12 +1,13 @@
 """Composes what is heard in each arena (android/godot/sound/ambience_*.ogg): an original, calm piece that loops.
 
-usage: compose_ambience.py
+usage: compose_ambience.py [PIECE ...]
 
 Needs numpy and ffmpeg. Everything is computed here, nothing is recorded: slow chords of soft voices, a deep ground
 tone, sparse bells and wind. All of it runs around the end of the loop, so that no seam is heard.
 """
 
 import subprocess
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -21,7 +22,9 @@ VOICES = 5  # that sing each note, a little apart
 BELL_PARTIALS = ((1.0, 1.0), (2.76, 0.45), (5.40, 0.18))
 ROOM_TIME = 3.5  # seconds until the echo is gone
 
-# Each piece: chords in half tones from A2, the notes of its bells, how much wind there is and how bright it is.
+# Each piece: chords in half tones from A2, the notes of its bells, how much wind there is, how high it
+# blows (in hertz) and how bright the piece is.
+AIR = 420  # hertz
 PIECES = {
     "ambience_sanctum": {
         "chords": (
@@ -39,6 +42,32 @@ PIECES = {
         "bells": (31, 36, 38, 43),
         "wind": 0.18,
         "bright": 1000,
+    },
+    # Deep and dark, over the rumble of the volcanoes.
+    "ambience_forge": {
+        "chords": (
+            (-9, 3, 10, 15),
+            (-8, 4, 11, 16),
+            (-12, 0, 7, 15),
+            (-10, 2, 10, 14),
+        ),
+        "bells": (15, 19, 22, 27),
+        "wind": 0.55,
+        "air": 95,
+        "bright": 750,
+    },
+    # Clear and wide, in the wind that blows over the ice.
+    "ambience_glacier": {
+        "chords": (
+            (-2, 5, 12, 17, 21),
+            (-7, 5, 9, 16, 21),
+            (0, 7, 12, 16, 23),
+            (-5, 7, 14, 17, 21),
+        ),
+        "bells": (29, 33, 36, 40, 41, 45),
+        "wind": 0.45,
+        "air": 640,
+        "bright": 2300,
     },
 }
 
@@ -96,10 +125,11 @@ def shaped(sound, curve):
     )
 
 
-def wind(count, chance):
+def wind(count, pitch, chance):
     """Air that swells and falls, always at the same places of the loop."""
     noise = shaped(
-        chance.normal(size=(count, 2)), lambda f: np.exp(-(((f - 420) / 260) ** 2))
+        chance.normal(size=(count, 2)),
+        lambda f: np.exp(-(((f - pitch) / (pitch * 0.62)) ** 2)),
     )
     turn = 2 * np.pi * np.arange(count) / count
     gusts = 0.55 + 0.25 * np.sin(3 * turn + 1) + 0.20 * np.sin(7 * turn)
@@ -134,15 +164,16 @@ def compose(piece):
             start = bar * BAR + chance.integers(0, 8) * BAR / 8
             around(bell(chance.choice(piece["bells"]), chance) * 0.07, start, bells)
     song = shaped(song, lambda f: 1 / (1 + (f / piece["bright"]) ** 2))
-    sound = in_a_hall(song + bells, chance) + wind(count, chance) * piece["wind"] * 0.35
+    air = wind(count, piece.get("air", AIR), chance) * piece["wind"] * 0.35
+    sound = in_a_hall(song + bells, chance) + air
     sound = shaped(sound, lambda f: f**2 / (f**2 + 55**2))
     sound *= LEVEL / np.sqrt((sound**2).mean())
     return sound * min(1.0, PEAK / np.abs(sound).max())
 
 
 def main():
-    for name, piece in PIECES.items():
-        sound = compose(piece).astype(np.float32)
+    for name in sys.argv[1:] or PIECES:
+        sound = compose(PIECES[name]).astype(np.float32)
         command = [
             "ffmpeg",
             "-v",

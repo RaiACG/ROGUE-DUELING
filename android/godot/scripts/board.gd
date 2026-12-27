@@ -232,6 +232,8 @@ func _ready() -> void:
 func enter(new_arena: Arena) -> void:
 	arena = new_arena
 	director.arena = arena
+	strikes.impacts.dust = arena.dust
+	strikes.impacts.marble = arena.marble
 	sounds.surround(arena.ambience)
 	for zone: ShaderMaterial in _zones.values():
 		zone.set_shader_parameter("glass", arena.zone_glass)

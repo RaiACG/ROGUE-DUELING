@@ -6,6 +6,14 @@ const vec3 GILT_BODY = vec3(0.78, 0.42, 0.12);
 const vec3 GILT_PALE = vec3(1.0, 0.76, 0.42);
 const vec3 GILT_HOT = vec3(1.0, 0.93, 0.74);
 
+// Another metal in its place: how much of the gold's own colour is gone, and the tint of what comes instead.
+uniform float alloy = 0.0;
+uniform vec3 alloy_tint : source_color = vec3(1.0);
+
+vec3 alloyed(vec3 gold) {
+	return mix(gold, dot(gold, vec3(0.36, 0.52, 0.12)) * alloy_tint * 1.3, alloy);
+}
+
 // `normal` and `view` in view space.
 vec3 gilt(vec3 normal, vec3 view) {
 	vec3 mirrored = reflect(-view, normal);
@@ -16,7 +24,7 @@ vec3 gilt(vec3 normal, vec3 view) {
 	// Above the horizon it mirrors the night again.
 	color = mix(color, GILT_SHADE * 1.5, smoothstep(0.8, 0.86, high));
 	color = mix(color, GILT_BODY, smoothstep(0.88, 1.05, high));
-	return color + GILT_HOT * exp(-pow((high - 0.78) * 26.0, 2.0)) * 0.55;
+	return alloyed(color + GILT_HOT * exp(-pow((high - 0.78) * 26.0, 2.0)) * 0.55);
 }
 
 // The light falls on the middle of the board; around it the arena sinks into dusk.

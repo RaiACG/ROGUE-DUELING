@@ -54,6 +54,7 @@ chip, to judge the animations in motion. It runs when either file changes, and i
 | `director.gd`                                      | Stages great moments: camera, hands, quiet, the stop of a blow                  |
 | `duel_camera.gd`                                   | Frames the field on any display; moves in; hand cards; shake                    |
 | `arena.gd`, `space_arena.gd`, `sanctum_arena.gd`   | What every arena can do; deep space; the Celestial Sanctum above the clouds     |
+| `forge_arena.gd`, `glacier_arena.gd`               | The same board over a sea of lava, and over drifting ice below northern lights  |
 | `sanctum_shapes.gd`                                | The Sanctum's solid shapes: slabs, mouldings, towers                            |
 | `effects.gd`, `bursts.gd`, `strikes.gd`            | Shared effects; how each kind of card arrives; how each attribute attacks       |
 | `impacts.gd`                                       | The heavy effects with a body: explosions, walls, rock, debris, light           |
@@ -61,8 +62,8 @@ chip, to judge the animations in motion. It runs when either file changes, and i
 | `light_tail.gd`                                    | The ribbon of light behind whatever flies                                       |
 | `chain_scene.gd`, `steel_chain.gd`                 | The cards of a chain, bound by steel                                            |
 | `boss_entrance.gd`                                 | A boss of the roguelike steps out of the dark before the duel                   |
-| `tossed.gd`, `die_throw.gd`                       | What is thrown before the camera: the coin and the die of an effect             |
-| `fighter_plate.gd`                                | A duelist's name on its plate as the two crash together before a duel           |
+| `tossed.gd`, `die_throw.gd`                        | What is thrown before the camera: the coin and the die of an effect             |
+| `fighter_plate.gd`                                 | A duelist's name on its plate as the two crash together before a duel           |
 | `coin_toss.gd`, `outcome.gd`                       | A duel's start and end: the coin that decides who begins, YOU WIN! and YOU LOSE |
 | `aim_line.gd`, `sweeping_word.gd`, `final_blow.gd` | An attack: its arrow to the target, DIRECT ATTACK, the last blow's ribbons      |
 | `flying_number.gd`                                 | Life Points that slam onto the table and fly into their plate                   |

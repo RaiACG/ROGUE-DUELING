@@ -52,12 +52,13 @@ const DUST := 44
 const DUST_LIFE := 1.5
 const DUST_SIZE := 2.1
 const DUST_LIGHT := 0.2
-const DUST_COLOR := Color(0.5, 0.36, 0.95) # the haze of the arena, which takes a little of the blow's colour
 const DUST_TINT := 0.25
 const DUST_SHARE := 0.75 # of the stones' speed
 const SCORCH_HEIGHT := Vector3.UP * 0.035
 
 var effects: Effects
+var marble := Color.WHITE # the polished side of the debris
+var dust := Color.WHITE # the haze of the arena, which takes a little of the blow's colour
 
 
 func _ready() -> void:
@@ -293,6 +294,7 @@ func debris(at: Vector3, color: Color, count: int, speed: float, size := 0.13) -
 	var look := ShaderMaterial.new()
 	look.shader = RUBBLE
 	look.set_shader_parameter("heat", 1.0)
+	look.set_shader_parameter("marble", marble)
 	look.set_shader_parameter("tint", color)
 	burst.draw_pass_1 = PIECES
 	burst.material_override = look
@@ -321,7 +323,7 @@ func _add_embers(stones: GPUParticles3D, color: Color) -> void:
 
 # Dust rolls out over the table in all directions and thins.
 func _dust(at: Vector3, color: Color, speed: float) -> void:
-	var cloud := effects.emitter(Color(DUST_COLOR.lerp(color, DUST_TINT), DUST_LIGHT), DUST, DUST_LIFE, DUST_SIZE, "smoke_04")
+	var cloud := effects.emitter(Color(dust.lerp(color, DUST_TINT), DUST_LIGHT), DUST, DUST_LIFE, DUST_SIZE, "smoke_04")
 	cloud.one_shot = true
 	cloud.explosiveness = 1.0
 	var motion: ParticleProcessMaterial = cloud.process_material

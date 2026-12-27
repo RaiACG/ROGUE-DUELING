@@ -22,6 +22,9 @@ uniform float flare = 0.0;
 uniform float glow = 0.5; // of the engraved lines
 uniform float two_sided = 0.0; // 1 on the board: each half has its player's colour, and they meet in the middle
 uniform bool cut_out = false; // the picture is see-through in places
+// Enamel of another colour: how much of its own is gone, and what it is dyed with.
+uniform float dyed = 0.0;
+uniform vec3 dye : source_color = vec3(1.0);
 
 const vec3 SIDE = vec3(0.035, 0.025, 0.12); // the plain enamel of a plate's sides
 const vec3 SHEEN = vec3(0.4, 0.26, 0.9);
@@ -52,6 +55,10 @@ const vec2 TO_SUN = vec2(0.0036, 0.0062);
 
 varying vec2 spot; // on the table
 
+vec3 in_dye(vec3 enamel) {
+	return mix(enamel, dot(enamel, vec3(0.3, 0.35, 0.35)) * dye * 2.0, dyed);
+}
+
 // What is seen inside the enamel at a place, from below its surface.
 vec3 inside(vec2 at, vec3 eye) {
 	vec2 sunk = at - eye.xz / max(eye.y, 0.25) * BELOW;
@@ -76,7 +83,8 @@ void fragment() {
 	vec4 drawn = texture(picture, UV);
 	vec3 part = texture(parts, UV).rgb * COLOR.r;
 	vec2 crack = texture(cracks, UV).rg * COLOR.r;
-	drawn.rgb = mix(SIDE, drawn.rgb, COLOR.r);
+	float gold = part.r;
+	drawn.rgb = mix(in_dye(mix(SIDE, drawn.rgb, COLOR.r)), drawn.rgb, gold);
 	float far_half = smoothstep(0.02, -0.02, spot.y);
 	float hurt = mix(damage.x, damage.y, far_half);
 	// Cracks open first where they come early, and grow wider.
@@ -86,7 +94,6 @@ void fragment() {
 		ALPHA = drawn.a;
 		ALPHA_SCISSOR_THRESHOLD = 0.5;
 	}
-	float gold = part.r;
 	float pool = pool_at(spot);
 	vec3 eye = (INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz;
 	float flat_there = COLOR.r * (cut_out ? 0.0 : 1.0);
@@ -102,15 +109,15 @@ void fragment() {
 		float floor_there = textureLod(parts, lower, 0.0).b;
 		float wall = sunken * (1.0 - floor_there);
 		// The star chart is engraved in the floor, not in the air above it.
-		vec3 below = mix(glaze, texture(picture, lower).rgb, sunken * floor_there);
+		vec3 below = mix(glaze, in_dye(texture(picture, lower).rgb), sunken * floor_there);
 		glow_there = mix(part.g, texture(parts, lower).g * floor_there, sunken);
-		vec3 enamel = below * mix(0.26, 0.42, sunken) + inside(spot, eye) * mix(0.34, 0.08, sunken);
+		vec3 enamel = below * mix(0.26, 0.42, sunken) + in_dye(inside(spot, eye)) * mix(0.34, 0.08, sunken);
 		vec3 owner = mix(near_color, far_color, smoothstep(MEETING, -MEETING, spot.y));
 		enamel += owner * SIDE_TINT * two_sided * mix(1.0, 0.3, smoothstep(0.0, SIDE_FAR, abs(spot.y))) * mix(0.75, 0.16, sunken);
 		glaze = mix(glaze, enamel, (1.0 - gold) * flat_there);
 		fallen = mix(fallen, pow(texture(baked, mix(UV, lower, sunken * floor_there)).rgb * 2.0, vec3(BAKED_DEPTH)), two_sided);
 		glaze *= mix(vec3(1.0 - 0.85 * under_rim), fallen, two_sided);
-		glaze = mix(glaze, WALL * (0.4 + 0.6 * textureLod(parts, lower, 3.0).b), wall);
+		glaze = mix(glaze, in_dye(WALL) * (0.4 + 0.6 * textureLod(parts, lower, 3.0).b), wall);
 		// The side of the well that faces the sun catches it.
 		lip = sunken * (1.0 - textureLod(parts, UV - TO_SUN * 0.5, 2.0).b);
 	}
@@ -135,9 +142,9 @@ void fragment() {
 	vec3 slope = mat3(TANGENT, BINORMAL, NORMAL) * ((texture(relief, UV).rgb * 2.0 - 1.0) * vec3(1.0, 1.0, 0.6));
 	EMISSION += gilt(normalize(slope), normalize(VIEW)) * gold * (0.75 + worn * 0.35 + grain * 0.1 + glint_at(spot, TIME)) * mix(vec3(1.0), fallen, GOLD_BAKED) * pool;
 	vec3 half_color = mix(near_color, far_color, smoothstep(MEETING, -MEETING, spot.y));
-	EMISSION += (SATIN + half_color * SATIN_SIDE) * fallen * two_sided * COLOR.r * (1.0 - gold) * pool;
-	EMISSION += SHEEN * edge * (1.0 - gold) * 0.35 * pool;
-	EMISSION += LIP * lip * pool;
+	EMISSION += (in_dye(SATIN) + half_color * SATIN_SIDE) * fallen * two_sided * COLOR.r * (1.0 - gold) * pool;
+	EMISSION += in_dye(SHEEN) * edge * (1.0 - gold) * 0.35 * pool;
+	EMISSION += in_dye(LIP) * lip * pool;
 	EMISSION += wave_color * (gold * 0.5 + glow_there) * wave_there(spot) * 2.6;
 	// The two halves meet in a stream of light that flows out from the middle, under the gold and beside the zones.
 	float drift_there = texture(mist, vec2(abs(spot.x) * 0.16 - TIME * 0.05, spot.y * 0.45)).g;
