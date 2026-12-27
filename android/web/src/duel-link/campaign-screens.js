@@ -475,6 +475,7 @@ function routesScreen({ content, run, bossWarning }) {
               reward?.label,
               reward?.relic && content.artifacts[reward.relic]?.[0],
             ].filter(Boolean),
+            ...(reward?.label && { reward: reward.label }),
             ...(reward?.relic && { prize: relicItem(content, reward.relic) }),
             curses: curses.map((key) => ({
               name: content.curses[key]?.[0] || words(key),

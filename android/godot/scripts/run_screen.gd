@@ -255,7 +255,7 @@ func _build_foot() -> float:
 
 ## A button of the host: {label, primary, disabled}.
 static func make_button(what: Dictionary, color: Color, place: Rect2, action: Callable) -> CutButton:
-	var made := CutButton.new(what.label, Hud.GOLD if what.get("primary") else color)
+	var made := CutButton.new(what.label.to_upper(), Hud.GOLD if what.get("primary") else color)
 	made.position = place.position
 	made.size = place.size
 	made.primary = what.get("primary", false)

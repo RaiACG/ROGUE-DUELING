@@ -12,10 +12,19 @@ const SETTLE := 0.2
 ## Letters of a long text shrink to the least before it has to scroll.
 const LETTERS := 15
 const LEAST_LETTERS := 12
+const CAPTION_LETTERS := 12
 ## Above the relic won: a name and what else there is to win.
-const PRIZE_HEAD := 78.0
+const PRIZE_HEAD := 122.0
+const CURSED_PRIZE := 2 # lines of what the relic does, beside curses on an upright display
+const REWARD_CAPTION := "VICTORY REWARD"
+const REWARD_CAPTION_HEIGHT := 24.0
+const REWARD_LINE := 28.0 # what is won besides the relic
 const TALL_TEXT := 210.0 # below the picture on an upright display
-const TALL_PRIZE := 90.0 # more of it for a relic to win
+## Curses must be in sight without scrolling: each makes the sheet this much higher, or the picture of an upright one
+## smaller, down to the least.
+const CURSE_ROOM := 58.0
+const LEAST_PICTURE := 0.17 # of the display's height
+const TALL_PRIZE := 130.0 # more of it for a relic to win
 
 var _hud: Hud
 var _item: Dictionary
@@ -53,7 +62,9 @@ func _init(hud: Hud, item: Dictionary, area: Rect2, color: Color) -> void:
 	_text.position = room.position
 	_text.size = room.size - Vector2(0, buttons_height)
 	if _item.has("prize"):
-		_add_prize(color)
+		_add_prize(color, tall)
+	if _item.has("reward"):
+		_add_reward(_item.reward)
 	_panel.add_child(_text)
 	_write()
 
@@ -76,14 +87,23 @@ func _picture_size(area: Rect2, tall: bool) -> Vector2:
 	var shape: float = RunCell.SHAPES[_item.kind]
 	var height := minf(area.size.y * (0.34 if tall else 0.86), LARGEST.y - GAP * 3)
 	var width := minf(height / shape, area.size.x * (0.8 if tall else 0.4))
+	var curses := _curse_room()
+	if curses and tall:
+		width = maxf(height - curses, area.size.y * LEAST_PICTURE) / shape
+	elif curses:
+		return Vector2(width, minf(width * shape + curses, area.size.y - GAP * 3))
 	return Vector2(width, width * shape)
+
+
+func _curse_room() -> float:
+	return _item.get("curses", []).size() * CURSE_ROOM
 
 
 func _panel_size(area: Rect2, tall: bool, picture: Vector2, buttons: int) -> Vector2:
 	if picture == Vector2.ZERO:
 		return Vector2(minf(area.size.x - GAP, 420), 210)
 	if tall:
-		var text := TALL_TEXT + (TALL_PRIZE if _item.has("prize") else 0.0)
+		var text := TALL_TEXT + (TALL_PRIZE if _item.has("prize") else 0.0) + _curse_room()
 		return Vector2(area.size.x - GAP, minf(area.size.y - GAP, picture.y + text + ceili(buttons / 2.0) * (BUTTON + GAP)))
 	return Vector2(minf(area.size.x, LARGEST.x), minf(area.size.y, picture.y + GAP * 3))
 
@@ -96,12 +116,33 @@ func _add_picture(picture_size: Vector2, tall: bool, color: Color) -> void:
 
 
 # The relic to win stands at the foot of the text, with as much of what it does as there is room for.
-func _add_prize(color: Color) -> void:
+func _add_prize(color: Color, tall: bool) -> void:
 	var most := int((_text.size.y - PRIZE_HEAD - RunCell.BESIDE_NAME) / RunCell.TOLD_LINE) - 1
-	var prize := RunCell.new(_hud, RunCell.telling_all(_item.prize, _text.size.x, maxi(most, RunCell.BESIDE_MOST)), _text.size.x, color)
+	var lines := CURSED_PRIZE if _curse_room() and tall else maxi(most, RunCell.BESIDE_MOST)
+	var prize := RunCell.new(_hud, RunCell.telling_all(_item.prize, _text.size.x, lines), _text.size.x, color)
 	_text.size.y -= prize.size.y + GAP
 	prize.position = _text.position + Vector2(0, _text.size.y)
 	_panel.add_child(prize)
+
+
+# Under a caption with a fine line: what is won besides the relic.
+func _add_reward(reward: String) -> void:
+	var width := _text.size.x
+	_text.size.y -= REWARD_CAPTION_HEIGHT + REWARD_LINE + GAP / 2
+	var top := _text.position + Vector2(0, _text.size.y)
+	var caption := _hud.text_label(REWARD_CAPTION, CAPTION_LETTERS, Hud.GOLD.lightened(0.3))
+	caption.position = top
+	_panel.add_child(caption)
+	var line := ColorRect.new()
+	line.color = Color(Hud.GOLD, 0.4)
+	line.position = top + Vector2(0, REWARD_CAPTION_HEIGHT - 3)
+	line.size = Vector2(width, 1)
+	_panel.add_child(line)
+	var words := _hud.text_label(reward, LETTERS + 1)
+	words.position = top + Vector2(0, REWARD_CAPTION_HEIGHT)
+	words.size = Vector2(width, REWARD_LINE)
+	words.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_panel.add_child(words)
 
 
 # The item's own action first, then its extras, last the way back.
@@ -155,11 +196,11 @@ func _write() -> void:
 		if info:
 			parts.append(Hud.card_words(info))
 	else:
-		parts.append("[font_size=23][b]%s[/b][/font_size]" % _item.name)
-		var won: String = _item.prize.name if _item.has("prize") else ""
-		var tags: Array = _item.get("tags", []).filter(func(tag: String) -> bool: return tag != won)
+		parts.append("[font_size=28][b]%s[/b][/font_size]" % _item.name)
+		var won: Array = [_item.get("reward", ""), _item.prize.name if _item.has("prize") else ""]
+		var tags: Array = _item.get("tags", []).filter(func(tag: String) -> bool: return tag not in won)
 		if tags:
-			parts.append("[color=#ffd37a]Reward: %s[/color]" % ", ".join(tags))
+			parts.append("[color=#ffd37a]%s[/color]" % ", ".join(tags))
 		if _item.get("text"):
 			parts.append(_item.text)
 		if _item.has("unlock"):
@@ -167,7 +208,7 @@ func _write() -> void:
 			parts.append("[color=#ffd37a]How to unlock  ·  %d / %d[/color]\n%s" % [task.value, task.target, task.text])
 		for curse: Dictionary in _item.get("curses", []):
 			parts.append("[color=#ff8088]%s[/color]\n%s" % [curse.name, curse.text])
-	_text.text = "\n\n".join(parts)
+	_text.text = ("\n" if _curse_room() else "\n\n").join(parts)
 	for letters in range(LETTERS, LEAST_LETTERS - 1, -1):
 		_text.add_theme_font_size_override("normal_font_size", letters)
 		if _text.get_content_height() <= _text.size.y:

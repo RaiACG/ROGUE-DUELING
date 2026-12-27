@@ -851,7 +851,7 @@ func _buttons(rows: Array, room: Rect2) -> void:
 	var button := Vector2(minf(room.size.x * 0.7, 300), high)
 	var top := room.position.y
 	for row: Array in rows:
-		var made := _button(row[0], row[1], Rect2(Vector2(room.get_center().x - button.x / 2, top), button), row[2])
+		var made := _button(row[0].to_upper(), row[1], Rect2(Vector2(room.get_center().x - button.x / 2, top), button), row[2])
 		made.font_size = 20
 		made.primary = row[1] == GOLD
 		top += button.y + MARGIN + 4
