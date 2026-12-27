@@ -11,7 +11,7 @@ import {
 import { typeIcon, genreIcons } from "./card-search.js";
 import { statText } from "../engine/stat-cap.js";
 // EDOPro card type bits.
-const TYPE_MONSTER = 0x1;
+export const TYPE_MONSTER = 0x1;
 const TYPE_SPELL = 0x2;
 const TYPE_TRAP = 0x4;
 const TYPE_NORMAL = 0x10;

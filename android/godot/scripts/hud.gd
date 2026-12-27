@@ -867,17 +867,6 @@ func card_text(code: int) -> Dictionary:
 	return _texts.get(code, {})
 
 
-## card_text() as rich text.
-static func card_words(info: Dictionary) -> String:
-	var numbers := ""
-	if info.atk != null:
-		numbers = "\n[color=#ffd37a]ATK %d   DEF %d[/color]" % [info.atk, info.def if info.def != null else 0]
-	var rarity := Finish.rarity(int(info.code))
-	if rarity:
-		rarity = "[color=#%s]%s[/color]  " % [CardFacts.COLORS[rarity].to_html(false), rarity]
-	return "[font_size=17][b]%s[/b][/font_size]\n%s[color=#8fd0ff]%s[/color]%s\n\n%s" % [info.name, rarity, info.kind, numbers, info.text]
-
-
 ## A card's picture, kind and text at the side of the display, away from the finger at `tapped`.
 func show_card(code: int, tapped := Vector2.INF) -> void:
 	hide_card()

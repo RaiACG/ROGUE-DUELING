@@ -25,11 +25,13 @@ const TALL_TEXT := 210.0 # below the picture on an upright display
 const CURSE_ROOM := 58.0
 const LEAST_PICTURE := 0.17 # of the display's height
 const TALL_PRIZE := 130.0 # more of it for a relic to win
+const TALL_CARD := 70.0 # and for what a card does
 
 var _hud: Hud
 var _item: Dictionary
 var _panel: CutPanel
 var _text := RichTextLabel.new()
+var _reading: CardReading # instead of the text, for a card
 
 
 func _init(hud: Hud, item: Dictionary, area: Rect2, color: Color) -> void:
@@ -67,8 +69,12 @@ func _init(hud: Hud, item: Dictionary, area: Rect2, color: Color) -> void:
 		_add_prize(color, tall)
 	if _item.has("reward"):
 		_add_reward(_item.reward)
-	_panel.add_child(_text)
-	_write()
+	if item.kind == "card":
+		_reading = CardReading.new(hud, Rect2(_text.position, _text.size), CardReading.MIDDLE if tall else CardReading.LARGE)
+		_panel.add_child(_reading)
+	else:
+		_panel.add_child(_text)
+		_write()
 
 
 func _ready() -> void:
@@ -79,8 +85,8 @@ func _ready() -> void:
 	tween.tween_property(_panel, "scale", Vector2.ONE, SETTLE).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tween.tween_property(self, "modulate:a", 1.0, SETTLE * 0.7)
 	if _item.kind == "card":
-		_hud.learned.connect(func(_code: int) -> void: _write())
-		_hud.card_text(int(_item.id))
+		_hud.learned.connect(_on_learned)
+		_read_card()
 
 
 func _picture_size(area: Rect2, tall: bool) -> Vector2:
@@ -106,6 +112,8 @@ func _panel_size(area: Rect2, tall: bool, picture: Vector2, buttons: int) -> Vec
 		return Vector2(minf(area.size.x - GAP, 420), 210)
 	if tall:
 		var text := TALL_TEXT + (TALL_PRIZE if _item.has("prize") else 0.0) + _curse_room()
+		if _item.kind == "card":
+			text += TALL_CARD
 		return Vector2(area.size.x - GAP, minf(area.size.y - GAP, picture.y + text + ceili(buttons / 2.0) * (BUTTON + GAP)))
 	return Vector2(minf(area.size.x, LARGEST.x), minf(area.size.y, picture.y + GAP * 3))
 
@@ -194,25 +202,32 @@ func _press(what: Dictionary) -> void:
 		sent.emit(what.send)
 
 
+func _on_learned(code: int) -> void:
+	if code == int(_item.id):
+		_read_card()
+
+
+# What the card does, once the engine has told it.
+func _read_card() -> void:
+	var info := _hud.card_text(int(_item.id))
+	if info:
+		_reading.fill(info)
+
+
 func _write() -> void:
 	var parts := PackedStringArray()
-	if _item.kind == "card":
-		var info := _hud.card_text(int(_item.id))
-		if info:
-			parts.append(Hud.card_words(info))
-	else:
-		parts.append("[font_size=28][b]%s[/b][/font_size]" % _item.name)
-		var won: Array = [_item.get("reward", ""), _item.prize.name if _item.has("prize") else ""]
-		var tags: Array = _item.get("tags", []).filter(func(tag: String) -> bool: return tag not in won)
-		if tags:
-			parts.append("[color=#ffd37a]%s[/color]" % ", ".join(tags))
-		if _item.get("text"):
-			parts.append(_item.text)
-		if _item.has("unlock"):
-			var task: Dictionary = _item.unlock
-			parts.append("[color=#ffd37a]How to unlock  ·  %d / %d[/color]\n%s" % [task.value, task.target, task.text])
-		for curse: Dictionary in _item.get("curses", []):
-			parts.append("[color=#ff8088]%s[/color]\n%s" % [curse.name, curse.text])
+	parts.append("[font_size=28][b]%s[/b][/font_size]" % _item.name)
+	var won: Array = [_item.get("reward", ""), _item.prize.name if _item.has("prize") else ""]
+	var tags: Array = _item.get("tags", []).filter(func(tag: String) -> bool: return tag not in won)
+	if tags:
+		parts.append("[color=#ffd37a]%s[/color]" % ", ".join(tags))
+	if _item.get("text"):
+		parts.append(_item.text)
+	if _item.has("unlock"):
+		var task: Dictionary = _item.unlock
+		parts.append("[color=#ffd37a]How to unlock  ·  %d / %d[/color]\n%s" % [task.value, task.target, task.text])
+	for curse: Dictionary in _item.get("curses", []):
+		parts.append("[color=#ff8088]%s[/color]\n%s" % [curse.name, curse.text])
 	_text.text = ("\n" if _curse_room() else "\n\n").join(parts)
 	for letters in range(LETTERS, LEAST_LETTERS - 1, -1):
 		_text.add_theme_font_size_override("normal_font_size", letters)

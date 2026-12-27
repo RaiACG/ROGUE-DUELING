@@ -15,6 +15,7 @@ import { loadPlan } from "../ai/pilots/plans.js";
 import { MobileDuel } from "../engine/duel.js";
 import { pythonCore } from "../python/python-core.js";
 import { CampaignHost } from "./campaign-host.js";
+import { cardFacts } from "./card-facts.js";
 import { CardFinder } from "./card-finder.js";
 import { customDeck, DECK_LIMITS } from "./custom-decks.js";
 import { DuelHost } from "./duel-host.js";
@@ -122,21 +123,8 @@ export async function connectDuel(readJson, send, pyodide) {
     if (last) send(last);
   };
   // Card text for the screen's card panel, asked for by id.
-  const describe = (code) => {
-    const card = engine.cards.get(code);
-    const monster = card?.type.includes("Monster");
-    send({
-      t: "card",
-      code,
-      name: card?.name || "",
-      text: card?.desc || "",
-      kind: [card?.race, card?.type].filter(Boolean).join(" · "),
-      attribute: card?.attribute || "",
-      level: card?.level || 0,
-      atk: monster ? card.atk : null,
-      def: monster ? card.defense : null,
-    });
-  };
+  const describe = (code) =>
+    send({ t: "card", ...cardFacts(code, engine.cards.get(code)) });
   const readDeck = async ({ text }) => {
     const { found, unknown } = await readDeckCode(text, engine.cards, artworks);
     const { main, extra } = customDeck(
