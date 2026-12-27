@@ -5,6 +5,7 @@ const PICTURE := preload("res://art/badges/badges.webp")
 const LEVEL := 0
 const RANK := 1
 const COIN := 2
+const GEM := 3
 const SIDE := 160.0 # of a badge in the picture
 const ROUND := 0.97 # how much of its place a badge fills
 

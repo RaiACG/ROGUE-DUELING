@@ -1,7 +1,8 @@
-"""Photographs the game's small round badges, with Blender: the star of a Level, the star of a Rank and a coin.
+"""Photographs the game's small round badges, with Blender: the star of a Level, the star of a Rank, a coin and the
+gem that counts counters.
 
-Each is a golden rim around a field of enamel or gold, with a raised star. They stand side by side in one picture, from left
-to right as above (level_stars.gd, run_screen.gd).
+Each is a golden rim around a field of enamel or gold with a raised star, or around a cut stone. They stand side by side in one picture, from left
+to right as above (badges.gd).
 
 Needs Blender as a Python module (pip install bpy pillow). Usage: badge_art.py [OUT.webp] [--samples N]
 """
@@ -32,6 +33,8 @@ SIDES = 96
 # Radius and height from the foot of the rim over its round top down to the field, which swells towards the middle.
 RIM = [(0.95, 0.0), (1.0, 0.08), (0.99, 0.17), (0.94, 0.21), (0.88, 0.18), (0.84, 0.08)]
 FIELD = [(0.85, 0.08), (0.6, 0.13), (0.3, 0.16), (0.001, 0.17)]
+STONE = [(0.86, 0.08), (0.58, 0.32), (0.001, 0.32)]
+STONE_SIDES = 6
 STAR_TIP, STAR_WAIST = 0.72, 0.33
 STAR_FOOT, STAR_EDGE, STAR_HEART = 0.0, 0.22, 0.36
 TIPS = 5
@@ -39,27 +42,29 @@ GOLD = {"Base_Color": (1.0, 0.56, 0.13, 1), "Metallic": 1, "Roughness": 0.24}
 PALE_GOLD = {"Base_Color": (1.0, 0.74, 0.28, 1), "Metallic": 1, "Roughness": 0.42}
 ORANGE = {"Base_Color": (0.5, 0.035, 0.001, 1), "Roughness": 0.5, "Coat_Weight": 0.5}
 NIGHT = {"Base_Color": (0.004, 0.003, 0.02, 1), "Roughness": 0.4, "Coat_Weight": 0.4}
-# Of each badge: rim, field, star.
+BLUE = {"Base_Color": (0.035, 0.09, 0.85, 1), "Metallic": 0.85, "Roughness": 0.28}
+# Of each badge: rim, field and, on all but the gem, star.
 BADGES = [
     (GOLD, ORANGE, PALE_GOLD),
     (GOLD, NIGHT, PALE_GOLD),
     (GOLD, GOLD, PALE_GOLD),
+    (PALE_GOLD, BLUE, None),
 ]
 
 
-def add_turned(profile, material):
-    """A body turned around the upright axis."""
+def add_turned(profile, material, sides=SIDES):
+    """A body turned around the upright axis; with few sides it is cut like a stone, with a corner on top."""
     shape = bmesh.new()
     rings = []
     for radius, height in profile:
-        turns = [math.tau * side / SIDES for side in range(SIDES)]
+        turns = [math.pi / 2 + math.tau * side / sides for side in range(sides)]
         spots = [(radius * math.cos(t), radius * math.sin(t), height) for t in turns]
         rings.append([shape.verts.new(spot) for spot in spots])
     for outer, inner in zip(rings, rings[1:]):
-        for side in range(SIDES):
-            after = (side + 1) % SIDES
+        for side in range(sides):
+            after = (side + 1) % sides
             shape.faces.new((outer[side], outer[after], inner[after], inner[side]))
-    finish(shape, material, smooth=True)
+    finish(shape, material, smooth=sides == SIDES)
 
 
 def add_star(material):
@@ -94,9 +99,13 @@ def photograph(badge, folder, samples):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
     build_studio(scene, PANELS, SKY, SPAN, TILT)
-    add_turned(RIM, rim)
-    add_turned(FIELD, field)
-    add_star(star)
+    if star:
+        add_turned(RIM, rim)
+        add_turned(FIELD, field)
+        add_star(star)
+    else:
+        add_turned(RIM, rim, STONE_SIDES)
+        add_turned(STONE, field, STONE_SIDES)
     prepare(scene, CELL, samples)
     return shoot(scene, folder)
 
