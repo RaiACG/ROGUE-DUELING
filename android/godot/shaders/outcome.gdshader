@@ -14,7 +14,9 @@ uniform float lost = 0.0;
 
 const float SLANT = 0.12;
 const float EDGE_WIDE = 0.48; // where the blade stands, as a share of the display
-const float EDGE_TALL = 0.5;
+const float EDGE_TALL = 0.42;
+const float CARD_MIDDLE = 0.24; // of the artwork down an upright display
+const float FIGURE_MIDDLE = 0.32; // of a duelist, whose head is at the top of the picture
 const float LINES = 130.0;
 const float DRAWN_RATE = 10.0; // new drawings of the lines in a second
 const float SHADE = 0.34; // how far the dark reaches over the artwork, as a share of the display's longer side
@@ -57,8 +59,8 @@ void fragment() {
 	float edge = tall ? (EDGE_TALL - UV.y - (UV.x - 0.5) * SLANT) * size.y : (UV.x - EDGE_WIDE + (UV.y - 0.5) * SLANT) * size.x;
 	edge -= (1.0 - open) * max(size.x, size.y);
 	// The artwork fills the pane.
-	vec2 middle = tall ? vec2(0.5, 0.26) : vec2(0.74, 0.5);
-	float reach = tall ? max(size.x, size.y * 0.68) : max(size.y, size.x * 0.72);
+	vec2 middle = tall ? vec2(0.5, mix(CARD_MIDDLE, FIGURE_MIDDLE, cut)) : vec2(0.74, 0.5);
+	float reach = tall ? max(size.x, size.y * 0.62) : max(size.y, size.x * 0.72);
 	vec2 on_art = (UV - middle) * size / reach / (1.04 + 0.03 * sin(TIME * 0.35)) + 0.5;
 	vec2 spot = window.xy + clamp(on_art, vec2(0.004), vec2(0.996)) * window.zw;
 	vec4 art = texture(picture, spot);
@@ -78,7 +80,7 @@ void fragment() {
 	color += tint.rgb * exp(-max(reached, 0.0) * 5.5) * smoke * 0.4;
 	color *= 1.0 - 0.35 * smoothstep(0.35, 0.95, length((UV - 0.5) * vec2(1.0, 0.9)));
 	// The page: ink with the light of the words' colour.
-	vec2 words = (UV - (tall ? vec2(0.5, 0.62) : vec2(0.24, 0.3))) * size / size.y;
+	vec2 words = (UV - (tall ? vec2(0.5, 0.53) : vec2(0.24, 0.3))) * size / size.y;
 	float turn = atan(words.y, words.x) / TAU;
 	float rays = pow(0.5 + 0.5 * sin(turn * TAU * RAYS + TIME * 0.12) * sin(turn * TAU * (RAYS - 4.0) - TIME * 0.07), 2.0);
 	float halo = exp(-dot(words, words) * 5.0);

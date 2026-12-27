@@ -13,11 +13,12 @@ const OPEN_TIME := 0.35
 const LETTER_TIME := 0.055
 const SLAM_TIME := 0.2
 const SLAM_FROM := 2.6
-## The words' room: a share of the display, from its left or, on an upright one, from its middle down.
+## The words' room: a share of the display, from its left or, on an upright one, from below the artwork down.
 const WIDE := 0.47
 const WIDE_TOP := 0.17
-const TALL_TOP := 0.53
+const TALL_TOP := 0.45
 const MAX_LETTERS := 104.0
+const TALL_LETTERS := 72.0 # smaller there: the buttons need the height
 const LETTER := 0.74 # the width of one by its size
 const OUTLINE := 0.09
 const DARK := 0.88 # how much darker than their colour their outline is
@@ -56,7 +57,7 @@ func _init(hud: Hud, safe: Rect2, view: Vector2, winner: int, fighter: Dictionar
 	var tall := view.y > view.x
 	var width := safe.size.x * (1.0 if tall else WIDE)
 	var words: String = WORDS.get(winner, DRAW)
-	var letters := minf(width / (words.length() * LETTER), MAX_LETTERS)
+	var letters := minf(width / (words.length() * LETTER), TALL_LETTERS if tall else MAX_LETTERS)
 	var top := safe.position.y + safe.size.y * (TALL_TOP if tall else WIDE_TOP)
 	var place := Rect2(safe.position.x, top, width, letters * 1.15)
 	_add_words(words, color, letters, place)
