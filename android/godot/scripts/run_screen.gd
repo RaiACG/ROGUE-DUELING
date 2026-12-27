@@ -57,6 +57,7 @@ const SLIM := 0.6
 ## How far large items shrink and grow, as shares of the width they would like.
 const LEAST_BIG := 0.6
 const MOST_BIG := 1.5
+const LEAST_ROW := 0.7 # of a duelist, to stand in one row with the others
 ## A page that is a little too tall draws its items this much smaller, if that puts all of them in sight.
 const SHRINK := [1.0, 0.93, 0.86, 0.8, 0.74]
 ## The list sinks into the dark where it goes on below the display.
@@ -579,7 +580,9 @@ func _grid_of(section: Dictionary, items: Array, wide: float) -> Dictionary:
 	var tallest := func(width: float) -> float:
 		return items.map(func(item: Dictionary) -> float: return RunCell.height_of(item, width)).max()
 	if section.get("big"):
-		var best := _largest_fit(items.size(), wide, wish, tallest)
+		var best := _one_row(items, wide, wish)
+		if not best:
+			best = _largest_fit(items.size(), wide, wish, tallest)
 		if best:
 			columns = best.columns
 			fitting = best.width
@@ -589,6 +592,14 @@ func _grid_of(section: Dictionary, items: Array, wide: float) -> Dictionary:
 		row_height = items.reduce(func(sum: float, item: Dictionary) -> float: return sum + RunCell.height_of(item, fitting), 0.0) \
 				/ items.size() + GAP
 	return {"columns": columns, "width": fitting, "row_height": row_height}
+
+
+# Duelists stand in one row, where they grow tall, as long as each has the room it wishes for; otherwise empty.
+func _one_row(items: Array, wide: float, wish: float) -> Dictionary:
+	var width := minf((wide + GAP) / items.size() - GAP, wish * MOST_BIG)
+	if items[0].kind != "person" or _is_narrow() or width < wish * LEAST_ROW:
+		return {}
+	return {"columns": items.size(), "width": width}
 
 
 # The columns that let large items be the largest with all of them in sight, beside the page's other sections; empty when

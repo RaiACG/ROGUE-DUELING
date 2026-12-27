@@ -7,6 +7,8 @@ const LOOK := preload("res://shaders/framed.gdshader")
 const RIM_LIGHT := 0.75
 ## A figure may be this much larger than fits the room; what it holds out to the sides is then cut off.
 const GROWN := 1.55
+## In a room taller than this, by its width, it may grow with the height, instead of standing low in empty light.
+const TALL := 1.6
 const HEADROOM := 0.06 # of the room
 const FACE_HEIGHT := 0.32 # in a room the figure is too tall for
 const BUST := 0.46 # head and shoulders, by the figure's height
@@ -77,7 +79,8 @@ func _draw() -> void:
 		return
 	var drawn := PictureBook.drawn(_texture)
 	var fits := size / drawn.size
-	var large := minf(minf(fits.x, fits.y) * GROWN, maxf(fits.x, fits.y * (1.0 - HEADROOM)))
+	var grown := GROWN * maxf(1.0, size.y / size.x / TALL)
+	var large := minf(minf(fits.x, fits.y) * grown, maxf(fits.x, fits.y * (1.0 - HEADROOM)))
 	var room := drawn.size * large
 	var face := (_face(_texture, _file) - drawn.position) * large
 	var place := Vector2((size.x - room.x) / 2, size.y - room.y)

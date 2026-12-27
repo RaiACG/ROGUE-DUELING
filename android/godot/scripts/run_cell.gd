@@ -28,7 +28,7 @@ const SHADOWED := Color(0.3, 0.32, 0.42)
 ## Height for a width, by kind.
 const SHAPES := {"card": 1185.0 / 813.0, "slot": 1185.0 / 813.0, "pack": 1.68, "relic": 0.97, "person": 1.12}
 ## A duelist's picture may be this much taller than wide where there is room (item.shape).
-const TALLEST_PERSON := 1.6
+const TALLEST_PERSON := 2.1
 ## The kinds without a picture have a height of their own.
 const FLAT_HEIGHTS := {"word": 54.0, "figure": 78.0}
 const SLOT_LIGHT := 0.35 # of the outline of an empty place
