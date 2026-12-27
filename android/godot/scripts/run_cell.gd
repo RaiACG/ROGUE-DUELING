@@ -26,10 +26,12 @@ const FADED := Color(0.42, 0.45, 0.55)
 ## A locked duelist stands in the dark; how to unlock them stays bright.
 const SHADOWED := Color(0.3, 0.32, 0.42)
 ## Height for a width, by kind.
-const SHAPES := {"card": 1185.0 / 813.0, "pack": 1.68, "relic": 0.97, "person": 1.12}
+const SHAPES := {"card": 1185.0 / 813.0, "slot": 1185.0 / 813.0, "pack": 1.68, "relic": 0.97, "person": 1.12}
 ## A duelist's picture may be this much taller than wide where there is room (item.shape).
 const TALLEST_PERSON := 1.6
-const WORD_HEIGHT := 54.0
+## The kinds without a picture have a height of their own.
+const FLAT_HEIGHTS := {"word": 54.0, "figure": 78.0}
+const SLOT_LIGHT := 0.35 # of the outline of an empty place
 ## What a relic does may be read on it (item.told): TOLD_BELOW its name, or TOLD_BESIDE its picture in a low row.
 const TOLD_BELOW := "below"
 const TOLD_BESIDE := "beside"
@@ -70,8 +72,8 @@ func _init(hud: Hud, what: Dictionary, width: float, color: Color) -> void:
 
 
 static func height_of(what: Dictionary, width: float) -> float:
-	if what.kind == "word":
-		return WORD_HEIGHT
+	if FLAT_HEIGHTS.has(what.kind):
+		return FLAT_HEIGHTS[what.kind]
 	var price := PRICE_HEIGHT + 4 if what.has("price") else 0.0
 	if what.get("told") == TOLD_BESIDE:
 		return maxf(BESIDE_PICTURE, BESIDE_NAME + 10 + what.get("lines", BESIDE_MOST) * TOLD_LINE)
@@ -113,13 +115,19 @@ static func _brief(text: String, width: float, lines: int) -> String:
 static func foot_of(what: Dictionary, width: float) -> float:
 	if what.get("told") == TOLD_BELOW:
 		return what.get("foot", TOLD_NAME + mini(_lines_of(what, width - 20, TOLD_LETTER), TOLD_MOST) * TOLD_LINE + 12)
-	return {"card": 0.0, "relic": RELIC_FOOT, "pack": RELIC_FOOT}.get(what.kind, TALL_FOOT)
+	return {"card": 0.0, "slot": 0.0, "relic": RELIC_FOOT, "pack": RELIC_FOOT}.get(what.kind, TALL_FOOT)
 
 
 func _build() -> void:
 	match item.kind:
 		"word":
 			_build_word()
+			return
+		"figure":
+			_build_figure()
+			return
+		"slot":
+			_build_slot()
 			return
 		"card":
 			var picture := _hud.card_picture(int(item.id), item.get("small", false))
@@ -157,6 +165,21 @@ func _build_word() -> void:
 	_add_line(item.name, 15, Rect2(8, 4 if small else 0, size.x - 16, 28 if small else int(size.y)))
 	if small:
 		_add_line(small, 11, Rect2(8, 28, size.x - 16, 20), Color(1, 1, 1, 0.65))
+
+
+# A number, large, over what it counts.
+func _build_figure() -> void:
+	_pane(_color, size)
+	var value := _add_line(item.value, 30, Rect2(8, 3, size.x - 16, 50), Hud.GOLD.lightened(0.25))
+	value.add_theme_font_override("font", _hud.headline)
+	_add_line(item.name, 12, Rect2(8, size.y - 27, size.x - 16, 18), Color(1, 1, 1, 0.72))
+
+
+# The outline of a card with a plus: here one can still be chosen.
+func _build_slot() -> void:
+	var outline := _pane(_color, size)
+	outline.modulate.a = SLOT_LIGHT
+	_add_line("+", 30, Rect2(Vector2.ZERO, size), Color(_color.lightened(0.4), 0.7))
 
 
 func _pane(color: Color, room: Vector2) -> CutPanel:

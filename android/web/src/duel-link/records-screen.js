@@ -1,8 +1,14 @@
 // The roguelike's records (user, 2026-12-26): what the player reached, the trophies of the bosses they beat
 // (game/run/trophies.py), and the cards their Decks played most.
-import { cardItem, personItem, relicItem } from "./campaign-items.js";
+import {
+  cardItem,
+  figureItem,
+  personItem,
+  relicItem,
+} from "./campaign-items.js";
 
 const MOST_PLAYED = 12;
+const NONE = "–"; // stands for a number there is not yet
 const LEAST_RUNS = 2; // a card of one run only is no favourite
 
 const topOf = (rows, field) =>
@@ -22,15 +28,17 @@ function favourites(history) {
 function numbers({ history, profile }) {
   const levels = Object.values(profile.character_levels ?? {}).map(Number);
   const best = Math.max(-1, ...levels);
+  const { runs = 0, wins = 0 } = profile;
   return [
-    ["Runs played", profile.runs ?? 0],
-    ["Runs won", profile.wins ?? 0],
+    ["Runs played", runs],
+    ["Runs won", wins],
+    ["Win rate", runs ? `${Math.round((wins / runs) * 100)}%` : NONE],
     ["Duels won", profile.victories ?? 0],
-    ["Highest level beaten", best < 0 ? "None yet" : best],
-    ["Furthest loop", history.length ? topOf(history, "loop") + 1 : "None yet"],
+    ["Highest level beaten", best < 0 ? NONE : best],
+    ["Furthest loop", history.length ? topOf(history, "loop") + 1 : NONE],
     ["Hardest hit", profile.best_hit ?? 0],
     ["Most coins from one duel", profile.best_payout ?? 0],
-  ].map(([label, value]) => [label, String(value)]);
+  ].map(([label, value]) => figureItem(label, value));
 }
 
 function trophySections({ content, trophies }) {
@@ -42,10 +50,6 @@ function trophySections({ content, trophies }) {
     rows.map(({ id }) => personItem(content, id, more));
   return [
     {
-      title: `Trophy wall  ·  ${beaten.length} of ${bosses.length}`,
-      items: people(beaten, { text: "Beaten" }),
-    },
-    {
       title: "Trophy relics  ·  for your own duelist",
       items: relics.map(({ id, needs }) =>
         relicItem(content, id, {
@@ -54,14 +58,13 @@ function trophySections({ content, trophies }) {
         }),
       ),
     },
-    ...(open.length
-      ? [
-          {
-            title: "Bosses still to beat",
-            items: people(open, { text: "No trophy yet", locked: true }),
-          },
-        ]
-      : []),
+    {
+      title: `Trophy wall  ·  ${beaten.length} of ${bosses.length}`,
+      items: [
+        ...people(beaten, { text: "Beaten" }),
+        ...people(open, { text: "No trophy yet", locked: true }),
+      ],
+    },
   ];
 }
 
@@ -86,7 +89,7 @@ export function recordsScreen(state) {
   return {
     title: "RECORDS",
     sections: [
-      { title: "Your runs", lines: numbers(state) },
+      { title: "Your runs", items: numbers(state) },
       ...trophySections(state),
       ...levelSection(state),
       ...(played.length

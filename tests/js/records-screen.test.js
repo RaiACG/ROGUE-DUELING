@@ -28,11 +28,15 @@ const state = {
 
 test("numbers, trophies, levels and the most played cards", () => {
   const { sections } = recordsScreen(state);
-  const [runs, wall, relics, open, levels, cards] = sections;
-  expect(runs.lines).toContainEqual(["Furthest loop", "2"]);
+  const [runs, relics, wall, levels, cards] = sections;
+  expect(runs.items).toContainEqual({
+    kind: "figure",
+    name: "Furthest loop",
+    value: "2",
+  });
   expect(wall.title).toContain("1 of 2");
   expect(relics.items[0].locked).toBe(true);
-  expect(open.items[0].name).toBe("Kaiba");
+  expect(wall.items.at(-1)).toMatchObject({ name: "Kaiba", locked: true });
   expect(levels.items).toHaveLength(1);
   expect(cards.items).toMatchObject([{ id: 5, owned: 2 }]);
 });

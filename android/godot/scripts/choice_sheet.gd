@@ -26,7 +26,7 @@ func _init(hud: Hud, title: String, choices: Array, current: Variant, any: Strin
 	var columns := maxi(int((room.x - GAP) / WORD_WIDTH), 2)
 	var width := (room.x - GAP * (columns + 1)) / columns
 	var rows := ceili(words.size() / float(columns))
-	room.y = minf(room.y, HEADING + GAP * 2 + rows * (RunCell.WORD_HEIGHT + GAP))
+	room.y = minf(room.y, HEADING + GAP * 2 + rows * (RunCell.FLAT_HEIGHTS.word + GAP))
 	var panel := CutPanel.new(Hud.BLUE, 16.0)
 	panel.size = room
 	panel.position = area.get_center() - room / 2

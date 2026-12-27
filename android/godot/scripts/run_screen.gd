@@ -31,7 +31,8 @@ const COUNT_TIME := 1.4
 const SEARCH_HEIGHT := 42.0
 const HERO_SHARE := 0.36
 ## About how wide an item is, by kind, in an ordinary and in a "big" section.
-const WIDTHS := {"card": 88.0, "relic": 104.0, "pack": 92.0, "person": 142.0, "word": 150.0}
+const PLAIN_KINDS := ["word", "figure", "slot"] # there is no more to see of these
+const WIDTHS := {"card": 88.0, "relic": 104.0, "pack": 92.0, "person": 142.0, "word": 150.0, "figure": 150.0, "slot": 88.0}
 const BIG_WIDTHS := {"card": 150.0, "relic": 150.0, "pack": 130.0, "person": 168.0, "word": 180.0}
 ## Items are this much larger on a wide display.
 const WIDE_SCALE := 1.35
@@ -619,7 +620,8 @@ func _add_cells(section: Dictionary, place: Rect2, before: int) -> float:
 		cell.position = Vector2(place.position.x + left + (i % columns) * (fitting + GAP), top + (passed if columns == 1 else row * row_height))
 		passed += cell.size.y + GAP
 		cell.tapped.connect(_on_cell.bind(items[i]))
-		cell.held.connect(_open_sheet.bind(items[i]))
+		if items[i].kind not in PLAIN_KINDS:
+			cell.held.connect(_open_sheet.bind(items[i]))
 		_content.add_child(cell)
 		if _animated:
 			_pop_in(cell, before + i)
@@ -666,7 +668,7 @@ func _on_cell(item: Dictionary) -> void:
 	tapped.emit()
 	if item.get("send") and not item.has("verb") and not item.get("locked"):
 		asked.emit(item.send[0], item.send[1] if item.send.size() > 1 else null)
-	elif item.kind != "word":
+	elif item.kind not in PLAIN_KINDS:
 		_open_sheet(item)
 
 

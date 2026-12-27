@@ -65,6 +65,16 @@ export function personItem(content, id, more = {}) {
   };
 }
 
+// A number of the records, large, over what it counts.
+export const figureItem = (name, value) => ({
+  kind: "figure",
+  name,
+  value: String(value),
+});
+
+// The empty place of a card that can still be chosen.
+export const slotItem = (send) => ({ kind: "slot", name: "", send });
+
 export const wordItem = (name, more = {}) => ({ kind: "word", name, ...more });
 
 export const button = (label, send, more = {}) => ({ label, send, ...more });

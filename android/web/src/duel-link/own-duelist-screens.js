@@ -6,6 +6,7 @@ import {
   cardItem,
   personItem,
   relicItem,
+  slotItem,
   wordItem,
 } from "./campaign-items.js";
 import { foundSections } from "./found-cards.js";
@@ -71,7 +72,13 @@ function ownScreen(state, { choice }) {
       },
       {
         title: `Your cards  ·  ${cards.length} of ${ownDuelist.slots}`,
-        items: cards.map((card) => cardItem(card)),
+        slim: true,
+        items: [
+          ...cards.map((card) => cardItem(card)),
+          ...Array(Math.max(ownDuelist.slots - cards.length, 0)).fill(
+            slotItem(show("own-cards")),
+          ),
+        ],
       },
       {
         title: "Starting relics",
@@ -83,7 +90,7 @@ function ownScreen(state, { choice }) {
       levelSection(profile, id, level, (picked) => ["choose-start", picked]),
     ],
     buttons: [
-      button(`BUILDS  ·  ${builds.length}`, show("own-builds")),
+      button(`BUILDS  ·  ${builds.length} saved`, show("own-builds")),
       button("GOALS", show("own-goals")),
       startButton(run, { character: id, level }, !cards.length),
     ],
