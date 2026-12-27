@@ -101,7 +101,9 @@ func _slam(letter: Label, delay: float) -> void:
 func _show_fighter(fighter: Dictionary) -> void:
 	if fighter.has("picture"):
 		_look.set_shader_parameter("cut", 1.0)
-		PictureBook.fetch(fighter.picture, func(picture: Texture2D) -> void: _look.set_shader_parameter("picture", picture))
+		PictureBook.fetch(fighter.picture, func(picture: Texture2D) -> void:
+			_look.set_shader_parameter("picture", picture)
+			_look.set_shader_parameter("window", Figure.full(picture, fighter.picture)))
 	elif fighter:
 		_look.set_shader_parameter("picture", _hud.art.portrait(int(fighter.ace)))
 		_look.set_shader_parameter("window", Hud.portrait_uniform(int(fighter.ace)))

@@ -60,8 +60,9 @@ void fragment() {
 	vec2 middle = tall ? vec2(0.5, 0.26) : vec2(0.74, 0.5);
 	float reach = tall ? max(size.x, size.y * 0.68) : max(size.y, size.x * 0.72);
 	vec2 on_art = (UV - middle) * size / reach / (1.04 + 0.03 * sin(TIME * 0.35)) + 0.5;
-	vec4 art = texture(picture, window.xy + clamp(on_art, vec2(0.004), vec2(0.996)) * window.zw);
-	float inside = step(abs(on_art.x - 0.5), 0.5) * step(abs(on_art.y - 0.5), 0.5);
+	vec2 spot = window.xy + clamp(on_art, vec2(0.004), vec2(0.996)) * window.zw;
+	vec4 art = texture(picture, spot);
+	float inside = step(abs(spot.x - 0.5), 0.5) * step(abs(on_art.x - 0.5), 0.5) * step(abs(on_art.y - 0.5), 0.5);
 	vec2 from = (UV - middle) * size / size.y;
 	vec3 stage = tint.rgb * (0.65 * exp(-dot(from, from) * 2.6) + 0.08);
 	vec3 color = mix(art.rgb, mix(stage, art.rgb, art.a * inside), cut);

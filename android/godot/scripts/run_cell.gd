@@ -21,7 +21,6 @@ const RELIC := Color(0.72, 0.5, 1.0)
 const LIGHTS := [
 	Color(0.24, 0.56, 1.0), Color(0.56, 0.34, 1.0), Color(1.0, 0.26, 0.34), Color(0.12, 0.78, 0.8), Color(1.0, 0.6, 0.2),
 ]
-const RIM_LIGHT := 0.75
 const DARK := Color(0.02, 0.03, 0.06, 0.82)
 const FADED := Color(0.42, 0.45, 0.55)
 ## A locked duelist stands in the dark; how to unlock them stays bright.
@@ -73,7 +72,7 @@ static func height_of(what: Dictionary, width: float) -> float:
 		return WORD_HEIGHT
 	var price := PRICE_HEIGHT + 4 if what.has("price") else 0.0
 	if what.get("told") == TOLD_BESIDE:
-		return BESIDE_PICTURE
+		return maxf(BESIDE_PICTURE, BESIDE_NAME + 10 + what.get("lines", BESIDE_MOST) * TOLD_LINE)
 	return width * what.get("shape", SHAPES[what.kind]) + foot_of(what, width) + price
 
 
@@ -88,6 +87,12 @@ static func _lines_of(what: Dictionary, width: float, letter: float) -> int:
 # The width of the words beside a picture.
 static func _beside_room(width: float) -> float:
 	return width - BESIDE_PICTURE - 26
+
+
+## A row that tells all of what the item does, in up to `most` lines.
+static func telling_all(what: Dictionary, width: float, most: int) -> Dictionary:
+	var lines := _lines_of(what, _beside_room(width), TOLD_LETTER)
+	return what.merged({"told": TOLD_BESIDE, "lines": clampi(lines, BESIDE_MOST, most)})
 
 
 # As many whole sentences of a text as fit into that many lines, or the beginning of its first; the closer look has all.
@@ -169,15 +174,17 @@ func _build_beside() -> void:
 	var named := wide - (BESIDE_PRICE.x + 4 if item.has("price") else 0.0)
 	var title := _add_line(item.name, 16, Rect2(left, 6, named, BESIDE_NAME - 8))
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	_add_told(Rect2(left, BESIDE_NAME + 4, wide, size.y - BESIDE_NAME - 6), BESIDE_MOST)
+	_add_told(Rect2(left, BESIDE_NAME + 4, wide, size.y - BESIDE_NAME - 6), item.get("lines", BESIDE_MOST))
 
 
 func _add_stage(room: Vector2, pane: Vector2) -> void:
 	var stage := make_picture(item, _color, _hud)
 	stage.position = PICTURE_INSET
 	stage.size = room
-	for look: ShaderMaterial in [stage.material, stage.get_child(0).material]:
-		CutPanel.frame(look, stage.position, pane, CORNER)
+	CutPanel.frame(stage.material, stage.position, pane, CORNER)
+	for layer: Control in stage.get_children():
+		if layer.material:
+			CutPanel.frame(layer.material, stage.position, pane, CORNER)
 	add_child(stage)
 	_stage = stage
 
@@ -264,8 +271,6 @@ static func make_picture(what: Dictionary, color: Color, hud: Hud) -> TextureRec
 	var light: Color = LIGHTS[hash(what.picture) % LIGHTS.size()] if alone else color
 	look.set_shader_parameter("tint", light)
 	look.set_shader_parameter("phase", float(hash(what.name) % 100) if what.has("name") else 0.0)
-	if alone and not OwnLook.is_own(what.picture):
-		picture.material.set_shader_parameter("rim", Color(light.lightened(0.5), RIM_LIGHT))
 	backdrop.material = look
 	picture.add_child(backdrop)
 	if what.kind == "pack":
@@ -277,6 +282,8 @@ static func make_picture(what: Dictionary, color: Color, hud: Hud) -> TextureRec
 		pack.set_anchors_and_offsets_preset(PRESET_FULL_RECT, PRESET_MODE_MINSIZE, PACK_MARGIN)
 		picture.add_child(pack)
 		PictureBook.fetch(what.picture, pack.set_texture)
+	elif alone and not OwnLook.is_own(what.picture):
+		picture.add_child(Figure.new(what.picture, light))
 	elif what.has("art"):
 		hud.show_artwork(picture, int(what.art))
 	else:

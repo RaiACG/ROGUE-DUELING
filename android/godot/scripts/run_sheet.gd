@@ -12,6 +12,10 @@ const SETTLE := 0.2
 ## Letters of a long text shrink to the least before it has to scroll.
 const LETTERS := 15
 const LEAST_LETTERS := 12
+## Above the relic won: a name and what else there is to win.
+const PRIZE_HEAD := 78.0
+const TALL_TEXT := 210.0 # below the picture on an upright display
+const TALL_PRIZE := 90.0 # more of it for a relic to win
 
 var _hud: Hud
 var _item: Dictionary
@@ -48,6 +52,8 @@ func _init(hud: Hud, item: Dictionary, area: Rect2, color: Color) -> void:
 	_text.bbcode_enabled = true
 	_text.position = room.position
 	_text.size = room.size - Vector2(0, buttons_height)
+	if _item.has("prize"):
+		_add_prize(color)
 	_panel.add_child(_text)
 	_write()
 
@@ -77,7 +83,8 @@ func _panel_size(area: Rect2, tall: bool, picture: Vector2, buttons: int) -> Vec
 	if picture == Vector2.ZERO:
 		return Vector2(minf(area.size.x - GAP, 420), 210)
 	if tall:
-		return Vector2(area.size.x - GAP, minf(area.size.y - GAP, picture.y + 210 + ceili(buttons / 2.0) * (BUTTON + GAP)))
+		var text := TALL_TEXT + (TALL_PRIZE if _item.has("prize") else 0.0)
+		return Vector2(area.size.x - GAP, minf(area.size.y - GAP, picture.y + text + ceili(buttons / 2.0) * (BUTTON + GAP)))
 	return Vector2(minf(area.size.x, LARGEST.x), minf(area.size.y, picture.y + GAP * 3))
 
 
@@ -86,6 +93,15 @@ func _add_picture(picture_size: Vector2, tall: bool, color: Color) -> void:
 	picture.size = picture_size
 	picture.position = Vector2((_panel.size.x - picture_size.x) / 2 if tall else GAP * 1.5, GAP * 1.5)
 	_panel.add_child(picture)
+
+
+# The relic to win stands at the foot of the text, with as much of what it does as there is room for.
+func _add_prize(color: Color) -> void:
+	var most := int((_text.size.y - PRIZE_HEAD - RunCell.BESIDE_NAME) / RunCell.TOLD_LINE) - 1
+	var prize := RunCell.new(_hud, RunCell.telling_all(_item.prize, _text.size.x, maxi(most, RunCell.BESIDE_MOST)), _text.size.x, color)
+	_text.size.y -= prize.size.y + GAP
+	prize.position = _text.position + Vector2(0, _text.size.y)
+	_panel.add_child(prize)
 
 
 # The item's own action first, then its extras, last the way back.
@@ -140,8 +156,10 @@ func _write() -> void:
 			parts.append(Hud.card_words(info))
 	else:
 		parts.append("[font_size=23][b]%s[/b][/font_size]" % _item.name)
-		if _item.get("tags"):
-			parts.append("[color=#ffd37a]Reward: %s[/color]" % ", ".join(_item.tags))
+		var won: String = _item.prize.name if _item.has("prize") else ""
+		var tags: Array = _item.get("tags", []).filter(func(tag: String) -> bool: return tag != won)
+		if tags:
+			parts.append("[color=#ffd37a]Reward: %s[/color]" % ", ".join(tags))
 		if _item.get("text"):
 			parts.append(_item.text)
 		if _item.has("unlock"):

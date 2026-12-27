@@ -65,11 +65,11 @@ chip, to judge the animations in motion. It runs when either file changes, and i
 | `text_field.gd`, `soft_list.gd`                    | Lines to write in; lists that melt away where they go on                        |
 | `icon_button.gd`                                   | Small buttons with a drawn symbol                                               |
 | `card_3d.gd`, `card_art.gd`                        | A card; its high-definition picture, downloaded once                            |
-| `figure.gd`                                        | The monster that stands over its card                                           |
 | `places.gd`                                        | Zones, positions and the engine's location codes                                |
 | `sounds.gd`, `autoplay.gd`                         | Sound effects and ambience; plays by itself                                     |
 | `task_row.gd`                                      | One goal of a roguelike page, with its reward and progress                      |
 | `look_editor.gd`                                   | The page that cuts the player's own duelist out of a picture                    |
+| `figure.gd`                                        | A duelist without a background, standing in the light; where the face is        |
 | `own_look.gd`                                      | The player's own picture for their duelist of the roguelike                     |
 | `own_music.gd`, `music_page.gd`                    | The player's own songs in place of the game's music, and the page to add them   |
 | `loudness.gd`                                      | Matches the player's own songs to the loudness of the game's music              |

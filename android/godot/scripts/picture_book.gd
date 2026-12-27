@@ -7,10 +7,15 @@ const IN_APP := "web/assets"
 ## Files of the player, given with their whole path (title_pictures.gd).
 const OWN := "user://"
 const IN_PROJECT := "../web/public/assets"
+## On a texture: the part of it that is not see-through.
+const DRAWN := &"drawn"
+## The pictures fetched last stay ready for the next screen.
+const KEPT := 12
 
 static var _book: PictureBook
-## Pictures by name; weak, so that a picture leaves the memory with the last screen that shows it.
+## Pictures by name; weak, so that a picture leaves the memory once no screen shows it and newer ones were fetched.
 var _known := {}
+var _recent: Array[Texture2D] = []
 var _tasks: Array[int] = []
 
 
@@ -39,6 +44,7 @@ static func fetch(file: String, take: Callable) -> void:
 	var known: WeakRef = _book._known.get(file)
 	var texture: Texture2D = known.get_ref() if known else null
 	if texture:
+		_book._keep(texture)
 		take.call(texture)
 	else:
 		_book._tasks.append(WorkerThreadPool.add_task(_book._read.bind(_path(file), file, take)))
@@ -56,16 +62,31 @@ static func read_now(file: String) -> Texture2D:
 	return texture
 
 
+## The part of a fetched picture that is not see-through, in its pixels.
+static func drawn(texture: Texture2D) -> Rect2:
+	return texture.get_meta(DRAWN, Rect2(Vector2.ZERO, texture.get_size()))
+
+
+func _keep(texture: Texture2D) -> void:
+	_recent.erase(texture)
+	_recent.append(texture)
+	if _recent.size() > KEPT:
+		_recent.pop_front()
+
+
 # On a worker thread.
 func _read(path: String, file: String, take: Callable) -> void:
 	var image := Image.new()
 	if image.load(path) == OK:
+		var drawn := image.get_used_rect()
 		image.generate_mipmaps()
-		_give.call_deferred(image, file, take)
+		_give.call_deferred(image, drawn, file, take)
 
 
-func _give(image: Image, file: String, take: Callable) -> void:
+func _give(image: Image, drawn: Rect2i, file: String, take: Callable) -> void:
 	var texture := ImageTexture.create_from_image(image)
+	texture.set_meta(DRAWN, Rect2(drawn))
 	_known[file] = weakref(texture)
+	_keep(texture)
 	if take.is_valid():
 		take.call(texture)

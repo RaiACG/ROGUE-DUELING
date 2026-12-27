@@ -2,8 +2,8 @@
 shader_type spatial;
 render_mode unshaded, shadows_disabled, fog_disabled;
 
-uniform sampler2D near : source_color, filter_linear_mipmap_anisotropic; // the player's side, which lies on top
-uniform sampler2D far : source_color, filter_linear_mipmap_anisotropic;
+uniform sampler2D near : source_color, filter_linear_mipmap_anisotropic, hint_default_transparent; // the player's side, which lies on top
+uniform sampler2D far : source_color, filter_linear_mipmap_anisotropic, hint_default_transparent;
 uniform vec4 near_window = vec4(0.0, 0.0, 1.0, 1.0);
 uniform vec4 far_window = vec4(0.0, 0.0, 1.0, 1.0);
 uniform float radius = 1.0;

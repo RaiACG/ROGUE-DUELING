@@ -46,7 +46,9 @@ func _init(hud: Hud, fighters: Array) -> void:
 		var side := "near" if i == 0 else "far"
 		var fighter: Dictionary = fighters[i]
 		if fighter.has("picture"):
-			PictureBook.fetch(fighter.picture, func(picture: Texture2D) -> void: _look.set_shader_parameter(side, picture))
+			PictureBook.fetch(fighter.picture, func(picture: Texture2D) -> void:
+				_look.set_shader_parameter(side, picture)
+				_look.set_shader_parameter(side + "_window", Figure.bust(picture, fighter.picture)))
 		else:
 			_look.set_shader_parameter(side, hud.art.portrait(int(fighter.ace)))
 			_look.set_shader_parameter(side + "_window", Hud.portrait_uniform(int(fighter.ace)))

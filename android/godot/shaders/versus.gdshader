@@ -2,8 +2,8 @@
 // CPU's from the right or above.
 shader_type canvas_item;
 
-uniform sampler2D near : source_color, filter_linear_mipmap;
-uniform sampler2D far : source_color, filter_linear_mipmap;
+uniform sampler2D near : source_color, filter_linear_mipmap, hint_default_transparent;
+uniform sampler2D far : source_color, filter_linear_mipmap, hint_default_transparent;
 uniform vec4 near_window = vec4(0.0, 0.0, 1.0, 1.0);
 uniform vec4 far_window = vec4(0.0, 0.0, 1.0, 1.0);
 // 1 for a duelist cut out of their background, who stands in coloured light instead.
@@ -16,6 +16,11 @@ const vec3 BLUE = vec3(0.15, 0.55, 1.0);
 const vec3 RED = vec3(1.0, 0.2, 0.25);
 const float RAYS = 17.0;
 const float DISC = 0.33;
+// Down an upright display: the upper duelist's head stays on it.
+const float NEAR_MIDDLE = 0.76;
+const float FAR_MIDDLE = 0.32;
+const float FEET = 0.88; // from here down a figure melts away
+const float SIDES = 0.42; // and from here to the sides
 
 // What a duelist without a background stands before: rays that turn slowly around a disc of light, dark at the edges.
 vec3 backdrop(vec3 light, vec2 p) {
@@ -31,8 +36,10 @@ vec3 backdrop(vec3 light, vec2 p) {
 
 vec3 artwork(sampler2D picture, vec4 window, float cut, vec3 light, vec2 at) {
 	vec2 inside = clamp(at, vec2(0.01), vec2(0.99));
-	vec4 color = texture(picture, window.xy + inside * window.zw);
-	float shown = color.a * step(abs(at.x - 0.5), 0.5) * step(abs(at.y - 0.5), 0.5);
+	vec2 spot = window.xy + inside * window.zw;
+	vec4 color = texture(picture, spot);
+	float shown = color.a * step(abs(spot.x - 0.5), 0.5) * step(abs(at.x - 0.5), 0.5) * step(abs(at.y - 0.5), 0.5);
+	shown *= smoothstep(1.0, FEET, at.y) * smoothstep(0.5, SIDES, abs(at.x - 0.5));
 	vec3 stage = backdrop(light, at - vec2(0.5, 0.42));
 	return mix(color.rgb, mix(stage, color.rgb, shown), cut);
 }
@@ -46,7 +53,7 @@ void fragment() {
 	float arrive = 1.0 - pow(1.0 - clamp(age / 0.2, 0.0, 1.0), 3.0);
 	float slide = (1.0 - arrive) * 0.9 + (1.0 - age) * 0.05;
 	// Each half shows its picture's middle, as wide as the longer side needs.
-	vec2 middle = tall ? vec2(0.5, side < 0.0 ? 0.76 : 0.24) : vec2(side < 0.0 ? 0.25 : 0.75, 0.5);
+	vec2 middle = tall ? vec2(0.5, side < 0.0 ? NEAR_MIDDLE : FAR_MIDDLE) : vec2(side < 0.0 ? 0.25 : 0.75, 0.5);
 	float reach = tall ? max(size.x, size.y * 0.6) : max(size.y, size.x * 0.6);
 	vec2 at = (UV - middle) * size / reach;
 	vec2 push = tall ? vec2(0.0, slide) : vec2(-slide, 0.0);

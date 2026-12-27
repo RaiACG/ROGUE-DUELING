@@ -551,7 +551,9 @@ func _show_fighters() -> void:
 		if fighter.has("picture"):
 			var look := _clash
 			look.set_shader_parameter(side + "_cut", 1.0)
-			PictureBook.fetch(fighter.picture, func(picture: Texture2D) -> void: look.set_shader_parameter(side, picture))
+			PictureBook.fetch(fighter.picture, func(picture: Texture2D) -> void:
+				look.set_shader_parameter(side, picture)
+				look.set_shader_parameter(side + "_window", Figure.full(picture, fighter.picture)))
 		else:
 			_clash.set_shader_parameter(side, _hud.art.portrait(int(fighter.ace)))
 			_clash.set_shader_parameter(side + "_window", Hud.portrait_uniform(int(fighter.ace)))

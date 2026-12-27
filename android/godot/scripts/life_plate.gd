@@ -23,6 +23,7 @@ var _trail := START
 var _pulse := 0.0
 var _tween: Tween
 var _portrait: TextureRect
+var _file := "" # of a duelist's picture
 
 
 func _init(name_text: String, color: Color, right: bool) -> void:
@@ -39,11 +40,6 @@ func show_portrait(hud: Hud, duelist: Dictionary) -> void:
 	if _portrait:
 		_portrait.queue_free()
 	_portrait = TextureRect.new()
-	if duelist.has("picture"):
-		var portrait := _portrait
-		PictureBook.fetch(duelist.picture, portrait.set_texture)
-	else:
-		hud.show_artwork(_portrait, int(duelist.ace))
 	_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	_portrait.mouse_filter = MOUSE_FILTER_IGNORE
@@ -52,6 +48,15 @@ func show_portrait(hud: Hud, duelist: Dictionary) -> void:
 	_portrait.material = look
 	add_child(_portrait)
 	_place_portrait()
+	_file = duelist.get("picture", "")
+	if _file:
+		var portrait := _portrait
+		PictureBook.fetch(_file, func(picture: Texture2D) -> void:
+			if is_instance_valid(portrait):
+				portrait.texture = picture
+				_place_portrait())
+	else:
+		hud.show_artwork(_portrait, int(duelist.ace))
 
 
 func _place_portrait() -> void:
@@ -59,6 +64,10 @@ func _place_portrait() -> void:
 		_portrait.size = Vector2(PORTRAIT_WIDTH, size.y - 4)
 		_portrait.position = Vector2(size.x - PORTRAIT_WIDTH - 2 if mirrored else 2.0, 2)
 		frame(_portrait.material, _portrait.position, size, CORNER)
+	if _portrait and _portrait.texture and _file and not OwnLook.is_own(_file):
+		_portrait.stretch_mode = TextureRect.STRETCH_SCALE
+		_portrait.material.set_shader_parameter("light", rim)
+		_portrait.material.set_shader_parameter("window", Figure.bust(_portrait.texture, _file, _portrait.size.aspect()))
 	queue_redraw()
 
 
