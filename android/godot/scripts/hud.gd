@@ -586,7 +586,7 @@ func life_lost(player: int, more := 0.0) -> float:
 ## `at`: where on the display the blow landed that did it, or NOWHERE for the middle of the player's side.
 func life_change(player: int, amount: int, at := NOWHERE) -> void:
 	var field := field_area()
-	var letters := int(minf(field.size.x, field.size.y) * FlyingNumber.LETTERS)
+	var letters := FlyingNumber.letters_for(amount, minf(field.size.x, field.size.y))
 	var number := FlyingNumber.new(amount, letters, GREEN if amount > 0 else LifePlate.HURT)
 	_root.add_child(number)
 	var plate := _plates[player]
