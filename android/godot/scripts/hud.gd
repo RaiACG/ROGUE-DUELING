@@ -113,6 +113,10 @@ const NEWS_TOP := 96.0
 const RELIC_ROW := RelicBar.TILE + 17.0
 ## How much taller a question is that names the relic it comes from.
 const QUESTION_LETTERS := 17
+const STATS_DIMMED := 0.65 # the numbers on the table while a card stands in the spotlight
+## Numbers on the table that change.
+const STAT_JUMP := 1.7
+const STAT_JUMP_TIME := 0.7
 const TURN_OVER_TIME := 0.34
 const FADE_IN_TIME := 0.3
 const MENU_BUTTON := Vector2(46, 42)
@@ -549,8 +553,24 @@ func show_stats(stats: Dictionary) -> void:
 			_root.add_child(label)
 			_root.move_child(label, 0)
 			_stats[key] = label
-		_stats[key].text = stats[key].text.replace(" / ", "\n") if narrow else stats[key].text
+		var words: String = stats[key].text
+		# As it stood on one line: when the phone was folded only the line break is another.
+		var before: String = _stats[key].text.replace("\n", " / ")
+		_stats[key].text = words.replace(" / ", "\n") if narrow else words
+		if before and before != words:
+			_stat_changed(_stats[key], int(before.get_slice(" / ", 0)), int(words.get_slice(" / ", 0)))
 		_stats[key].position = stats[key].at - Vector2(55, 10)
+		_stats[key].modulate.a = 1.0 - STATS_DIMMED * (_spotlight.modulate.a if _spotlight else 0.0)
+
+
+# A monster's ATK rises or falls: its numbers jump, green or red, and settle.
+func _stat_changed(label: Label, before: int, now: int) -> void:
+	label.pivot_offset = label.size / 2
+	label.self_modulate = GREEN if now > before else LifePlate.HURT if now < before else Color.WHITE
+	label.scale = Vector2.ONE * STAT_JUMP
+	var tween := label.create_tween().set_parallel()
+	tween.tween_property(label, "scale", Vector2.ONE, STAT_JUMP_TIME).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_property(label, "self_modulate", Color.WHITE, STAT_JUMP_TIME).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_CUBIC)
 
 
 ## The whole display, also what lies outside the safe area.
