@@ -26,6 +26,7 @@ const CURSE_ROOM := 58.0
 const LEAST_PICTURE := 0.17 # of the display's height
 const TALL_PRIZE := 130.0 # more of it for a relic to win
 const TALL_CARD := 70.0 # and for what a card does
+const WORDLESS := 42.0 # what an upright sheet has to spare below a duelist's name when nothing more is told
 
 var _hud: Hud
 var _item: Dictionary
@@ -100,7 +101,15 @@ func _picture_size(area: Rect2, tall: bool) -> Vector2:
 		width = maxf(height - curses, area.size.y * LEAST_PICTURE) / shape
 	elif curses:
 		return Vector2(width, minf(width * shape + curses, area.size.y - GAP * 3))
+	if tall and _item.kind == "person":
+		# As wide as the sheet.
+		return Vector2(area.size.x - GAP * 4, width * shape + _spare())
 	return Vector2(width, width * shape)
+
+
+func _spare() -> float:
+	var told: bool = _item.get("text") or _item.get("curses") or _item.has("unlock") or not _item.has("prize")
+	return 0.0 if told else WORDLESS
 
 
 func _curse_room() -> float:
@@ -114,6 +123,8 @@ func _panel_size(area: Rect2, tall: bool, picture: Vector2, buttons: int) -> Vec
 		var text := TALL_TEXT + (TALL_PRIZE if _item.has("prize") else 0.0) + _curse_room()
 		if _item.kind == "card":
 			text += TALL_CARD
+		if _item.kind == "person":
+			text -= _spare()
 		return Vector2(area.size.x - GAP, minf(area.size.y - GAP, picture.y + text + ceili(buttons / 2.0) * (BUTTON + GAP)))
 	return Vector2(minf(area.size.x, LARGEST.x), minf(area.size.y, picture.y + GAP * 3))
 

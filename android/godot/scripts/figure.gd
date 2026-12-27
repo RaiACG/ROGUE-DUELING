@@ -9,6 +9,8 @@ const RIM_LIGHT := 0.75
 const GROWN := 1.55
 ## In a room taller than this, by its width, it may grow with the height, instead of standing low in empty light.
 const TALL := 1.6
+## In a room wider than this, by its height, it grows as well: there head and shoulders say more than a small figure.
+const LOW := 2.5
 const HEADROOM := 0.06 # of the room
 const FACE_HEIGHT := 0.32 # in a room the figure is too tall for
 const BUST := 0.46 # head and shoulders, by the figure's height
@@ -79,7 +81,7 @@ func _draw() -> void:
 		return
 	var drawn := PictureBook.drawn(_texture)
 	var fits := size / drawn.size
-	var grown := GROWN * maxf(1.0, size.y / size.x / TALL)
+	var grown := GROWN * maxf(1.0, maxf(size.y / size.x / TALL, size.x / size.y / LOW))
 	var large := minf(minf(fits.x, fits.y) * grown, maxf(fits.x, fits.y * (1.0 - HEADROOM)))
 	var room := drawn.size * large
 	var face := (_face(_texture, _file) - drawn.position) * large
