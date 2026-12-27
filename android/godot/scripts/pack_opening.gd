@@ -9,6 +9,7 @@ signal finished
 
 const PACK := preload("res://shaders/pack.gdshader")
 const LIGHT := preload("res://shaders/pack_light.gdshader")
+const CREASES := preload("res://art/packs/foil.webp")
 const GLINT := preload("res://art/particles/star_09.png")
 ## Parts of the pack in its shader.
 const STRIP := 1.0
@@ -120,6 +121,7 @@ func _pack_part(part: float) -> TextureRect:
 	sheet.mouse_filter = MOUSE_FILTER_IGNORE
 	sheet.material = ShaderMaterial.new()
 	sheet.material.shader = PACK
+	sheet.material.set_shader_parameter("creases", CREASES)
 	sheet.material.set_shader_parameter("part", part)
 	sheet.material.set_shader_parameter("tint", _tint)
 	_pack.add_child(sheet)
