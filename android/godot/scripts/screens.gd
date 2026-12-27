@@ -62,7 +62,13 @@ const LOGO_LETTERS := 5.6
 const MAX_LOGO := 128.0
 const VERSUS_TIME := 1.9
 const PAGE_FADE := 0.18
-const PROGRESS := Vector2(260, 5)
+const PROGRESS := preload("res://shaders/progress.gdshader")
+const PROGRESS_SIZE := Vector2(320, 18)
+## Where its middle stands on the title and below the line of a waiting page, by the height of the safe area.
+const TITLE_PROGRESS := 0.955
+const WAITING_PROGRESS := 0.56
+const HINT_PLACE := 0.88
+const HINT_FAINTEST := 0.55
 const VERSUS_LETTERS := 96
 const NEWS_TIME := 2.4
 const POP_CELLS := 24
@@ -90,6 +96,7 @@ var _run_title := ""
 var _is_dark := false # the page lies on DEEP_SHADE, which is its first child
 var _result_is_new := false
 var _progress: ColorRect
+var _progress_place := TITLE_PROGRESS
 var _builder: DeckBuilder
 var _wish := {}
 # What to do once the engine has the changed decks.
@@ -262,6 +269,7 @@ func _cell_width(grid: GridContainer) -> float:
 
 
 func loading() -> void:
+	_begin_progress(TITLE_PROGRESS)
 	_show(_build_title.bind("Preparing the arena"))
 
 
@@ -302,11 +310,13 @@ func _build_title(line: String) -> void:
 	gold.set_shader_parameter("size", logo.size)
 	var hint := _hud.text_label(line, 20, Color(1, 1, 1, 0.92))
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint.add_theme_constant_override("outline_size", 6)
+	hint.add_theme_color_override("font_outline_color", Color(0, 0.02, 0.05, 0.75))
 	hint.size = Vector2(_safe.size.x, 30)
-	hint.position = Vector2(_safe.position.x, _safe.position.y + _safe.size.y * 0.88)
+	hint.position = Vector2(_safe.position.x, _safe.position.y + _safe.size.y * HINT_PLACE)
 	add_child(hint)
 	var breathe := hint.create_tween().set_loops()
-	breathe.tween_property(hint, "modulate:a", 0.25, 1.1).set_trans(Tween.TRANS_SINE)
+	breathe.tween_property(hint, "modulate:a", HINT_FAINTEST, 1.1).set_trans(Tween.TRANS_SINE)
 	breathe.tween_property(hint, "modulate:a", 1.0, 1.1).set_trans(Tween.TRANS_SINE)
 	if version:
 		var label := _hud.text_label("v%s" % version, 12, Color(1, 1, 1, 0.6))
@@ -607,19 +617,31 @@ func _enlarge(code: int) -> void:
 
 
 func waiting(line: String) -> void:
+	_begin_progress(WAITING_PROGRESS)
 	_show(func() -> void:
 		_shade(DEEP_SHADE)
 		_title(line, BLUE, _safe.size.y * 0.42))
+
+
+# The page gets a bar of its own as soon as there is progress; the last page's is on its way out.
+func _begin_progress(place: float) -> void:
+	_progress = null
+	_progress_place = place
 
 
 ## How far the work the player waits for has come, below its line: 0 to 1.
 func show_progress(share: float) -> void:
 	if not is_instance_valid(_progress) or not _progress.is_inside_tree():
 		_progress = ColorRect.new()
-		_progress.color = GOLD
-		_progress.position = Vector2(_safe.get_center().x - PROGRESS.x / 2, _safe.position.y + _safe.size.y * 0.56)
+		_progress.mouse_filter = MOUSE_FILTER_IGNORE
+		_progress.size = PROGRESS_SIZE
+		_progress.position = Vector2(_safe.get_center().x, _safe.position.y + _safe.size.y * _progress_place) - PROGRESS_SIZE / 2
+		var look := ShaderMaterial.new()
+		look.shader = PROGRESS
+		look.set_shader_parameter("size", PROGRESS_SIZE)
+		_progress.material = look
 		add_child(_progress)
-	_progress.size = Vector2(PROGRESS.x * share, PROGRESS.y)
+	_progress.material.set_shader_parameter("share", share)
 
 
 ## A page of the run. The same page shown again stays where it was scrolled to.
