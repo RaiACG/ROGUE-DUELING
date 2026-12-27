@@ -1,5 +1,5 @@
 class_name CardWall
-extends ScrollContainer
+extends SoftList
 ## A list of any number of cards that scrolls without pages. Only the rows in sight, and a few around them, exist: the
 ## game has more cards than a phone could show at once. The bar at the side is wide enough to drag through all of them.
 
@@ -28,10 +28,7 @@ var _cells := {}
 func _init(hud: Hud, place: Rect2, card_width: float, count_of := func(_code: int) -> int: return 0) -> void:
 	_hud = hud
 	_count_of = count_of
-	position = place.position
-	size = place.size
-	scroll_deadzone = int(Hud.TAP_SLOP)
-	horizontal_scroll_mode = SCROLL_MODE_DISABLED
+	super(place)
 	vertical_scroll_mode = SCROLL_MODE_SHOW_ALWAYS
 	var room := place.size.x - RAIL
 	_columns = maxi(int(room / (card_width + GAP)), 3)

@@ -55,7 +55,7 @@ var _hud: Hud
 var _screen: Dictionary
 var _area: Rect2
 var _color: Color
-var _scroll: ScrollContainer
+var _scroll: SoftList
 var _content: Control
 var _more: CutButton
 var _fade: TextureRect
@@ -66,7 +66,7 @@ var _marks: Array = []
 var _search := ""
 # The items around the display, on a page that lists very many.
 var _near := []
-var _field: LineEdit
+var _field: TextField
 var _animated := true
 
 
@@ -230,11 +230,7 @@ func _build_hero(body: Rect2) -> Rect2:
 
 
 func _build_search(place: Rect2) -> void:
-	var field := LineEdit.new()
-	field.placeholder_text = "Search"
-	field.position = place.position
-	field.size = place.size
-	field.add_theme_font_size_override("font_size", 18)
+	var field := TextField.new("Search", place)
 	if _screen.get("find"):
 		# The host searches, among more cards than the page holds.
 		field.placeholder_text = _screen.get("hint", "Type a card's name")
@@ -250,12 +246,7 @@ func _build_search(place: Rect2) -> void:
 
 
 func _build_scroll(place: Rect2) -> void:
-	_scroll = ScrollContainer.new()
-	_scroll.scroll_deadzone = int(Hud.TAP_SLOP)
-	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
-	_scroll.position = place.position
-	_scroll.size = place.size
+	_scroll = SoftList.new(place)
 	add_child(_scroll)
 	_fade = _make_fade(place.end.y)
 	add_child(_fade)

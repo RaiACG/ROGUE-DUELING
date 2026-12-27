@@ -27,11 +27,7 @@ func _init(hud: Hud, wish: Dictionary, area: Rect2) -> void:
 	_hud = hud
 	_wish = wish
 	mouse_filter = MOUSE_FILTER_IGNORE
-	var field := LineEdit.new()
-	field.placeholder_text = "Search every card"
-	field.position = area.position
-	field.size = Vector2(area.size.x, FIELD_HEIGHT)
-	field.add_theme_font_size_override("font_size", 18)
+	var field := TextField.new("Search every card", Rect2(area.position, Vector2(area.size.x, FIELD_HEIGHT)))
 	field.text = wish.get("text", "")
 	field.text_changed.connect(_on_typed)
 	add_child(field)

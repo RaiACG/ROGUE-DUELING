@@ -161,11 +161,7 @@ func _add_title(place: Rect2) -> void:
 
 
 func _add_cards(place: Rect2, columns: int, cell: Vector2) -> void:
-	var scroll := ScrollContainer.new()
-	scroll.scroll_deadzone = int(Hud.TAP_SLOP)
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.position = place.position
-	scroll.size = place.size
+	var scroll := SoftList.new(place)
 	_content.add_child(scroll)
 	var grid := GridContainer.new()
 	grid.columns = columns

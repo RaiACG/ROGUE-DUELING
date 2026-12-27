@@ -44,12 +44,7 @@ func _button(label: String, place: Rect2, action: Callable, primary := false) ->
 
 
 func _add_tiles(files: Array[String], body: Rect2) -> void:
-	var scroll := ScrollContainer.new()
-	scroll.scroll_deadzone = int(Hud.TAP_SLOP)
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
-	scroll.position = body.position
-	scroll.size = body.size
+	var scroll := SoftList.new(body)
 	add_child(scroll)
 	var grid := GridContainer.new()
 	grid.columns = maxi(int((body.size.x + GAP) / (TILE.x + GAP)), 2)

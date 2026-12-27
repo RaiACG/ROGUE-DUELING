@@ -45,6 +45,7 @@ func _init(hud: Hud, entry: Array, headroom: float, longest: Vector2) -> void:
 	material = _look
 	_title = hud.text_label(entry[0], 30)
 	_subtitle = hud.text_label(entry[1], 13, tint.lightened(0.7))
+	_subtitle.visible = not entry[1].is_empty()
 	_title.add_theme_font_override("font", hud.headline)
 	for text: Label in [_title, _subtitle]:
 		text.add_theme_constant_override("outline_size", 6)
@@ -70,7 +71,7 @@ func _place() -> void:
 	metal.set_shader_parameter("pale", PALE)
 	_title.material = metal
 	_subtitle.reset_size()
-	var top := (pane - _title.size.y - _subtitle.size.y) / 2
+	var top := (pane - _title.size.y - (_subtitle.size.y if _subtitle.visible else 0.0)) / 2
 	# The lines follow the leaning edge.
 	_title.position = Vector2(INDENT + lean * (1 - (top + _title.size.y / 2) / pane), top + _headroom)
 	top += _title.size.y - 4

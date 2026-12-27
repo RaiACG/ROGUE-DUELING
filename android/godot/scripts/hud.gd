@@ -282,7 +282,6 @@ func card_picture(code: int, small := false) -> TextureRect:
 		picture.texture = cards.back
 	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	picture.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	follow(picture, code, false)
 	picture.set_meta("small", small)

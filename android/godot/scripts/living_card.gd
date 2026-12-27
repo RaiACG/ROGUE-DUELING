@@ -46,7 +46,6 @@ func _cut_out(code: int, shadow: float) -> TextureRect:
 	var picture := TextureRect.new()
 	picture.texture = CardArt.figure(code)
 	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	picture.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	picture.mouse_filter = MOUSE_FILTER_IGNORE
 	picture.position = window.position * size
 	picture.size = window.size * size

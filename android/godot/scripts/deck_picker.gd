@@ -58,12 +58,7 @@ func allow_editing() -> void:
 
 
 func _add_list(place: Rect2) -> void:
-	var scroll := ScrollContainer.new()
-	scroll.scroll_deadzone = int(Hud.TAP_SLOP)
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
-	scroll.position = place.position
-	scroll.size = place.size
+	var scroll := SoftList.new(place)
 	var grid := GridContainer.new()
 	grid.columns = maxi(int(place.size.x / CELL), 3)
 	grid.add_theme_constant_override("h_separation", int(GAP))

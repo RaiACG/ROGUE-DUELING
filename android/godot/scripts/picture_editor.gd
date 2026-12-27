@@ -52,7 +52,6 @@ func _add_card(room: Rect2) -> void:
 	var window := CardPictures.window(_entry)
 	_picture = TextureRect.new()
 	_picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_picture.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_picture.position = window.position * _card.size
 	_picture.size = window.size * _card.size
 	_picture.mouse_default_cursor_shape = CURSOR_DRAG

@@ -55,7 +55,6 @@ func _picture(place: Rect2) -> TextureRect:
 	picture.texture = _shown
 	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	picture.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	picture.mouse_filter = MOUSE_FILTER_IGNORE
 	picture.position = place.position
 	picture.size = place.size

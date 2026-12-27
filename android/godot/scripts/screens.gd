@@ -39,8 +39,6 @@ const SHADE := Color(0.008, 0.012, 0.03, 0.62)
 const DEEP_SHADE := Color(0.008, 0.012, 0.03, 0.7)
 const MARGIN := Hud.MARGIN
 const TITLE_HEIGHT := 76.0
-## The share of a setting's line for its name.
-const SETTING_NAME := 0.3
 const MAX_TITLE := 54.0
 ## How wide a letter is for its size.
 const LETTER := 0.8
@@ -228,11 +226,8 @@ func _add_back(action: Callable) -> void:
 
 
 func _grid(cell_width: float) -> GridContainer:
-	var scroll := ScrollContainer.new()
-	scroll.scroll_deadzone = int(Hud.TAP_SLOP)
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.position = _safe.position + Vector2(0, TITLE_HEIGHT + MARGIN)
-	scroll.size = _safe.size - Vector2(0, TITLE_HEIGHT + MARGIN)
+	var below := Vector2(0, TITLE_HEIGHT + MARGIN)
+	var scroll := SoftList.new(Rect2(_safe.position + below, _safe.size - below))
 	var grid := GridContainer.new()
 	grid.columns = maxi(int(_safe.size.x / cell_width), 2)
 	grid.add_theme_constant_override("h_separation", int(MARGIN))
@@ -704,41 +699,12 @@ func settings(back: Callable, during_duel := false) -> void:
 
 func _build_settings() -> void:
 	_head("SETTINGS", BLUE, _back)
-	var width := minf(_safe.size.x, 620.0)
-	var left := _safe.get_center().x - width / 2
-	var top := _safe.position.y + TITLE_HEIGHT + MARGIN * 2
-	var row := minf((_safe.end.y - top - MARGIN) / (Settings.CHOICES.size() + 1), 68.0)
-	for key: String in Settings.CHOICES:
-		var choice: Array = Settings.CHOICES[key]
-		var high := minf(row - 10, 48)
-		var label := _hud.text_label(choice[0], 16, BLUE.lightened(0.5))
-		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		label.position = Vector2(left, top)
-		label.size = Vector2(width * SETTING_NAME, high)
-		add_child(label)
-		var room := width * (1 - SETTING_NAME)
-		var each: float = (room - MARGIN * (choice[1].size() - 1)) / choice[1].size()
-		for i in choice[1].size():
-			var value: Variant = choice[1][i][1]
-			var chosen: bool = Settings.value(key) == value
-			var place := Rect2(left + width - room + i * (each + MARGIN), top, each, high)
-			var button := _button(choice[1][i][0], GOLD if chosen else BLUE.darkened(0.35), place, _choose.bind(key, value))
-			if chosen:
-				button.fill_end = GOLD.darkened(0.68)
-		top += row
-	if not _during_duel:
-		var pages := [["Menu pictures", title_pictures], ["Card pictures", card_pictures], ["My music", own_music]]
-		var each := (width - MARGIN * (pages.size() - 1)) / pages.size()
-		var place := Rect2(left, top + MARGIN, each, minf(row - MARGIN, 48))
-		for page: Array in pages:
-			_button(page[0], BLUE, place, page[1])
-			place.position.x += each + MARGIN
-
-
-func _choose(key: String, value: Variant) -> void:
-	Settings.change(key, value)
-	setting_changed.emit(key)
-	_show(_build_settings, false)
+	var page := SettingsPage.new(_hud, _safe.grow_side(SIDE_TOP, -TITLE_HEIGHT), _during_duel)
+	page.tapped.connect(tapped.emit)
+	page.changed.connect(setting_changed.emit)
+	var pages := {"title": title_pictures, "cards": card_pictures, "music": own_music}
+	page.asked.connect(func(which: String) -> void: pages[which].call())
+	add_child(page)
 
 
 ## The player's own songs in place of the game's music.

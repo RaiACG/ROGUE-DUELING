@@ -38,7 +38,7 @@ var _area: Rect2
 var _count: Label
 var _hint: Label
 var _place_line: Label
-var _deck_list: ScrollContainer
+var _deck_list: SoftList
 var _found_list: CardWall
 var _found := 0
 # The cards found that go to the Extra Deck, as keys.
@@ -97,22 +97,13 @@ func _build_head(tall: bool) -> void:
 		add_child(tool)
 	var left := _area.position.x + HEAD.x + GAP
 	var room := _area.end.x - left - (0.0 if tall else tools_width + GAP)
-	var title := _field("Name of your deck", Rect2(left, _area.position.y + 4, room, FIELD_HEIGHT))
+	var title := TextField.new("Name of your deck", Rect2(left, _area.position.y + 4, room, FIELD_HEIGHT), false)
+	add_child(title)
 	title.text = _deck.title
 	title.max_length = LONGEST_TITLE
 	title.text_changed.connect(func(text: String) -> void:
 		_deck.title = text.strip_edges() if text.strip_edges() else DeckBook.NEW_TITLE
 		DeckBook.put(_deck))
-
-
-func _field(hint: String, place: Rect2) -> LineEdit:
-	var field := LineEdit.new()
-	field.placeholder_text = hint
-	field.position = place.position
-	field.size = place.size
-	field.add_theme_font_size_override("font_size", 18)
-	add_child(field)
-	return field
 
 
 func _label(place: Rect2, color: Color) -> Label:
@@ -124,13 +115,8 @@ func _label(place: Rect2, color: Color) -> Label:
 	return label
 
 
-func _list(place: Rect2) -> ScrollContainer:
-	var list := ScrollContainer.new()
-	list.scroll_deadzone = int(Hud.TAP_SLOP)
-	list.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	list.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
-	list.position = place.position
-	list.size = place.size
+func _list(place: Rect2) -> SoftList:
+	var list := SoftList.new(place)
 	add_child(list)
 	return list
 
@@ -151,7 +137,8 @@ func _build_deck(place: Rect2) -> void:
 
 
 func _build_search(place: Rect2) -> void:
-	var field := _field("Search every card", Rect2(place.position, Vector2(place.size.x, FIELD_HEIGHT)))
+	var field := TextField.new("Search every card", Rect2(place.position, Vector2(place.size.x, FIELD_HEIGHT)))
+	add_child(field)
 	field.text = _wish.get("text", "")
 	field.text_changed.connect(_on_typed)
 	var top := place.position.y + FIELD_HEIGHT + 6
@@ -249,7 +236,7 @@ func _copies(code: int) -> int:
 
 
 # Puts cards in rows.
-func _fill(list: ScrollContainer, items: Array) -> void:
+func _fill(list: SoftList, items: Array) -> void:
 	for old in list.get_children():
 		list.remove_child(old)
 		old.queue_free()

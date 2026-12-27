@@ -43,12 +43,8 @@ func _init(hud: Hud, title: String, codes: Array, area: Rect2) -> void:
 	heading.add_theme_font_override("font", hud.headline)
 	heading.position = Vector2(GAP * 1.5, GAP)
 	panel.add_child(heading)
-	var scroll := ScrollContainer.new()
-	scroll.scroll_deadzone = int(Hud.TAP_SLOP)
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
-	scroll.position = Vector2(GAP, HEADING + GAP)
-	scroll.size = panel.size - scroll.position - Vector2(GAP, foot)
+	var top_left := Vector2(GAP, HEADING + GAP)
+	var scroll := SoftList.new(Rect2(top_left, panel.size - top_left - Vector2(GAP, foot)))
 	panel.add_child(scroll)
 	var grid := GridContainer.new()
 	grid.columns = columns

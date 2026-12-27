@@ -99,7 +99,6 @@ func _build_banner(ask: Dictionary, place: Rect2) -> void:
 		_hud.follow(art, code, true)
 		art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-		art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		art.size = Vector2(place.size.x * ART_SHARE, place.size.y)
 		art.position.x = place.size.x - art.size.x
 		_hud.on_tap(art, _hud.show_card.bind(code))

@@ -251,7 +251,6 @@ static func make_picture(what: Dictionary, color: Color, hud: Hud) -> TextureRec
 	var picture := TextureRect.new()
 	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	picture.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	picture.mouse_filter = MOUSE_FILTER_IGNORE
 	picture.clip_contents = true
 	picture.material = ShaderMaterial.new()
@@ -275,7 +274,6 @@ static func make_picture(what: Dictionary, color: Color, hud: Hud) -> TextureRec
 		var pack := TextureRect.new()
 		pack.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		pack.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-		pack.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		pack.mouse_filter = MOUSE_FILTER_IGNORE
 		pack.set_anchors_and_offsets_preset(PRESET_FULL_RECT, PRESET_MODE_MINSIZE, PACK_MARGIN)
 		picture.add_child(pack)
