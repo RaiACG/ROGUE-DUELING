@@ -16,6 +16,8 @@ const PRICE_MARK := "  ·  " # between what a button does and what it costs
 const GAP := Hud.MARGIN
 const HEAD := Vector2(56, 50)
 const CHIP := Vector2(96, 44)
+const COIN := 17.0 # beside the number of coins
+const COIN_GAP := 4.0
 const CHIP_GAP := 6.0
 const FOOT_BUTTON := 54.0
 const FOOT_WIDTH := 210.0
@@ -241,6 +243,18 @@ func _build_chip(chip: Array, place: Rect2) -> void:
 	for line: Array in [[chip[0], 10, 2.0, 14.0, Color(1, 1, 1, 0.6)], [value, 18, 15.0, 27.0, Color.WHITE]]:
 		var label := _line(pane, line[0], line[1], Rect2(2, line[2], pane.size.x - 4, line[3]), line[4])
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		if chip[0] == "COINS" and line[0] == value:
+			_add_coin(pane, label)
+
+
+# A coin before the number of coins; the two stand in the middle together.
+func _add_coin(pane: Control, number: Label) -> void:
+	var letters := number.get_theme_font_size("font_size")
+	var words := number.get_theme_font("font").get_string_size(number.text, HORIZONTAL_ALIGNMENT_LEFT, -1, letters)
+	var wide := words.x + COIN + COIN_GAP
+	number.position.x += (COIN + COIN_GAP) / 2
+	var at := Vector2((pane.size.x - wide) / 2, number.position.y + (number.size.y - COIN) / 2)
+	pane.add_child(Badges.icon(Badges.COIN, Rect2(at, Vector2.ONE * COIN)))
 
 
 func _foot_columns(buttons: Array) -> int:

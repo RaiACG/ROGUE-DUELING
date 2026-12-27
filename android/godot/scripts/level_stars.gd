@@ -5,22 +5,19 @@ extends Control
 const STEP := 0.045
 const POP := 0.16
 const GAP := 0.22 # between two stars, by a star's size
-const POINTS := 5
-const INNER := 0.46 # of a star's inner corners, by its outer ones
-const LEVEL := [Color(1.0, 0.62, 0.1), Color(1.0, 0.95, 0.55)] # the coin and its star
-const RANK := [Color(0.07, 0.06, 0.12), Color(1.0, 0.84, 0.4)]
 
 var _count := 0
 var _star := 0.0
-var _colors: Array = LEVEL
+var _badge := Badges.LEVEL
 var _time := 0.0
 
 
 func _init(count: int, star: float, rank: bool) -> void:
 	_count = count
 	_star = star
-	_colors = RANK if rank else LEVEL
+	_badge = Badges.RANK if rank else Badges.LEVEL
 	mouse_filter = MOUSE_FILTER_IGNORE
+	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	size = Vector2(star * (count + GAP * (count - 1)), star)
 
 
@@ -44,13 +41,6 @@ func _draw() -> void:
 		# Each flares up white and settles.
 		var fresh := 1.0 - share
 		var half := _star / 2 * (1.0 + fresh * 0.9)
-		draw_circle(at, half * 1.08, Color(_colors[1], share), true, -1.0, true)
-		draw_circle(at, half * 0.94, Color((_colors[0] as Color).lerp(Color.WHITE, fresh), share), true, -1.0, true)
-		draw_colored_polygon(_star_shape(at, half * 0.78), Color((_colors[1] as Color).lerp(Color.WHITE, fresh), share))
-
-
-func _star_shape(at: Vector2, half: float) -> PackedVector2Array:
-	var corners := PackedVector2Array()
-	for i in POINTS * 2:
-		corners.append(at + Vector2.UP.rotated(i * PI / POINTS) * half * (INNER if i % 2 else 1.0))
-	return corners
+		var place := Rect2(at - Vector2.ONE * half, Vector2.ONE * half * 2)
+		draw_texture_rect_region(Badges.PICTURE, place, Badges.region(_badge), Color(1, 1, 1, share))
+		draw_circle(at, half * Badges.ROUND, Color(1, 1, 1, fresh * share), true, -1.0, true)
