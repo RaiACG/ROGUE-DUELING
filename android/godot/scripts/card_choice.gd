@@ -54,6 +54,12 @@ func _init(hud: Hud, ask: Dictionary, area: Rect2) -> void:
 	_build()
 
 
+## Builds the sheet again for a display of another shape; the chosen cards stay chosen.
+func fit(area: Rect2) -> void:
+	_area = _beside_text(area)
+	_build()
+
+
 # A tapped card's text (Hud.show_card) stands beside the sheet, or above it on an upright display, and the button of the
 # Extra Deck keeps clear of the opponent's plate.
 static func _beside_text(area: Rect2) -> Rect2:

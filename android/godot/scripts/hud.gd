@@ -161,6 +161,9 @@ var _asking_button: CutButton
 var _effects_offered := false
 var _tools: Array[Control] = []
 var _question: Control
+# Builds the open question again, for a display of another shape; and whether it has the button of offer_undo.
+var _ask_again := Callable()
+var _undo_offered := false
 var _detail: Control
 var _detail_code := 0
 var _detail_tap := Vector2.INF
@@ -362,6 +365,7 @@ func artwork(code: int) -> AtlasTexture:
 
 
 func layout(area: Rect2) -> void:
+	var is_new := area != safe
 	safe = area
 	close_extra()
 	var tall := safe.size.y > safe.size.x
@@ -382,8 +386,8 @@ func layout(area: Rect2) -> void:
 	_place_extra()
 	_effects_button.position = _extra_button.position - Vector2(0, _effects_button.size.y + ACTION_GAP)
 	_place_relics(tall)
-	if _question:
-		_place_question()
+	if _question and is_new:
+		_renew_question()
 
 
 # The player's relics stand in a row above the plate on an upright display, else in a column; the CPU's below its plate.
@@ -1051,12 +1055,14 @@ func close_question() -> void:
 	if _question:
 		_question.queue_free()
 		_question = null
+		_undo_offered = false
 		_place_extra()
 
 
 ## A line at the top of the field with a question that is answered on the table, and buttons beside it.
 func ask_on_table(title: String, buttons: Array, over_hand: bool) -> void:
 	close_question()
+	_ask_again = ask_on_table.bind(title, buttons, over_hand)
 	var bar := CutPanel.new(Color(GOLD, 0.85), 10.0)
 	bar.set_meta("over_hand", over_hand)
 	var label := text_label(title, 15)
@@ -1077,6 +1083,19 @@ func ask_on_table(title: String, buttons: Array, over_hand: bool) -> void:
 	_question = bar
 	_root.add_child(bar)
 	_place_question()
+
+
+# The phone was opened or closed while a question is on screen.
+func _renew_question() -> void:
+	hide_card()
+	if _question is CardChoice:
+		_question.fit(safe)
+		_place_extra()
+		return
+	var undo := _undo_offered
+	_ask_again.call()
+	if undo:
+		offer_undo()
 
 
 func _place_question() -> void:
@@ -1113,6 +1132,7 @@ func _sheet(title: String, size: Vector2, heading := 48.0) -> CutPanel:
 ## Whether to activate a card now: why the game asks, and what each card would do.
 func ask_chain(ask: Dictionary) -> void:
 	close_question()
+	_ask_again = ask_chain.bind(ask)
 	_question = ChainSheet.new(self, ask, safe)
 	_question.chosen.connect(answered.emit)
 	_root.add_child(_question)
@@ -1126,6 +1146,7 @@ func ask_effects(options: Array) -> void:
 
 ## A few plain answers under each other, or side by side when there are two.
 func ask_buttons(ask: Dictionary) -> void:
+	_ask_again = ask_buttons.bind(ask)
 	var options: Array = ask.options
 	var pair := options.size() == 2
 	var width := minf(safe.size.x - 24, 430)
@@ -1156,6 +1177,7 @@ func ask_buttons(ask: Dictionary) -> void:
 
 ## Attack or Defense Position, shown as the card would lie.
 func ask_position(ask: Dictionary) -> void:
+	_ask_again = ask_position.bind(ask)
 	var options: Array = ask.options
 	var cell := 128.0
 	var sheet := _sheet(ask.title, Vector2(cell * options.size() + 32, 232))
@@ -1232,6 +1254,7 @@ func ask_cards(ask: Dictionary) -> void:
 
 ## Lets the player take their move back instead of answering the question on screen: a button right below it.
 func offer_undo() -> void:
+	_undo_offered = true
 	var button := CutButton.new("CANCEL", BLUE)
 	button.size = UNDO_BUTTON
 	button.position = Vector2(_question.size.x / 2 - button.size.x / 2, _question.size.y + ACTION_GAP)
