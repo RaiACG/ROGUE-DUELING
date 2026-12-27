@@ -37,3 +37,15 @@ static func reveal(picture: Control, cards: CardArt, code: int, time: float, beg
 	tween.tween_callback(func() -> void:
 		picture.visible = true
 		card.queue_free())
+
+
+## The same for a picture that may stand in a list, which must not be given another cell for it.
+static func turn_over(picture: TextureRect, cards: CardArt, code: int, time: float) -> void:
+	var card := TurningCard.new(cards, picture.size)
+	picture.add_child(card)
+	picture.self_modulate.a = 0.0
+	var tween := card.create_tween()
+	card.turn(tween, cards.texture(code), time).set_ease(Tween.EASE_IN_OUT)
+	tween.tween_callback(func() -> void:
+		picture.self_modulate.a = 1.0
+		card.queue_free())

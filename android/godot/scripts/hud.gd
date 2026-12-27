@@ -113,7 +113,7 @@ const NEWS_TOP := 96.0
 const RELIC_ROW := RelicBar.TILE + 17.0
 ## How much taller a question is that names the relic it comes from.
 const QUESTION_LETTERS := 17
-const TURN_OVER_TIME := 0.24
+const TURN_OVER_TIME := 0.34
 const FADE_IN_TIME := 0.3
 const MENU_BUTTON := Vector2(46, 42)
 const NOWHERE := Vector2.INF
@@ -339,7 +339,7 @@ func _on_art_changed(code: int, small := false) -> void:
 				_fade_in(picture)
 			picture.texture = artwork(code) if picture.get_meta("cropped") else cards.texture(code)
 			if arrives:
-				_turn_over(picture)
+				TurningCard.turn_over(picture, cards, code, TURN_OVER_TIME)
 			if picture.material is ShaderMaterial and picture.material.shader == Finish.FLAT:
 				Finish.dress(picture.material, code)
 
@@ -347,13 +347,6 @@ func _on_art_changed(code: int, small := false) -> void:
 func _fade_in(picture: TextureRect) -> void:
 	picture.self_modulate.a = 0.0
 	picture.create_tween().tween_property(picture, "self_modulate:a", 1.0, FADE_IN_TIME)
-
-
-func _turn_over(picture: TextureRect) -> void:
-	picture.pivot_offset = picture.size / 2
-	picture.scale.x = 0.0
-	picture.create_tween().tween_property(picture, "scale:x", 1.0, TURN_OVER_TIME) \
-			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func artwork(code: int) -> AtlasTexture:
