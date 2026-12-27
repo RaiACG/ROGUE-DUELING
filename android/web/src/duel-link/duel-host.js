@@ -165,9 +165,10 @@ export class DuelHost {
   }
 
   // A duel of the roguelike run (mobile_backend.py "begin"): its own decks, Life Points, relics and rules. answers: those
-  // given before the app was closed. record(answer) is called with every new one, the CPU's too.
-  startRun(duel, answers, record) {
-    this.pilot = null;
+  // given before the app was closed. record(answer) is called with every new one, the CPU's too. plan: who plays the
+  // opponent's deck (boss-plans.js), or null for the general CPU.
+  startRun(duel, answers, record, plan = null) {
+    this.pilot = plan && new Pilot(plan.Plan, this.engine, CPU, plan.deck);
     this.engine.humanSeats = [PLAYER];
     this.open(
       duel.deck,

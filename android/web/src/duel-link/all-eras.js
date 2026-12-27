@@ -11,6 +11,7 @@ import {
   patchEngineData,
   patchScripts,
 } from "../mods/mod-merge.js";
+import { bossDeckFiles, bossDecksOf } from "./boss-plans.js";
 import { CAST, modFiles, relicCards } from "./duelist-library.js";
 import { withExtraDeck } from "./extra-decks.js";
 import { OWN_KEY, ownCharacter } from "./own-duelist.js";
@@ -131,6 +132,8 @@ function timelines(duelists) {
     if (era.id === LAST_ERA) return { opponents: CHAMPIONS };
     return { opponents: CAST.filter((key) => key.startsWith(era.keys)) };
   };
+  const bossDecks = ({ bosses }) =>
+    bossDecksOf(bosses.filter((key) => duelists.includes(key)));
   const stops = (eras) =>
     eras.flatMap((era) =>
       era.tiers.map((tier, at) => ({
@@ -140,7 +143,9 @@ function timelines(duelists) {
         tier,
         boss: at === era.tiers.length - 1,
         fill: false, // never anyone else, however few are left
-        ...(at < era.tiers.length - 1 ? cast(era) : { opponents: era.bosses }),
+        ...(at < era.tiers.length - 1
+          ? cast(era)
+          : { opponents: era.bosses, decks: bossDecks(era) }),
       })),
     );
   const route = (id, eras) => ({
@@ -162,8 +167,9 @@ function timelines(duelists) {
   };
 }
 
-// packs: era-packs.json. allCards: the cards of all-cards.json. known: the card ids the campaign already has.
-function erasMod({ packs, allCards, known, duelists }) {
+// packs: era-packs.json. allCards: the cards of all-cards.json. known: the card ids the campaign already has. bossDecks:
+// boss-plans.js bossDeckFiles.
+function erasMod({ packs, allCards, known, duelists, bossDecks }) {
   const cards = allCards.filter(({ id }) => !known.has(id));
   return mod(
     MOD_ID,
@@ -173,6 +179,7 @@ function erasMod({ packs, allCards, known, duelists }) {
       ["characters.json", file({ add: [ownCharacter(packs)] })],
       ["cards/cards.json", file({ add: cards })],
       ["timeline.json", file(timelines(duelists))],
+      ...bossDecks.map(([path, text]) => [path, encoder.encode(text)]),
     ]),
   );
 }
@@ -279,7 +286,11 @@ export function joinEras(files, texts, allCards) {
   const added = modCards([library.mod]).added.map(({ card }) => card);
   const known = new Set([...own, ...added].map(({ id }) => id));
   const { duelists } = library;
-  const mods = [library.mod, erasMod({ packs, allCards, known, duelists })];
+  const bossDecks = bossDeckFiles(cards, limits);
+  const mods = [
+    library.mod,
+    erasMod({ packs, allCards, known, duelists, bossDecks }),
+  ];
   const problems = [];
   patchCampaign(files, mods, problems);
   if (problems.length) console.warn("All eras:", problems);

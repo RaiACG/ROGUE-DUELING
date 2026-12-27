@@ -21,6 +21,7 @@
 //           {t:"look", cards}                 randomized cards: which real card's picture each one borrows
 import { isBossRound } from "../campaign/run-shape.js";
 import { eraRules, joinEras, showEras } from "./all-eras.js";
+import { bossPlan } from "./boss-plans.js";
 import { campaignScreen, NO_ORDER } from "./campaign-screens.js";
 import { CardFinder } from "./card-finder.js";
 import { curseItem, goodsPicture, relicItem } from "./campaign-items.js";
@@ -341,7 +342,7 @@ export class CampaignHost {
   }
 
   // Begins the run's duel, or picks a saved one up where it stopped.
-  duel() {
+  async duel() {
     const { run } = this.state;
     const duel = run.mobile_duel;
     const relicsOf = duelRelics(duel.passives);
@@ -362,11 +363,14 @@ export class CampaignHost {
     const foe = person(run.opponent, duel.enemyLP, CPU);
     const own = person(run.character, duel.lp, PLAYER);
     const { title } = run.own_build ?? {};
+    const boss = isBossRound(run) && !run.encore_active;
+    const { mod_key: foeKey } = this.content.characters[run.opponent];
+    const plan = boss ? await bossPlan(foeKey, duel.enemy) : null;
     this.dueling = true;
     this.useScripts(this.runScripts);
     this.send({
       t: "run-duel",
-      boss: isBossRound(run) && !run.encore_active,
+      boss,
       first: run.first_player ?? PLAYER,
       resumed: !!duel.responses?.length,
       own: {
@@ -386,8 +390,11 @@ export class CampaignHost {
         all: [],
       },
     });
-    this.host.startRun(duel, (duel.responses || []).map(decode), (answer) =>
-      this.record(answer),
+    this.host.startRun(
+      duel,
+      (duel.responses || []).map(decode),
+      (answer) => this.record(answer),
+      plan,
     );
   }
 
