@@ -567,7 +567,9 @@ func _on_summon(event: Dictionary) -> void:
 		await _hang(event, card, at, color)
 	else:
 		await _present(event, card, at, color)
-	await _fall(event, card, at, color, ace)
+	# The table may have been laid anew meanwhile, without this card.
+	if is_instance_valid(card):
+		await _fall(event, card, at, color, ace)
 
 
 # The scales of a Pendulum Summon open their gate; its monsters follow one by one.
