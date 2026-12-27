@@ -117,6 +117,20 @@ const LAID_LIGHT := Color(0.45, 0.6, 1.0)
 const TURN_UP_ARC := 1.2
 const TURN_UP_FLASH := 0.5
 const TURN_UP_RING := 4.6
+## A Deck is shuffled.
+const SHUFFLE_CARDS := 6
+const SHUFFLE_SWING := 0.62
+const SHUFFLE_RISE := 0.05
+const SHUFFLE_TIME := 0.12
+const SHUFFLE_STEP := 0.045
+const SHUFFLE_PITCH := 1.25
+## Life Points are won: a seal of light at the duelist's end of the table.
+const HEAL_AT := 3.4
+const HEAL_SEAL := 2.8
+const HEAL_SHADE := 0.6
+const HEAL_LIGHTS := 50
+const HEAL_SPEED := 3.5
+const HEAL_TIME := 1.0
 ## Coins and dice of effects.
 const THROW_TIME := 0.9
 const THROW_STEP := 0.14
@@ -897,8 +911,34 @@ func _on_pay(event: Dictionary) -> void:
 
 func _on_recover(event: Dictionary) -> void:
 	hud.life_change(int(event.p), int(event.amount))
+	var at := Vector3(0, 0.1, HEAL_AT if int(event.p) == 0 else -HEAL_AT)
+	effects.circle(at, HEAL_SEAL, LifePlate.HEALED.darkened(HEAL_SHADE), PLAIN_SEAL, HEAL_TIME)
+	effects.sparks(at, LifePlate.HEALED, HEAL_LIGHTS, HEAL_SPEED)
+	arena.react(at, LifePlate.HEALED, EFFECT_WAVE)
 	sounds.play("chain", 0.8)
 	await _pause(LIFE_PAUSE)
+
+
+# Cards swing out of the Deck to both sides and back into it.
+func _on_shuffle(event: Dictionary) -> void:
+	if _turn_of == NOBODY:
+		return
+	var home := place_of(int(event.p), Places.DECK, 0, 0)
+	sounds.play("draw", SHUFFLE_PITCH)
+	for i in SHUFFLE_CARDS:
+		var card := Card3D.new(art)
+		add_child(card)
+		card.transform = home
+		card.show_code(0)
+		var side := SHUFFLE_SWING if i % 2 else -SHUFFLE_SWING
+		var out := home.translated(Vector3(side, SHUFFLE_RISE * (i + 1), 0))
+		card.travel(out, SHUFFLE_TIME, 0.0, Tween.EASE_OUT)
+		effects.after(SHUFFLE_TIME, func() -> void:
+			if is_instance_valid(card):
+				card.travel(home, SHUFFLE_TIME, 0.0, Tween.EASE_IN).tween_callback(card.queue_free))
+		await _pause(SHUFFLE_STEP)
+	await _pause(SHUFFLE_TIME * 2 - SHUFFLE_STEP)
+	sounds.play("card")
 
 
 func _on_coin(event: Dictionary) -> void:

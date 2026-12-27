@@ -9,9 +9,10 @@ const PORTRAIT_WIDTH := 74.0
 const INSET := 12.0
 const CORNER := 14.0
 const NUMBER_SIZE := 29
-## While Life Points are lost, their number grows by this share and turns red.
+## While Life Points are lost or won, their number grows by this share and turns red or green.
 const SWELL := 0.3
 const HURT := Color(1.0, 0.25, 0.2)
+const HEALED := Color(0.35, 1.0, 0.55)
 const TITLE_SIZE := 12 # smaller for a name that would not fit
 
 var title := ""
@@ -21,6 +22,7 @@ var _life := START
 var _shown := START
 var _trail := START
 var _pulse := 0.0
+var _pulse_color := HURT
 var _tween: Tween
 var _portrait: TextureRect
 var _file := "" # of a duelist's picture
@@ -111,9 +113,9 @@ func set_life(value: float, time := 0.7) -> void:
 	if _tween:
 		_tween.kill()
 	_tween = create_tween().set_parallel()
-	_pulse = 1.0 if value < _shown else 0.0
-	if _pulse:
-		_tween.tween_property(self, "_pulse", 0.0, time * 1.2).set_ease(Tween.EASE_IN)
+	_pulse = 1.0
+	_pulse_color = HURT if value < _shown else HEALED
+	_tween.tween_property(self, "_pulse", 0.0, time * 1.2).set_ease(Tween.EASE_IN)
 	_tween.tween_method(_roll, _shown, value, time)
 	_tween.tween_method(func(v: float) -> void: _trail = v, _trail, value, time * 1.6).set_delay(0.25)
 
@@ -149,7 +151,7 @@ func _draw() -> void:
 	draw_string(font, Vector2(left, 17), title, align, room.size.x + 1, floori(TITLE_SIZE * shrink), Color(rim.lightened(0.5), 0.95))
 	var letters := int(NUMBER_SIZE * (1.0 + SWELL * _pulse))
 	draw_string(NUMBERS, Vector2(left, size.y - 16), str(roundi(_shown)), align, room.size.x, letters,
-			Color.WHITE.lerp(HURT, _pulse))
+			Color.WHITE.lerp(_pulse_color, _pulse))
 	_bar(1.0, Color(1, 1, 1, 0.1))
 	_bar(_trail / _full, Color(1.0, 0.85, 0.4, 0.9))
 	_bar(_shown / _full, rim)
