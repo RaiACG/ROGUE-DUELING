@@ -253,6 +253,7 @@ func _add_board() -> void:
 	_board = _surface("board", 0.2)
 	_board.set_shader_parameter("two_sided", 1.0)
 	_board.set_shader_parameter("cracks", _picture("board_cracks"))
+	_board.set_shader_parameter("baked", _picture("board_light"))
 	var field := SanctumShapes.cut_box(Places.MAT, CUT)
 	var collar := SanctumShapes.cut_box(Places.MAT + Vector2.ONE * COLLAR, CUT + 0.3)
 	_place(_table, SanctumShapes.slab(field, FIELD_THICKNESS, BOARD), _board)

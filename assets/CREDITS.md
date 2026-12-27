@@ -46,7 +46,7 @@ Opponents' deck plans (`android/web/src/ai/pilots/`): converted to JavaScript fr
 
 Booster pictures, December 2026: the existing pictures, enlarged with Real-ESRGAN (https://github.com/xinntao/Real-ESRGAN).
 
-Celestial Sanctum arena (`android/godot/art/sanctum/`): the game's own, drawn by `tools/godot/sanctum_art.py`, `sanctum_board.py` and `sanctum_sky.py`.
+Celestial Sanctum arena (`android/godot/art/sanctum/`): the game's own, drawn by `tools/godot/sanctum_art.py`, `sanctum_board.py`, `sanctum_sky.py` and `board_light.py` (Blender).
 
 Sounds of the duel's animations (`android/godot/sound/*.ogg`): mixed by `tools/godot/mix_sounds.py` from recordings that their packages state to be CC0 1.0: game-sound-effects 0.2.5 (sounds by Kenney, https://kenney.nl , and authors on OpenGameArt and Freesound) and @fastmotion/sfx 0.7.0 (SFX Kit by Wyzowl).
 

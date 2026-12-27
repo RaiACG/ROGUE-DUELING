@@ -12,6 +12,7 @@ uniform sampler2D parts : filter_linear_mipmap_anisotropic; // gold, light, sunk
 uniform sampler2D relief : hint_normal, filter_linear_mipmap_anisotropic;
 uniform sampler2D cracks : hint_default_black, filter_linear_mipmap_anisotropic; // cracks, how late they show
 uniform sampler2D mist : filter_linear_mipmap_anisotropic, repeat_enable; // clouds, veils, brushed metal
+uniform sampler2D baked : hint_default_white, filter_linear_mipmap_anisotropic; // how light falls on it, half as bright (board_light.py)
 uniform vec3 near_color : source_color;
 uniform vec3 far_color : source_color;
 uniform vec2 active = vec2(0.0); // of the near and the far half
@@ -41,6 +42,10 @@ const float SIDE_FAR = 5.0;
 const float MEETING = 1.3; // how gradually one colour turns into the other
 const float FRONT_WIDTH = 0.34;
 const float FRONT_LIGHT = 0.5;
+const float BAKED_DEPTH = 2.8; // how strongly the baked shadows and lights show
+const vec3 SATIN = vec3(0.004, 0.006, 0.02); // what the enamel throws back of the baked light, and of its player's colour
+const float SATIN_SIDE = 0.016;
+const float GOLD_BAKED = 0.6;
 const vec3 LIP = vec3(0.05, 0.07, 0.24);
 // The rim of a zone throws its shadow onto the sunken floor, away from the sun.
 const vec2 TO_SUN = vec2(0.0036, 0.0062);
@@ -89,6 +94,7 @@ void fragment() {
 	vec3 glaze = drawn.rgb;
 	float lip = 0.0;
 	float glow_there = part.g;
+	vec3 fallen = vec3(1.0);
 	if (flat_there > 0.0) {
 		float sunken = part.b;
 		float under_rim = sunken * (1.0 - textureLod(parts, UV + TO_SUN, 3.0).b);
@@ -102,7 +108,8 @@ void fragment() {
 		vec3 owner = mix(near_color, far_color, smoothstep(MEETING, -MEETING, spot.y));
 		enamel += owner * SIDE_TINT * two_sided * mix(1.0, 0.3, smoothstep(0.0, SIDE_FAR, abs(spot.y))) * mix(0.75, 0.16, sunken);
 		glaze = mix(glaze, enamel, (1.0 - gold) * flat_there);
-		glaze *= 1.0 - 0.85 * under_rim;
+		fallen = mix(fallen, pow(texture(baked, mix(UV, lower, sunken * floor_there)).rgb * 2.0, vec3(BAKED_DEPTH)), two_sided);
+		glaze *= mix(vec3(1.0 - 0.85 * under_rim), fallen, two_sided);
 		glaze = mix(glaze, WALL * (0.4 + 0.6 * textureLod(parts, lower, 3.0).b), wall);
 		// The side of the well that faces the sun catches it.
 		lip = sunken * (1.0 - textureLod(parts, UV - TO_SUN * 0.5, 2.0).b);
@@ -126,14 +133,16 @@ void fragment() {
 	float breath = 0.6 + 0.9 * run;
 	EMISSION = mix(MOONLIGHT, side, turn * 0.75) * glow_there * breath * (glow + turn * 0.3 + flare) * pool;
 	vec3 slope = mat3(TANGENT, BINORMAL, NORMAL) * ((texture(relief, UV).rgb * 2.0 - 1.0) * vec3(1.0, 1.0, 0.6));
-	EMISSION += gilt(normalize(slope), normalize(VIEW)) * gold * (0.75 + worn * 0.35 + grain * 0.1 + glint_at(spot, TIME)) * pool;
+	EMISSION += gilt(normalize(slope), normalize(VIEW)) * gold * (0.75 + worn * 0.35 + grain * 0.1 + glint_at(spot, TIME)) * mix(vec3(1.0), fallen, GOLD_BAKED) * pool;
+	vec3 half_color = mix(near_color, far_color, smoothstep(MEETING, -MEETING, spot.y));
+	EMISSION += (SATIN + half_color * SATIN_SIDE) * fallen * two_sided * COLOR.r * (1.0 - gold) * pool;
 	EMISSION += SHEEN * edge * (1.0 - gold) * 0.35 * pool;
 	EMISSION += LIP * lip * pool;
 	EMISSION += wave_color * (gold * 0.5 + glow_there) * wave_there(spot) * 2.6;
 	// The two halves meet in a stream of light that flows out from the middle, under the gold and beside the zones.
 	float drift_there = texture(mist, vec2(abs(spot.x) * 0.16 - TIME * 0.05, spot.y * 0.45)).g;
 	float front = exp(-pow(spot.y / FRONT_WIDTH, 2.0)) * smoothstep(7.0, 2.0, abs(spot.x)) * (1.0 - gold) * (1.0 - part.b);
-	EMISSION += mix(near_color, far_color, smoothstep(MEETING, -MEETING, spot.y)) * front * drift_there * two_sided * FRONT_LIGHT * flat_there;
+	EMISSION += half_color * front * drift_there * two_sided * FRONT_LIGHT * flat_there;
 	// A crack is black; only deep inside it light is left.
 	float heart = smoothstep(0.42, 0.8, crack.r) * open;
 	EMISSION += mix(side, vec3(1.0), 0.35) * (1.7 * split * smoothstep(0.2, 1.0, heat) + heart * (0.35 + heat));
