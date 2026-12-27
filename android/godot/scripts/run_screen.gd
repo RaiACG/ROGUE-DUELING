@@ -55,6 +55,7 @@ const FADE := Color(0.008, 0.012, 0.03, 0.96)
 ## The light of a victory: its middle, as a share of the display, and its strength.
 const GLORY_HEART := Vector2(0.5, -0.12)
 const GLORY := 0.6
+const EMBERS := preload("res://shaders/embers.gdshader")
 const LINES_WIDTH := 460.0 # of a table of numbers
 const RELICS := "RELICS" # the host's button that shows the relics of the run
 
@@ -88,7 +89,9 @@ func _init(hud: Hud, screen: Dictionary, area: Rect2, scrolled := 0, animated :=
 	_color = Hud.RED if screen.get("danger") else Hud.GOLD if screen.get("won") else Hud.BLUE
 	mouse_filter = MOUSE_FILTER_IGNORE
 	if screen.get("won"):
-		_build_glory()
+		_add_mood(PackOpening.LIGHT, {"heart": GLORY_HEART, "tint": Hud.GOLD, "power": GLORY})
+	elif screen.get("lost"):
+		_add_mood(EMBERS, {"tint": Hud.RED})
 	_build_head()
 	var top := HEAD.y + GAP * 2
 	# On a narrow display the run's numbers stand below the title.
@@ -164,16 +167,18 @@ func _show_gained() -> void:
 # --- the frame around the list ---
 
 
-# Golden rays from above, behind the page of a victory.
-func _build_glory() -> void:
-	var rays := ColorRect.new()
-	rays.size = _area.end + _area.position
-	rays.mouse_filter = MOUSE_FILTER_IGNORE
-	rays.material = ShaderMaterial.new()
-	rays.material.shader = PackOpening.LIGHT
-	for setting: Array in [["size", rays.size], ["heart", GLORY_HEART], ["tint", Hud.GOLD], ["power", GLORY]]:
-		rays.material.set_shader_parameter(setting[0], setting[1])
-	add_child(rays)
+# What fills the whole display behind the page: golden rays from above after a victory, embers after a lost run.
+func _add_mood(shader: Shader, look: Dictionary) -> void:
+	var mood := ColorRect.new()
+	# To the display's very edges, beyond the area the page keeps to.
+	mood.size = _hud.display_size()
+	mood.mouse_filter = MOUSE_FILTER_IGNORE
+	mood.material = ShaderMaterial.new()
+	mood.material.shader = shader
+	mood.material.set_shader_parameter("size", mood.size)
+	for setting: String in look:
+		mood.material.set_shader_parameter(setting, look[setting])
+	add_child(mood)
 
 
 func _build_head() -> void:

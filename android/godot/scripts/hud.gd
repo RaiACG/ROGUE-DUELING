@@ -30,7 +30,7 @@ const SEAL := preload("res://shaders/seal.gdshader")
 ## first ace, seal or result comes.
 const SCENE_SHADERS: Array[Shader] = [
 	SPOTLIGHT, SEAL, MonsterReveal.STAGE, LivingCard.LOOK, ScreenFx.IMPACT, PhaseBanner.SHADER, TargetLock.LOCK, Outcome.SHADER,
-	PackOpening.PACK, PackOpening.LIGHT,
+	PackOpening.PACK, PackOpening.LIGHT, RunScreen.EMBERS,
 ]
 const BLUE := Color(0.3, 0.72, 1.0)
 const RED := Color(1.0, 0.36, 0.42)
@@ -537,6 +537,11 @@ func show_stats(stats: Dictionary) -> void:
 			_stats[key] = label
 		_stats[key].text = stats[key].text.replace(" / ", "\n") if narrow else stats[key].text
 		_stats[key].position = stats[key].at - Vector2(55, 10)
+
+
+## The whole display, also what lies outside the safe area.
+func display_size() -> Vector2:
+	return _root.size
 
 
 ## The share of a player's Life Points that is gone, once `more` are lost too.

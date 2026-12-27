@@ -712,6 +712,7 @@ function endScreen({ content, profile, run }) {
     title: won ? "RUN COMPLETE" : "RUN OVER",
     danger: !won,
     won,
+    lost: !won,
     note: won
       ? run.encore_won
         ? "The challenger is defeated."

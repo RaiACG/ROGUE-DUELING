@@ -56,3 +56,15 @@ test("a gained relic is told once, also a second copy", async () => {
   expect(first.gained).toMatchObject([{ name: "Sword", read: true }]);
   expect(again).not.toHaveProperty("gained");
 });
+
+test("the end of a run is told as won or as lost", () => {
+  const endOf = (stage) => {
+    const run = { ...shopOf([]).host.state.run, stage, character: 0 };
+    const profile = { legacy: { picks: 0, cards: [] } };
+    const characters = [{ name: "Seto Kaiba" }];
+    const content = { characters, artifacts: {}, cards: [] };
+    return campaignScreen({ content, profile, run }, {});
+  };
+  expect(endOf("complete")).toMatchObject({ won: true, lost: false });
+  expect(endOf("gameover")).toMatchObject({ won: false, lost: true });
+});
