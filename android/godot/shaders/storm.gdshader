@@ -8,14 +8,15 @@ render_mode blend_disabled;
 
 uniform vec2 size = vec2(951.0, 669.0);
 uniform vec4 tint : source_color = vec4(0.4, 0.7, 1.0, 1.0);
-uniform int attribute = 16; // light and the divine keep the storm and its rays alone
+uniform int attribute = 16;
 uniform float age = 0.0; // 0 to 1 over the whole scene
 uniform vec2 middle = vec2(0.5, 0.46); // of the storm
 uniform float mirrored = 0.0; // 1: the opponent's turns the other way
 
+const vec3 GOLDEN_SHADE = vec3(1.0, 0.85, 0.65); // yellow light darkens to amber, not to olive
 const float TWIST = 2.6;
 const float RAYS = 9.0;
-const float STORM_BESIDE = 0.3; // how much of the storm is left beside another power
+const float STORM_BESIDE = 0.3; // how much of the storm is seen beside the power
 
 void fragment() {
 	float shorter = min(size.x, size.y);
@@ -28,10 +29,10 @@ void fragment() {
 	float arms = cloud(wound * vec2(1.3, 3.6) + 4.0);
 	arms *= 0.45 + cloud(wound * 0.9 + 11.0);
 	float storm = smoothstep(0.24, 0.72, arms) * exp(-far * 0.95) * 2.1;
-	bool elemental = attribute == EARTH || attribute == WATER || attribute == FIRE || attribute == WIND || attribute == DARK;
-	storm *= elemental ? STORM_BESIDE : 1.0;
+	storm *= STORM_BESIDE;
 	float heart = exp(-far * far * 1.3);
 	vec3 rich = tint.rgb * tint.rgb * 0.9 + tint.rgb * 0.12;
+	rich *= attribute == RADIANT || attribute == DIVINE ? GOLDEN_SHADE : vec3(1.0);
 	vec3 color = rich * (storm * 0.85 + heart * 0.5) + mix(tint.rgb, vec3(1.0), 0.4) * pow(storm, 3.0) * 0.16;
 	vec2 power = power_of(attribute, p, age) * smoothstep(0.0, 0.12, age);
 	color += rich * power.x * 1.25 + core_of(attribute, tint.rgb) * power.y * 0.9;

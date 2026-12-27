@@ -13,7 +13,7 @@ const BESIDE := [54.0, 3]
 const BELOW := [36.0, 2]
 const SMALLEST := 20.0
 const FACTS_FOLLOW := 0.8 # what stands around a long name shrinks no further than to this share of its usual size
-const UNBROKEN := "\u00a0" # the space in "Number 39"
+const UNBROKEN := "\u00a0" # the space in "Number 39" and before a dash
 const STEP := 2.0 # by which the letters shrink until the name fits
 const LINE := 1.06 # by the size of the name's letters
 ## Sizes and distances of all else, by `_unit`: the size of the name's letters, or a little more under a long name.
@@ -75,8 +75,8 @@ func _init(color: Color, to_right: bool) -> void:
 ## Lays it out in a column `width` wide, `form` is BESIDE or BELOW; its size is known afterwards.
 func fill(event: Dictionary, width: float, form: Array) -> void:
 	size.x = width
-	var numbered := RegEx.create_from_string(" (?=\\d)")
-	var lines := _broken(numbered.sub(String(event.name).to_upper(), UNBROKEN, true), width, form)
+	var bound := RegEx.create_from_string(" (?=\\d|- )")
+	var lines := _broken(bound.sub(String(event.name).to_upper(), UNBROKEN, true), width, form)
 	_unit = maxf(_letters, form[0] * FACTS_FOLLOW)
 	_add(_kind_of(event), KIND_ROW)
 	for line in lines:

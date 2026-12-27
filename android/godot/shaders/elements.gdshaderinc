@@ -6,9 +6,12 @@ const int EARTH = 1;
 const int WATER = 2;
 const int FIRE = 4;
 const int WIND = 8;
+const int RADIANT = 16; // Light, whose name the shader language keeps for itself
 const int DARK = 32;
-const float WAVES = 5.0;
-const float WAVE_CALM = 0.005; // the smaller, the finer the nets
+const int DIVINE = 64;
+const float BEAMS = 13.0; // of light around the circle, and finer ones between them
+const float FINE_BEAMS = 47.0;
+const float HALO = 0.62; // the radius of the ring of light
 const float ROCKS = 11.0; // side by side around the circle
 const float BOLTS = 6.0;
 const float BOLTS_A_SCENE = 13.0; // how often they strike anew
@@ -27,35 +30,57 @@ float cloud(vec2 p) {
 	return noise(p) * 0.5 + noise(p * 2.1 + 3.7) * 0.3 + noise(p * 4.3 + 9.1) * 0.2;
 }
 
-// Tongues of fire that lick up from below, higher at the sides than behind the monster.
-vec2 flames(vec2 p, float age) {
-	float rise = age * 7.0;
-	float bend = (noise(vec2(p.x * 1.4, p.y * 1.1 + rise * 0.6)) - 0.5) * 0.7;
-	float tongues = cloud(vec2((p.x + bend) * 2.6, p.y * 1.05 + rise));
-	float inner = cloud(vec2((p.x - bend) * 5.5 + 7.0, p.y * 2.0 + rise * 1.7));
-	float high = 1.05 - p.y - min(abs(p.x), 1.4) * 0.55;
-	float heat = tongues * 1.9 - high * 0.62;
-	float body = smoothstep(0.1, 0.45, heat);
-	// Darker lanes run up between the tongues; their hearts are hot.
-	float lanes = smoothstep(0.25, 0.7, inner);
-	float core = smoothstep(0.35, 1.25, heat) * lanes;
-	return vec2(body * (0.12 + lanes * 0.85), core * core * 1.1);
+// One wall of fire tongues in clear steps, like a drawn one: x how much of it is here, y its hot heart. It stands on the
+// lower edge and is `high`.
+vec2 fire_wall(vec2 p, float rise, float high) {
+	float bend = (noise(vec2(p.x * 2.2, p.y * 1.6 + rise * 0.7)) - 0.5) * 0.34;
+	float x = p.x + bend * smoothstep(1.0, 0.0, p.y);
+	float tongue = noise(vec2(x * 4.6, p.y * 0.7 + rise)) * 0.7 + noise(vec2(x * 10.0 + 3.0, p.y * 1.3 + rise * 1.6)) * 0.3;
+	float heat = tongue * 1.7 - max(1.0 - p.y, 0.0) / high * 0.95 - 0.08;
+	float body = smoothstep(0.1, 0.13, heat) * 0.4 + smoothstep(0.32, 0.35, heat) * 0.3 + smoothstep(0.52, 0.55, heat) * 0.3;
+	return vec2(body, smoothstep(0.74, 0.77, heat) * 0.55 + smoothstep(0.96, 0.99, heat) * 0.45);
 }
 
-// Nets of light that sway as on the ground of a clear sea, brighter toward its surface.
-vec2 waters(vec2 p, float age) {
-	vec2 spot = mod(p * 3.0, TAU) - 250.0;
-	vec2 sway = spot;
-	float bright = 1.0;
-	for (float wave = 1.0; wave <= WAVES; wave++) {
-		float time = (age * 3.2 + 9.0) * (1.0 - 3.5 / wave);
-		sway = spot + vec2(cos(time - sway.x) + sin(time + sway.y), sin(time - sway.y) + cos(time + sway.x));
-		bright += 1.0 / length(spot / vec2(sin(sway.x + time), cos(sway.y + time)) * WAVE_CALM);
+// Two walls of fire leap up, one behind the other, higher at the sides than behind the monster.
+vec2 flames(vec2 p, float age) {
+	float sides = min(p.x * p.x, 2.0) * 0.35;
+	vec2 behind = fire_wall(vec2(p.x * 0.8 + 5.0, p.y), age * 4.0, 1.9 + sides);
+	vec2 before = fire_wall(p, age * 6.5, 1.15 + sides);
+	float glow = smoothstep(-1.2, 1.2, p.y) * 0.14;
+	return vec2(max(glow + behind.x * 0.32, before.x), before.y * smoothstep(1.9, 0.9, p.y));
+}
+
+// How near the seams of a net of cells `p` lies: 0 on a seam. The cells wander with `time`.
+float net_seam(vec2 p, float time) {
+	vec2 cell = floor(p);
+	float nearest = 9.0;
+	float second = 9.0;
+	for (float i = -1.0; i <= 1.0; i++) {
+		for (float j = -1.0; j <= 1.0; j++) {
+			vec2 other = cell + vec2(i, j);
+			vec2 wander = 0.5 + 0.38 * sin(time + TAU * vec2(hash(other), hash(other + 4.7)));
+			float apart = length(p - other - wander);
+			second = min(second, max(apart, nearest));
+			nearest = min(nearest, apart);
+		}
 	}
-	float net = min(pow(abs(1.17 - pow(bright / WAVES, 1.4)), 8.0), 1.3);
-	float swell = cloud(vec2(p.x * 0.7 + age * 1.1, p.y * 2.4 + sin(p.x * 2.0 + age * 5.0) * 0.4));
+	return second - nearest;
+}
+
+// Under a clear sea: nets of light in clean lines, near and far, and shafts that fall from the surface.
+vec2 waters(vec2 p, float age) {
 	float near_top = smoothstep(1.3, -1.1, p.y);
-	return vec2(smoothstep(0.25, 0.8, swell) * 0.45 + net * (0.3 + near_top * 0.7), net * net * (0.1 + near_top * 0.6));
+	vec2 sway = vec2(noise(p * 1.6 + age * 1.5), noise(p * 1.6 + 7.0 - age * 1.2)) * 0.7;
+	float close = net_seam(p * vec2(1.7, 2.3) + sway + vec2(0.0, age * 0.8), age * 6.0);
+	float away = net_seam(p * vec2(3.4, 4.8) + sway * 1.6 + 9.0, age * 5.0 + 2.0);
+	float thick = mix(0.03, 0.12, noise(p * 2.2 + age));
+	float lines = smoothstep(thick, thick * 0.4, close);
+	float veil = smoothstep(0.45, 0.0, close);
+	float fine = smoothstep(0.09, 0.03, away);
+	float lean = p.x + p.y * 0.38;
+	float shafts = smoothstep(0.45, 0.62, noise(vec2(lean * 2.6 + age * 0.5, 2.0))) * smoothstep(0.9, -0.9, p.y);
+	float depth = smoothstep(0.35, 0.65, noise(vec2(p.x * 0.8 + age * 1.1, p.y * 2.2)));
+	return vec2(0.16 + depth * 0.16 + veil * 0.22 + fine * 0.3 * near_top + shafts * 0.38 + lines * 0.4, lines * (0.25 + near_top * 0.65));
 }
 
 // Long blades of air that sweep across in a bow.
@@ -122,9 +147,33 @@ vec2 shadows(vec2 p, float age) {
 	return vec2(smoothstep(0.4, 0.8, smoke) * 0.6 + bolts * 0.55, bolts * bolts * 0.35);
 }
 
+// One fan of beams: some broad, some thin, each with a clear edge.
+float beams(float turn, float count, float seed) {
+	float place = turn * count;
+	float beam = mod(floor(place), count);
+	float wide = mix(0.12, 0.46, hash(vec2(beam, seed)));
+	float across = abs(fract(place) - 0.5);
+	return smoothstep(wide, wide * 0.72, across) * mix(0.35, 1.0, hash(vec2(beam + 0.5, seed)));
+}
+
+// A sun rises behind the monster: fans of beams that turn against each other, and rings of light around it.
+vec2 dawn(vec2 p, float age) {
+	float far = length(p);
+	float turn = atan(p.y, p.x) / TAU + 0.5;
+	float broad = beams(turn + age * 0.05, BEAMS, 1.0);
+	float fine = beams(turn - age * 0.04, FINE_BEAMS, 2.0);
+	float reach = smoothstep(0.12, 0.5, far) * exp(-far * 0.55);
+	float ring = HALO + age * 0.12;
+	float halo = smoothstep(0.012, 0.004, abs(far - ring)) + 0.5 * smoothstep(0.006, 0.002, abs(far - ring * 1.12));
+	float ticks = smoothstep(0.5, 0.42, abs(fract(turn * 72.0 + age * 2.0) - 0.5) * 2.0) * smoothstep(0.02, 0.012, abs(far - ring * 1.06));
+	float sun = exp(-far * far * 5.0);
+	return vec2(broad * reach * 0.75 + fine * broad * reach * 0.4 + sun * 0.7 + exp(-abs(far - ring) * 14.0) * 0.3,
+			broad * fine * reach * 0.3 + (halo + ticks * 0.6) * 0.7 + sun * 0.35);
+}
+
 // The colour of the hot core.
 vec3 core_of(int attribute, vec3 tint) {
-	return attribute == FIRE ? vec3(1.0, 0.62, 0.12) : mix(tint, vec3(1.0), 0.6);
+	return attribute == FIRE ? vec3(1.0, 0.54, 0.1) : mix(tint, vec3(1.0), 0.6);
 }
 
 vec2 power_of(int attribute, vec2 p, float age) {
@@ -137,6 +186,9 @@ vec2 power_of(int attribute, vec2 p, float age) {
 			return flames(p, age);
 		case WIND:
 			return gusts(p, age);
+		case RADIANT:
+		case DIVINE:
+			return dawn(p, age);
 		case DARK:
 			return shadows(p, age);
 	}

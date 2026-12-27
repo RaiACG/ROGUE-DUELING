@@ -7,7 +7,7 @@ extends Control
 const STAGE := preload("res://shaders/reveal.gdshader")
 ## Where the pane lies along the display's longer side.
 const EDGES_WIDE := Vector2(0.4, 0.95)
-const EDGES_TALL := Vector2(0.06, 0.66)
+const EDGES_TALL := Vector2(0.05, 0.6)
 ## The middle of the monster, as shares of the display.
 const MIDDLE_WIDE := Vector2(0.68, 0.48)
 const MIDDLE_TALL := Vector2(0.5, 0.36)
@@ -20,9 +20,10 @@ const BURST_HEIGHT := 0.68
 const OPEN_TIME := 0.18
 const GROW_TIME := 0.3
 const GROW_FROM := 0.78
+const PANE_TIME := 0.25 # in which a pane appears whose artwork arrived late
 const DRIFT := 1.05 # how large it has grown when it leaves
 ## The title: the width of its column, its distance from the sides and where it ends, as shares of the display.
-const TITLE_WIDE := 0.37
+const TITLE_WIDE := 0.345
 const TITLE_TALL := 0.88
 const TITLE_MARGIN := 0.05
 const TITLE_END := 0.94
@@ -47,7 +48,6 @@ func _init(hud: Hud, event: Dictionary, color: Color) -> void:
 	_storm.set_look("mirrored", float(_foe))
 	_look.set_shader_parameter("storm", _storm.get_texture())
 	_storm.set_look("attribute", Strikes.attribute_of(int(event.attribute)))
-	_look.set_shader_parameter("picture", hud.art.texture(int(event.code)))
 	_look.set_shader_parameter("window", Hud.window_uniform(int(event.code)))
 	_look.set_shader_parameter("mirrored", float(_foe))
 	_stage.material = _look
@@ -75,8 +75,10 @@ func play(event: Dictionary, time: float) -> void:
 	tween.tween_method(_set_age, 0.0, 1.0, time)
 	tween.tween_method(_set_open, 0.0, 1.0, OPEN_TIME)
 	var picture := _standing(int(event.code), view)
-	_look.set_shader_parameter("pane", 0.0 if picture else 1.0)
-	if picture:
+	_look.set_shader_parameter("pane", 0.0)
+	if not picture:
+		_fill_pane(int(event.code))
+	else:
 		add_child(picture)
 		picture.position = view * middle - picture.size / 2
 		if picture is LivingCard:
@@ -92,6 +94,20 @@ func play(event: Dictionary, time: float) -> void:
 	tween.tween_method(_set_open, 1.0, 0.0, OPEN_TIME).set_delay(time - OPEN_TIME)
 	tween.tween_property(self, "modulate:a", 0.0, OPEN_TIME).set_delay(time - OPEN_TIME)
 	tween.chain().tween_callback(queue_free)
+
+
+# The pane shows its artwork; until its scan is there the power of the attribute stands alone.
+func _fill_pane(code: int) -> void:
+	var picture := _hud.art.texture(code)
+	var late := not _hud.art.is_ready(code)
+	while not _hud.art.is_ready(code):
+		await _hud.art.changed
+		picture = _hud.art.texture(code)
+	_look.set_shader_parameter("picture", picture)
+	if late:
+		create_tween().tween_property(_look, "shader_parameter/pane", 1.0, PANE_TIME)
+	else:
+		_look.set_shader_parameter("pane", 1.0)
 
 
 func _rest_table(rests: bool) -> void:
