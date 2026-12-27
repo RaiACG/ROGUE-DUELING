@@ -45,7 +45,10 @@ const MAX_TITLE := 54.0
 const LETTER := 0.8
 const HEAD_LETTERS := 32.0
 ## Where the opponent's name stands on an upright versus screen, as a share of its height.
-const FAR_NAME := 0.36
+const FAR_NAME := 0.33
+## The most of the width that a duelist's name takes, on an upright display and on a wide one.
+const TALL_NAME := 0.78
+const WIDE_NAME := 0.5
 const BACK_SIZE := Vector2(56, 50)
 const CARD_WIDTH := 128.0
 const DECK_BUTTON := Vector2(124, 46)
@@ -567,25 +570,13 @@ func _on_art_changed(code: int) -> void:
 
 # The player's deck is named at the bottom left, the CPU's at the top right.
 func _name_fighter(deck: Dictionary, index: int) -> void:
-	var color := BLUE if index == 0 else RED
-	var align := HORIZONTAL_ALIGNMENT_LEFT if index == 0 else HORIZONTAL_ALIGNMENT_RIGHT
+	var right := index == 1
+	var edge := size.x - _safe.end.x if right else _safe.position.x
+	var plate := FighterPlate.new(_hud, deck, RED if right else BLUE, right, edge, _safe.size.x * (TALL_NAME if _tall() else WIDE_NAME))
 	# Upright, the opponent's name stands below their face.
-	var far_top := _safe.position.y + (_safe.size.y * FAR_NAME if _tall() else 8.0)
-	var top := _safe.end.y - 72 if index == 0 else far_top
-	var toward := -1.0 if index == 0 else 1.0
-	for line: Array in [[deck.title, 28, Color.WHITE, 0.0], [deck.subtitle, 14, color.lightened(0.4), 36.0]]:
-		var label := _hud.text_label(line[0], line[1], line[2])
-		if line[3] == 0.0:
-			label.add_theme_font_override("font", _hud.headline)
-		label.add_theme_constant_override("outline_size", 8)
-		label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
-		label.horizontal_alignment = align
-		label.size = Vector2(_safe.size.x - 2 * MARGIN, 30)
-		var rest := Vector2(_safe.position.x + MARGIN, top + line[3])
-		label.position = rest + Vector2(toward * _safe.size.x, 0)
-		add_child(label)
-		label.create_tween().tween_property(label, "position", rest, 0.4).set_delay(0.15) \
-				.set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	var far_top := _safe.position.y + (_safe.size.y * FAR_NAME if _tall() else 0.0)
+	add_child(plate)
+	plate.come(Vector2(size.x - plate.size.x if right else 0.0, far_top if right else _safe.end.y - plate.size.y), right)
 
 
 # --- Over-Frame gallery ---

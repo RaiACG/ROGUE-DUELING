@@ -58,6 +58,7 @@ chip, to judge the animations in motion. It runs when either file changes, and i
 | `chain_scene.gd`, `steel_chain.gd`                 | The cards of a chain, bound by steel                                            |
 | `boss_entrance.gd`                                 | A boss of the roguelike steps out of the dark before the duel                   |
 | `tossed.gd`, `die_throw.gd`                       | What is thrown before the camera: the coin and the die of an effect             |
+| `fighter_plate.gd`                                | A duelist's name on its plate as the two crash together before a duel           |
 | `coin_toss.gd`, `outcome.gd`                       | A duel's start and end: the coin that decides who begins, YOU WIN! and YOU LOSE |
 | `aim_line.gd`, `sweeping_word.gd`, `final_blow.gd` | An attack: its line to the target, DIRECT ATTACK, the last blow's ribbons       |
 | `flying_number.gd`                                 | Life Points that slam onto the table and fly into their plate                   |

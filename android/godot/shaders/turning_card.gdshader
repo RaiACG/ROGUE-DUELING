@@ -3,7 +3,7 @@
 shader_type canvas_item;
 
 uniform sampler2D face : source_color, filter_linear_mipmap;
-uniform float angle = 0.0; // 0 shows the back, PI the face
+uniform float angle = 1.5708; // 0 shows the back, PI the face; seen from its edge there is nothing (Hud.warm_up)
 uniform vec2 size = vec2(100.0, 146.0);
 
 const float EYE = 2.4; // how far away it is seen from, in widths of the card

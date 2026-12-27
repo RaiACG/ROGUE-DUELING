@@ -116,7 +116,7 @@ static func _soft_dot() -> GradientTexture2D:
 func warm_up(at: Vector3, picture: Texture2D) -> void:
 	for shader: Shader in [
 		RING, BEAM, CIRCLE, SLASH, SPIRIT, VORTEX, STREAK, STREAM, SLAM, DOME, BLAST, SWORDS, HIT, NOVA, ARCS, BOLT,
-		AimLine.SHADER, LightTail.SHADER,
+		AimLine.SHADER, LightTail.SHADER, CoinToss.SHADER, DieThrow.SHADER,
 	]:
 		shader_quad(shader, Vector2.ONE * UNSEEN, Color.BLACK, WARM_TIME).position = at
 	shatter(Transform3D(Basis.from_scale(Vector3.ONE * UNSEEN), at), picture, Color.BLACK)

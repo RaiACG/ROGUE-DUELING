@@ -29,6 +29,7 @@ const SEAL := preload("res://shaders/seal.gdshader")
 ## What scenes over the table are drawn with: prepared at the first duel's start, or the picture would stand still when the
 ## first ace, seal or result comes.
 const SCENE_SHADERS: Array[Shader] = [
+	TurningCard.LOOK,
 	SPOTLIGHT, SEAL, MonsterReveal.STAGE, LivingCard.LOOK, ScreenFx.IMPACT, PhaseBanner.SHADER, TargetLock.LOCK, Outcome.SHADER,
 	PackOpening.PACK, PackOpening.LIGHT, RunScreen.EMBERS,
 ]

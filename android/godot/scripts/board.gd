@@ -116,6 +116,7 @@ const LAID_TIME := 0.5
 const LAID_LIGHT := Color(0.45, 0.6, 1.0)
 const TURN_UP_ARC := 1.2
 const TURN_UP_FLASH := 0.5
+const ACTIVATED_FLASH := 0.6
 const TURN_UP_RING := 4.6
 ## A Deck is shuffled.
 const SHUFFLE_CARDS := 6
@@ -729,7 +730,7 @@ func _on_chain(event: Dictionary) -> void:
 	var at := Places.spot(int(event.at.p), int(event.at.l), int(event.at.s))
 	var card := _card_from(event.at)
 	if card and int(event.at.l) != Places.HAND:
-		card.flash(0.5)
+		card.flash(0.5, ACTIVATED_FLASH)
 		effects.circle(at, 3.6, color, PLAIN_SEAL * 2, 1.2)
 		arena.react(at, color, EFFECT_WAVE)
 		if int(event.type) & SPELL:
