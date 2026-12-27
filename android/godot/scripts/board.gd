@@ -75,6 +75,8 @@ const ACE_DEBRIS := 40
 ## How long the seal under it is seen before the gate opens.
 const GATE_DELAY := 0.22
 const ACE_TIME := 1.6
+## How far cards step back that cannot be chosen now.
+const NOT_CHOOSABLE_DIM := 0.55
 ## How long Life Points take to fly into their plate, and to be paid.
 const LIFE_PAUSE := FlyingNumber.TIME + 0.05
 ## The burst where a duelist is struck, and that of the blow that ends the duel.
@@ -1220,21 +1222,44 @@ func _sync_pile(player: int, location: int, top: int) -> void:
 func clear_marks() -> void:
 	for card: Card3D in _cards.values():
 		card.glow(Color.TRANSPARENT)
+		card.point_out(false)
+		card.dim(0.0)
 	for cards: Array in _hands + _piles.values():
 		for card: Card3D in cards:
 			card.glow(Color.TRANSPARENT)
+			card.point_out(false)
+			card.dim(0.0)
 	for zone: ShaderMaterial in _zones.values():
 		zone.set_shader_parameter("lit", 0.0)
 
 
 func mark(at: Dictionary, color: Color) -> void:
-	var card := _card_from(at)
-	if int(at.l) & Places.PILES:
-		# The top card stands for its pile.
-		var pile: Array = _piles.get(Places.key(int(at.p), int(at.l), 0), [])
-		card = pile.back() if pile else null
+	var card := _marked_card(at)
 	if card:
 		card.glow(color)
+
+
+## The cards at `places` can be chosen: brackets stand around them, and the others step back: those on the table, and
+## those in the hand when it holds some of them.
+func point_out(places: Array, color: Color) -> void:
+	var others: Array = _cards.values()
+	if places.any(func(at: Dictionary) -> bool: return int(at.l) == Places.HAND):
+		others += _hands[0]
+	for card: Card3D in others:
+		card.dim(NOT_CHOOSABLE_DIM)
+	for at: Dictionary in places:
+		var card := _marked_card(at)
+		if card:
+			card.dim(0.0)
+			card.point_out(true, color)
+
+
+func _marked_card(at: Dictionary) -> Card3D:
+	if not int(at.l) & Places.PILES:
+		return _card_from(at)
+	# The top card stands for its pile.
+	var pile: Array = _piles.get(Places.key(int(at.p), int(at.l), 0), [])
+	return pile.back() if pile else null
 
 
 func light_zone(at: Dictionary, on := true) -> void:

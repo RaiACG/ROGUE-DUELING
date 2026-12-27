@@ -7,9 +7,13 @@ const AURA := preload("res://shaders/aura.gdshader")
 const SMOKE := preload("res://shaders/smoke.gdshader")
 const OUTLINE := preload("res://shaders/outline.gdshader")
 const EDGE := preload("res://shaders/card_edge.gdshader")
+const POINTER := preload("res://shaders/pointer.gdshader")
 const SHADOW := preload("res://shaders/card_shadow.gdshader")
 const SHADOW_SCALE := Vector2(1.36, 1.25)
 const GLOW_SCALE := Vector2(1.42, 1.3)
+const POINTER_SCALE := Vector2(2.0, 1.7)
+const POINTER_HEIGHT := 0.04
+const POINT_TIME := 0.22
 const AURA_SCALE := Vector2(1.5, 1.36)
 const MIST := preload("res://art/sanctum/mist.webp")
 const SMOKE_SCALE := Vector2(1.95, 1.65)
@@ -27,6 +31,7 @@ const LYING_HEIGHT := 0.3
 static var _quad: QuadMesh
 static var _glow_quad: QuadMesh
 static var _aura_quad: QuadMesh
+static var _pointer_quad: QuadMesh
 static var _smoke_quad: QuadMesh
 static var _shadow_quad: QuadMesh
 static var _edge_mesh: BoxMesh
@@ -50,6 +55,8 @@ var _shadow: MeshInstance3D
 # The smoke of a set card, or null.
 var _smoke: MeshInstance3D
 var _drift: Tween
+# The brackets around a card the player may choose, or null.
+var _pointer: MeshInstance3D
 
 
 ## The picture on its face now.
@@ -210,6 +217,34 @@ func glow(color: Color) -> void:
 	_glow_mesh.visible = color.a > 0
 	_glow.set_shader_parameter("tint", color)
 	_front.set_shader_parameter("sheen", 0.35 if color.a > 0 else 0.0)
+
+
+## Brackets around a card that the player may choose.
+func point_out(on: bool, color := Color.WHITE) -> void:
+	if _pointer:
+		_pointer.queue_free()
+		_pointer = null
+	if not on:
+		return
+	if not _pointer_quad:
+		_pointer_quad = QuadMesh.new()
+		_pointer_quad.size = Places.CARD * POINTER_SCALE
+	var look := ShaderMaterial.new()
+	look.shader = POINTER
+	look.set_shader_parameter("tint", color)
+	look.set_shader_parameter("card", Places.CARD / 2)
+	look.set_shader_parameter("size", _pointer_quad.size / 2)
+	look.set_shader_parameter("shown", 0.0)
+	# After everything else on the table.
+	look.render_priority = 1
+	_pointer = MeshInstance3D.new()
+	_pointer.mesh = _pointer_quad
+	_pointer.material_override = look
+	# On the side that is up.
+	_pointer.position.z = POINTER_HEIGHT * signf(global_basis.z.y)
+	add_child(_pointer)
+	_pointer.create_tween().tween_property(look, "shader_parameter/shown", 1.0, POINT_TIME) \
+			.set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 
 
 ## Lays the glow behind the card, so that it does not shine over what is wrapped around it.

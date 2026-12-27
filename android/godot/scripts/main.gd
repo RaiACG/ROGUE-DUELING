@@ -611,8 +611,7 @@ func _show_ask(ask: Dictionary) -> void:
 			_hud.ask_chain(ask)
 		"cards":
 			if not ask.get("sheet") and options.all(func(option: Dictionary) -> bool: return _on_table(option.at)):
-				for option: Dictionary in options:
-					_board.mark(option.at, CHOOSABLE)
+				_board.point_out(options.map(func(option: Dictionary) -> Dictionary: return option.at), CHOOSABLE)
 				_ask_on_table()
 			else:
 				_hud.ask_cards(ask)
