@@ -596,12 +596,15 @@ def install(g) -> None:
             storage.clear_run(slot)
             return None
         if r:
+            from feedback_update import drop_retired_curses
+
             normalize_pack_references(r)
             if r.get("challenge_level", 0) >= 6:
                 r.setdefault("persistent_curses", list(r.get("curses", [])))
             shop_rewards.normalize_run(r)
             # Retire removed relics without invalidating an existing run.
             ar.drop_removed(r)
+            drop_retired_curses(r)
             ar.reconcile_turn_order(r)
             if r.get("stage") == "shop":
                 settle_lp_refunds(
@@ -1931,9 +1934,6 @@ def install(g) -> None:
             duel_run,
             1 if owns(duel_run, "rulebook") else 5 + amount(duel_run, "opening"),
         )
-        # Tag applies the merged boss curses to the team's shared opening hand.
-        if run.get("history_mode") != "tag":
-            hand0 = challenge_levels.curse_opening_hand(run, hand0)
         hand1 = ar.opening(
             mirror, 1 if owns(duel_run, "rulebook") else 5 + amount(mirror, "opening")
         )

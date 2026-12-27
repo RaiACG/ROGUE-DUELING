@@ -50,6 +50,19 @@ def test_loading_fills_in_fields_added_by_later_versions(run):
     )
 
 
+def test_loading_takes_a_retired_curse_out_of_the_run(run):
+    run["curses"] = ["short_handed", "tax"]
+    run["persistent_curses"] = ["short_handed"]
+    run["next_boss"] = {"curses": ["short_handed", "drain"]}
+    run["route_curses"] = {"7": ["short_handed"]}
+    g.save(run)
+    loaded = g.load_run(storage.active_slot())
+    assert loaded["curses"] == ["tax"]
+    assert loaded["persistent_curses"] == []
+    assert "short_handed" not in loaded["next_boss"]["curses"]  # drawn anew
+    assert loaded["route_curses"] == {"7": []}
+
+
 def test_save_writes_only_inside_the_save_folder(run, save_dir):
     g.save(run)
     assert (save_dir / "run.json").exists()

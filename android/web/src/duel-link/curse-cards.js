@@ -9,7 +9,6 @@ export const CURSE_CARDS = {
   enemy_power: 10012614, // Banner of Courage
   drain: 73599290, // Soul Drain
   brittle: 12117532, // Shattered Axe
-  short_handed: 17375316, // Confiscation
   exposed: 41925941, // Bark of Dark Ruler
   no_recovery: 84970821, // Curse of Darkness
   mirror_stats: 79161790, // Inverse Universe

@@ -764,6 +764,9 @@ artifact(
     "draw",
 )
 
+# Curses that older saves may still hold. Thin Ranks took cards from the opening hand (user, 2026-12-27: no fun to be hit
+# with).
+RETIRED_CURSES = frozenset({"short_handed"})
 CURSES = {
     "relic_seal": (
         "Relic Seal",
@@ -785,10 +788,6 @@ CURSES = {
         "You start this Duel with 1000 fewer LP (min. 2000).",
     ),
     "brittle": ("Brittle Guard", "Monsters you control lose 100 ATK and 200 DEF."),
-    "short_handed": (
-        "Thin Ranks",
-        "Your opening hand contains 2 fewer cards (min. 0).",
-    ),
     "exposed": (
         "Open Wound",
         "During this Duel, battle damage you take is increased by 50%.",

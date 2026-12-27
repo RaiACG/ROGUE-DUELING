@@ -98,12 +98,6 @@ def curse_scale(run: Run):
     return 2 if run.get("challenge_level", 0) >= AMPLIFIED_LEVEL else 1
 
 
-def curse_opening_hand(run: Run, hand):
-    """Opening hand size after the 'short_handed' curse (2 fewer cards per copy, 3 from Level 2)."""
-    penalty = 3 if run.get("challenge_level", 0) >= 2 else 2
-    return max(0, int(hand) - penalty * run.get("curses", []).count("short_handed"))
-
-
 def curse_description(run: Run, key: str, default):
     """Text of curse `key` for this run: the amplified wording from Level 2 up, else `default`."""
     if run.get("challenge_level", 0) < AMPLIFIED_LEVEL:
@@ -119,7 +113,6 @@ def curse_description(run: Run, key: str, default):
         "mercy": "Battle damage your opponent takes is reduced to one third (rounded down).",
         "drain": "You start this Duel with 2000 fewer LP (min. 1000).",
         "brittle": "Monsters you control lose 200 ATK and 400 DEF.",
-        "short_handed": "Your opening hand contains 3 fewer cards (min. 0).",
         "exposed": "During this Duel, battle damage you take is doubled.",
         "fireproof_vest": "During this Duel, your opponent takes no effect damage.",
         "spell_jammer": "You must pay 600 LP to activate a Spell Card.",

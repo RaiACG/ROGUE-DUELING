@@ -2037,14 +2037,11 @@ class TagCampaign:
         self.shared["mirrored_relics"] = combined.get("mirrored_relics", [])
         self.sync()
 
-        from challenge_levels import curse_opening_hand
-
-        draw = curse_opening_hand(combined, max(c["draw"] for c in configurations))
         self.duel = {
             "teams": [[c["teams"][t] for c in configurations] for t in (0, 1)],
             "lp": min(c["lp"] for c in configurations),
             "enemyLP": max(c["enemyLP"] for c in configurations),
-            "draw": draw,
+            "draw": max(c["draw"] for c in configurations),
             "enemyDraw": max(c["enemyDraw"] for c in configurations),
             "seed": self.rng.randrange(1, 2**31),
             "passives": passives.script(combined),

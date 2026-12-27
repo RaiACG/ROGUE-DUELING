@@ -95,6 +95,23 @@ def dedupe_curses(curses, challenge_level=0, per_encounter: bool = False):
     return out
 
 
+def drop_retired_curses(run: Run) -> None:
+    """Takes RETIRED_CURSES out of a loaded run. A coming boss left with too few draws its curses anew."""
+    from content import RETIRED_CURSES
+
+    planned = run.get("next_boss") or {}
+    for curses in (
+        run.get("curses"),
+        run.get("persistent_curses"),
+        planned.get("curses"),
+        *(run.get("route_curses") or {}).values(),
+    ):
+        if curses:
+            curses[:] = [key for key in curses if key not in RETIRED_CURSES]
+    if run.get("boss_curse") in RETIRED_CURSES:
+        run["boss_curse"] = None
+
+
 def ritual_curse_block(deck, challenge_level=0):
     """Curses a boss with this deck never rolls. Below LVL 2 No Specials Allowed stops both players, so a deck holding
     Ritual Spells could never use them (Discord 2026-11-06, Kemo; user's call). From LVL 2 it only stops the player.

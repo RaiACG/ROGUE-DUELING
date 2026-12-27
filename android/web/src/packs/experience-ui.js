@@ -181,7 +181,6 @@ export function curseDescription(content, key, level = 0) {
           "Battle damage your opponent takes is reduced to one third (rounded down).",
         drain: "You start this Duel with 2000 fewer LP (min. 1000).",
         brittle: "Monsters you control lose 200 ATK and 400 DEF.",
-        short_handed: "Your opening hand contains 3 fewer cards (min. 0).",
         exposed: "During this Duel, battle damage you take is doubled.",
         fireproof_vest:
           "During this Duel, your opponent takes no effect damage.",
@@ -238,7 +237,6 @@ const CURSE_ICONS = {
   spell_jammer: "cancel-out-effect",
   trap_jammer: "cancel-out-effect",
   monster_jammer: "cancel-out-effect",
-  short_handed: "hand-destruction",
   mercy: "restrict-attack",
   relic_seal: "cancel-out-effect",
   time_limit: "spell-counter",
