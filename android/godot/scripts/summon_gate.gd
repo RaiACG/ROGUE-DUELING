@@ -15,6 +15,7 @@ const GATES := {
 	Bursts.PENDULUM: [preload("res://shaders/gate_pendulum.gdshader"), Color(0.5, 1.0, 0.85), 0.0],
 }
 const CARD := preload("res://shaders/gate_card.gdshader")
+const STAR := preload("res://art/gates/star.webp")
 const TIME := 1.7
 const OPEN_TIME := 0.24
 const FADE_TIME := 0.38
@@ -93,6 +94,7 @@ func _init(kind: int, level: int, arrows: int) -> void:
 	_look.set_shader_parameter("haze", haze())
 	if kind == Bursts.SYNCHRO:
 		_look.set_shader_parameter("stars_shown", float(level))
+		_look.set_shader_parameter("star", STAR)
 	elif kind == Bursts.LINK:
 		_look.set_shader_parameter("arrows", arrows)
 	_pane.material = _look

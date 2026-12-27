@@ -7,6 +7,7 @@ uniform vec2 centre = vec2(0.5); // where it opens
 uniform sampler2D haze : repeat_enable, filter_linear_mipmap; // cloudy noise that repeats
 
 const float FLASH = 0.86; // the age at which the light begins to take the whole display
+const float BEND = 1.25; // how fast highlights turn white
 
 float hash(float n) {
 	return fract(sin(n * 91.345) * 47453.5453);
@@ -40,6 +41,11 @@ float stars(vec2 p, float speed, float count) {
 	return 0.65 * thin * smoothstep(0.86, 1.0, 1.0 - far) * smoothstep(0.05, 0.6, length(p));
 }
 
+// What gate_picture() shows as `color`: for pictures of things, whose light is bent already.
+vec3 unbent(vec3 color) {
+	return -log(1.0 - min(color, vec3(0.97))) / BEND;
+}
+
 // The picture as it is shown: opening from the monster's place, darker towards the corners, ending in light.
 vec4 gate_picture(vec3 color, vec2 uv, vec3 light) {
 	vec2 p = gate_place(uv);
@@ -47,7 +53,7 @@ vec4 gate_picture(vec3 color, vec2 uv, vec3 light) {
 	float burst = smoothstep(FLASH, 1.0, age);
 	color += light * burst * 3.0 * exp(-length(p) * mix(3.5, 0.0, burst)) + vec3(burst * burst * burst);
 	// Highlights bend towards white instead of being cut off.
-	color = 1.0 - exp(-color * 1.25);
+	color = 1.0 - exp(-color * BEND);
 	float far = length((uv - centre) * size / min(size.x, size.y));
 	float seen = smoothstep(open * 2.4, open * 2.4 - 0.35, far + 0.05 * cloud(uv * 2.0)) * step(0.001, open);
 	return vec4(color, seen);
