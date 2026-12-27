@@ -221,9 +221,10 @@ func dim(amount: float) -> void:
 	_front.set_shader_parameter("dim", amount)
 
 
-func flash(time := 0.35) -> void:
+## `strength`: 1 is all white.
+func flash(time := 0.35, strength := 1.0) -> void:
 	var tween := create_tween()
-	tween.tween_method(_set_flash, 1.0, 0.0, time).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	tween.tween_method(_set_flash, strength, 0.0, time).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 
 
 func _set_flash(value: float) -> void:

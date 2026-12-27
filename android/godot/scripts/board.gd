@@ -109,6 +109,12 @@ const DEAL_LOOK := 0.35
 const DEAL_ARC := 0.8
 const DEAL_PITCH := 0.92
 const DEAL_PITCH_STEP := 0.05
+## The card a duelist draws for their turn.
+const TURN_DRAW_TIME := 0.32
+const TURN_DRAW_LOOK := 0.2
+const TURN_DRAW_FLASH := 0.3
+const TURN_DRAW_RING := 3.4
+const TURN_DRAW_LIGHT := Color(0.55, 0.85, 1.0)
 ## How strongly the arena answers to a plain summon, an effect and a card that breaks; an ace is 1.
 const SUMMON_WAVE := 0.45
 const EFFECT_WAVE := 0.5
@@ -150,6 +156,8 @@ var _materials := {}
 var _offered: Array[Texture2D] = []
 var _entering := false
 var _turn_of := NOBODY
+# Whether this turn's first draw is still to come.
+var _draw_due := false
 # The numbers over the cards of the chain (ChainMark), and whether it has begun to resolve.
 var _chain_marks: Array[ChainMark] = []
 # Each link's colour and place on the table, and the colour of the one that takes effect now (no colour: none does).
@@ -358,6 +366,10 @@ func _on_draw(event: Dictionary) -> void:
 	if _turn_of == NOBODY and Director.shows_cut_ins():
 		await _deal(player, event.codes)
 		return
+	if player == 0 and _turn_of == 0 and _draw_due and event.codes.size() == 1 and Director.shows_cut_ins():
+		_draw_due = false
+		await _draw_for_turn(int(event.codes[0]))
+		return
 	for code: float in event.codes:
 		var card := Card3D.new(art)
 		add_child(card)
@@ -368,6 +380,27 @@ func _on_draw(event: Dictionary) -> void:
 		layout_hand(player, 0.42)
 		await _pause(0.1)
 	await _pause(0.3)
+
+
+# The player's draw of the turn sweeps off the Deck on a ribbon of light and is held up for a look.
+func _draw_for_turn(code: int) -> void:
+	var card := Card3D.new(art)
+	add_child(card)
+	card.transform = place_of(0, Places.DECK, 0, 0)
+	card.show_code(code)
+	_hands[0].append(card)
+	effects.slam(card.global_transform, TURN_DRAW_RING, TURN_DRAW_LIGHT)
+	holds_up_card = true
+	effects.trail(card, TURN_DRAW_LIGHT, TURN_DRAW_TIME)
+	sounds.play("draw")
+	card.travel(camera.deal_place(0, 1), TURN_DRAW_TIME, DEAL_ARC, Tween.EASE_OUT)
+	await _pause(TURN_DRAW_TIME * 0.7)
+	card.flash(TURN_DRAW_LOOK * 2, TURN_DRAW_FLASH)
+	await _pause(TURN_DRAW_TIME * 0.3 + TURN_DRAW_LOOK)
+	sounds.play("card")
+	layout_hand(0, TURN_DRAW_TIME)
+	await _pause(TURN_DRAW_TIME)
+	holds_up_card = false
 
 
 # The opening hand, card by card: the player's own are held up for a look before they go into the hand.
@@ -763,6 +796,7 @@ func _on_turn(event: Dictionary) -> void:
 	sounds.play("turn")
 	arena.show_turn(int(event.p))
 	_turn_of = int(event.p)
+	_draw_due = true
 	hud.turn_banner(_turn_of == 0)
 	await _pause(0.9)
 
