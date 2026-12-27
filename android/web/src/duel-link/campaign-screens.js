@@ -7,7 +7,8 @@
 // `extras` are further buttons there. A section may also have `tasks`: [{text, reward, value, target}]. A page with `find`
 // has a field whose text is sent as [find, text] (`hint` is what it says while empty);
 // one with `search` filters its items by name and shows the first ones, or with `all` every one; `search`
-// narrows the list on the spot. page "deck" lets the player pick from the pool: {pool, selected, min, max}.
+// narrows the list on the spot. `danger` and `won` give the page its colour; with `deal` its cards are dealt face down and
+// turned over. page "deck" lets the player pick from the pool: {pool, selected, min, max}.
 import { levelDescription } from "../campaign/challenge-level.js";
 import {
   loadoutCharacter,
@@ -262,6 +263,8 @@ function rewardScreen({ content, profile, run }) {
     };
   return {
     title: "VICTORY",
+    won: true,
+    deal: true,
     note: victoryNote(run, profile),
     stats: stats(run),
     sections: [
@@ -708,6 +711,7 @@ function endScreen({ content, profile, run }) {
   return {
     title: won ? "RUN COMPLETE" : "RUN OVER",
     danger: !won,
+    won,
     note: won
       ? run.encore_won
         ? "The challenger is defeated."

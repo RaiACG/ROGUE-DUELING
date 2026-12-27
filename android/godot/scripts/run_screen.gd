@@ -52,6 +52,10 @@ const SHRINK := [1.0, 0.93, 0.86, 0.8, 0.74]
 const FADE_HEIGHT := 76.0
 const FADE := Color(0.008, 0.012, 0.03, 0.96)
 
+## The light of a victory: its middle, as a share of the display, and its strength.
+const GLORY_HEART := Vector2(0.5, -0.12)
+const GLORY := 0.6
+const LINES_WIDTH := 460.0 # of a table of numbers
 const RELICS := "RELICS" # the host's button that shows the relics of the run
 
 var _hud: Hud
@@ -77,10 +81,14 @@ func _init(hud: Hud, screen: Dictionary, area: Rect2, scrolled := 0, animated :=
 	_hud = hud
 	_screen = screen
 	_area = area
-	# The cards of a booster come out of it.
-	_animated = animated and not screen.has("pack")
-	_color = Hud.RED if screen.get("danger") else Hud.BLUE
+	# The cards of a booster come out of it, and those of a won duel are dealt.
+	if not animated:
+		screen.erase("deal")
+	_animated = animated and not (screen.has("pack") or screen.has("deal"))
+	_color = Hud.RED if screen.get("danger") else Hud.GOLD if screen.get("won") else Hud.BLUE
 	mouse_filter = MOUSE_FILTER_IGNORE
+	if screen.get("won"):
+		_build_glory()
 	_build_head()
 	var top := HEAD.y + GAP * 2
 	# On a narrow display the run's numbers stand below the title.
@@ -103,7 +111,9 @@ func _init(hud: Hud, screen: Dictionary, area: Rect2, scrolled := 0, animated :=
 	_build_scroll(body)
 	_fill()
 	if screen.has("pack"):
-		_open_pack()
+		_open_pack(screen.pack)
+	elif screen.has("deal"):
+		_open_pack("")
 	if screen.has("gained"):
 		_show_gained()
 	if scrolled:
@@ -115,22 +125,25 @@ func scrolled() -> int:
 	return _scroll.scroll_vertical
 
 
-# Covers the page with the booster its cards come from. The rest of the page appears once they lie there. A page built
-# again, for another display, has its cards on it from the start.
-func _open_pack() -> void:
+# Covers the page with the booster its cards come from. The rest of the page appears once they lie there. Without a
+# `picture` they are dealt onto the open page. A page built again, for another display, has its cards on it at once.
+func _open_pack(picture: String) -> void:
 	var cells: Array[RunCell] = []
 	for cell in _content.get_children():
 		if cell is RunCell and cell.position.y + cell.size.y <= _scroll.size.y:
 			cells.append(cell)
-	var parts := get_children().filter(func(part: Node) -> bool: return part != _scroll)
+	var parts := get_children().filter(func(part: Node) -> bool: return picture and part != _scroll)
 	for part: Control in parts:
 		part.modulate.a = 0.0
-	var opening := PackOpening.new(_hud, _screen.pack, cells, _area)
+	var opening := PackOpening.new(_hud, picture, cells, _area)
 	opening.heard.connect(heard.emit)
 	opening.finished.connect(func() -> void:
 		_screen.erase("pack")
+		_screen.erase("deal")
+		_scroll.let_out(false)
 		for part: Control in parts:
 			part.create_tween().tween_property(part, "modulate:a", 1.0, PackOpening.LEAVE_TIME))
+	_scroll.let_out(true)
 	add_child(opening.backdrop)
 	move_child(opening.backdrop, 0)
 	add_child(opening)
@@ -149,6 +162,18 @@ func _show_gained() -> void:
 
 
 # --- the frame around the list ---
+
+
+# Golden rays from above, behind the page of a victory.
+func _build_glory() -> void:
+	var rays := ColorRect.new()
+	rays.size = _area.end + _area.position
+	rays.mouse_filter = MOUSE_FILTER_IGNORE
+	rays.material = ShaderMaterial.new()
+	rays.material.shader = PackOpening.LIGHT
+	for setting: Array in [["size", rays.size], ["heart", GLORY_HEART], ["tint", Hud.GOLD], ["power", GLORY]]:
+		rays.material.set_shader_parameter(setting[0], setting[1])
+	add_child(rays)
 
 
 func _build_head() -> void:
@@ -434,6 +459,9 @@ func _shares_row(sections: Array, index: int) -> bool:
 
 # Lists a section in `place`, whose height is open; returns where the next section starts.
 func _add_section(section: Dictionary, place: Rect2, before: int) -> float:
+	if section.has("lines"):
+		var wide := minf(place.size.x, LINES_WIDTH)
+		place = Rect2(place.position + Vector2((place.size.x - wide) / 2, 0), Vector2(wide, 0))
 	var left := place.position.x
 	var top := place.position.y
 	if section.get("title"):
@@ -443,7 +471,7 @@ func _add_section(section: Dictionary, place: Rect2, before: int) -> float:
 		top += HEADING_HEIGHT + 4
 	for line: Array in section.get("lines", []):
 		_line(_content, line[0], 15, Rect2(left + 4, top, place.size.x * 0.75, LINE_HEIGHT), Color(1, 1, 1, 0.8))
-		var value := _line(_content, line[1], 15, Rect2(left + 4, top, minf(place.size.x, 420.0) - 8, LINE_HEIGHT), Hud.GOLD)
+		var value := _line(_content, line[1], 15, Rect2(left + 4, top, place.size.x - 8, LINE_HEIGHT), Hud.GOLD)
 		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		top += LINE_HEIGHT
 	for task: Dictionary in section.get("tasks", []):

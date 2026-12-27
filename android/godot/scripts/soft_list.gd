@@ -22,6 +22,13 @@ func _init(place: Rect2, sideways := false) -> void:
 	_bar.changed.connect(queue_redraw)
 
 
+## Whether what is on it may reach out over its edges for now.
+func let_out(on: bool) -> void:
+	clip_children = CLIP_CHILDREN_DISABLED if on else CLIP_CHILDREN_ONLY
+	clip_contents = not on
+	self_modulate.a = 0.0 if on else 1.0
+
+
 func _draw() -> void:
 	var length := size.x if _bar is HScrollBar else size.y
 	var melt := minf(MELT, length / 2)

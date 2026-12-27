@@ -53,6 +53,6 @@ test("a gained relic is told once, also a second copy", async () => {
   host.show();
   host.show();
   const [first, again] = sent.filter(({ t }) => t === "screen");
-  expect(first.gained).toMatchObject([{ name: "Sword", bought: true }]);
+  expect(first.gained).toMatchObject([{ name: "Sword", read: true }]);
   expect(again).not.toHaveProperty("gained");
 });

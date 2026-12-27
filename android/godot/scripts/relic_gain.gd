@@ -2,7 +2,7 @@ class_name RelicGain
 extends Control
 ## A relic the player has just gained, over the page of the run that follows: its picture rises in golden light with its
 ## name and what it does, then it flies to where the run keeps its relics: after a while, which is longer for one that was
-## not bought and so not read before, or at a tap. Several come one after the other.
+## not read before, or at a tap. Several come one after the other.
 
 signal heard(sound: String, pitch: float, volume: float)
 
@@ -23,7 +23,7 @@ const ENTER_TIME := 0.45
 const WORDS_LATE := 0.18
 const LIGHT := 0.85
 const FLARE := 1.9
-const STAY := 1.7 # when bought
+const STAY := 1.7 # when read before
 const READ := 5.0
 const FLY_TIME := 0.42
 const SHADE := Color(0.0, 0.004, 0.016, 0.86)
@@ -39,7 +39,7 @@ var _words: Control
 var _leaving: Tween
 
 
-## `relics`: the items of the host, each with `bought`.
+## `relics`: the items of the host, each with `read`: whether the player has read it before.
 func _init(hud: Hud, relics: Array, area: Rect2, goal: Vector2) -> void:
 	_hud = hud
 	_relics = relics
@@ -77,14 +77,15 @@ func _show(relic: Dictionary) -> void:
 	_words = _written(relic, top + picture.y + GAP)
 	add_child(_words)
 	var tween := create_tween().set_parallel()
-	tween.tween_property(_stage, "position:y", top, ENTER_TIME).from(top + RISE).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	tween.tween_property(_stage, "position:y", top, ENTER_TIME).from(top + RISE) \
+			.set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 	tween.tween_property(_stage, "scale", Vector2.ONE, ENTER_TIME).from(Vector2.ONE * 0.6).set_ease(Tween.EASE_OUT) \
 			.set_trans(Tween.TRANS_BACK)
 	tween.tween_property(_stage, "modulate:a", 1.0, ENTER_TIME * 0.4).from(0.0)
 	tween.tween_property(_words, "modulate:a", 1.0, ENTER_TIME).from(0.0).set_delay(WORDS_LATE)
 	tween.tween_method(_shine, FLARE, LIGHT, ENTER_TIME * 2)
 	_leaving = create_tween()
-	_leaving.tween_callback(_leave).set_delay(ENTER_TIME + (STAY if relic.bought else READ))
+	_leaving.tween_callback(_leave).set_delay(ENTER_TIME + (STAY if relic.read else READ))
 
 
 func _framed(relic: Dictionary, room: Vector2) -> Control:
@@ -108,7 +109,8 @@ func _written(relic: Dictionary, top: float) -> Control:
 	var wide := minf(_area.size.x, TEXT_WIDTH)
 	var title: Font = _hud.headline
 	var letters := NAME_SIZE
-	while title.get_string_size(relic.name, HORIZONTAL_ALIGNMENT_LEFT, -1, letters).x > _area.size.x - GAP and letters > TEXT_SIZE:
+	var room := _area.size.x - GAP
+	while letters > TEXT_SIZE and title.get_string_size(relic.name, HORIZONTAL_ALIGNMENT_LEFT, -1, letters).x > room:
 		letters -= 1
 	var lines := [
 		[CAPTION, CAPTION_SIZE, Hud.GOLD, null, CAPTION_SIZE * LINE, _area.size.x],
@@ -152,7 +154,8 @@ func _leave() -> void:
 	var stage := _stage
 	_stage = null
 	var tween := create_tween().set_parallel()
-	tween.tween_property(stage, "position", _goal - stage.size / 2, FLY_TIME).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_CUBIC)
+	tween.tween_property(stage, "position", _goal - stage.size / 2, FLY_TIME) \
+			.set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_CUBIC)
 	tween.tween_property(stage, "scale", Vector2.ONE * 0.12, FLY_TIME).set_ease(Tween.EASE_IN)
 	tween.tween_property(stage, "modulate:a", 0.0, FLY_TIME * 0.3).set_delay(FLY_TIME * 0.7)
 	tween.tween_property(_words, "modulate:a", 0.0, FLY_TIME * 0.4)

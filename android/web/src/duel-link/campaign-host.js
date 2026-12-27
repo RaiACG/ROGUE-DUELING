@@ -31,6 +31,8 @@ import { duelRelics } from "./duel-relics.js";
 import { isRival } from "./run-marks.js";
 
 const CPU = 1;
+// Whoever gains a relic with these has read what it does.
+const CHOSEN_RELIC = ["buy", "relic-pick"];
 const NEW_RUN = ["new", "champion", "next-loop"];
 const START_PYTHON =
   "import sys\nsys.path[:0]=['/game/game','/game']\nimport game_path\ngame_path.install()\nimport mobile_backend, relics_dec25\nrelics_dec25.offers_by_hand=True";
@@ -207,7 +209,7 @@ export class CampaignHost {
       if (at >= 0) left.splice(at, 1);
       return at < 0;
     });
-    const more = { bought: action === "buy" };
+    const more = { read: CHOSEN_RELIC.includes(action) };
     this.gained = fresh.map((key) => relicItem(this.content, key, more));
   }
 

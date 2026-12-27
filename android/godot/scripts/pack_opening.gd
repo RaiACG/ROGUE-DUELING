@@ -2,6 +2,7 @@ class_name PackOpening
 extends Control
 ## The opening of a booster over the page of its cards (run_screen.gd): the pack waits for a tap, light cuts it open, the
 ## cards fly out to their places on the page and turn over, the rarest at the end. A tap on the way there skips the rest.
+## Without a pack the cards are dealt at once, from above.
 
 signal heard(sound: String, pitch: float, volume: float)
 signal finished
@@ -58,6 +59,7 @@ var _tint := Hud.BLUE.lightened(0.3)
 var _home := Vector2.ZERO # the pack's middle
 var _age := 0.0
 var _opening := false
+var _packed := true # whether there is a pack
 var _tweens: Array[Tween] = []
 
 
@@ -75,6 +77,7 @@ func _init(hud: Hud, picture: String, cells: Array[RunCell], area: Rect2) -> voi
 		if finish > best:
 			best = finish
 			_tint = _color_of(cell)
+	_packed = picture != ""
 	_home = area.position + area.size * Vector2(0.5, 0.47)
 	_add_light()
 	_add_pack(picture)
@@ -143,6 +146,13 @@ func _ready() -> void:
 		sheet.size = size
 	_light.material.set_shader_parameter("size", size)
 	_light.material.set_shader_parameter("heart", _home / size)
+	if not _packed:
+		_opening = true
+		_pack.visible = false
+		_hint.visible = false
+		_shade.visible = false
+		_deal()
+		return
 	heard.emit("draw", 0.8, 0.0)
 	_pack.scale = Vector2.ONE * 0.7
 	_pack.modulate.a = 0.0
@@ -223,7 +233,7 @@ func _burst() -> void:
 
 # The cards leave the pack's mouth behind its front, and lie face down where they belong.
 func _deal() -> void:
-	var mouth := _home - Vector2(0, _pack.size.y * (0.5 - SEAM))
+	var mouth := _home - Vector2(0, _pack.size.y * (0.5 - SEAM)) if _packed else Vector2(_home.x, -_pack.size.y)
 	for i in _cells.size():
 		var cell := _cells[i]
 		var back := TextureRect.new()
@@ -234,7 +244,7 @@ func _deal() -> void:
 		back.pivot_offset = cell.size / 2
 		var small := Vector2.ONE * _pack.size.x * CARD_IN_PACK / cell.size.x
 		back.scale = small
-		back.position = _home - cell.size / 2
+		back.position = (_home if _packed else mouth) - cell.size / 2
 		_backs.append(back)
 		add_child(back)
 		move_child(back, _pack.get_index())
