@@ -2,6 +2,8 @@ extends Node3D
 ## The duel screen: connects the rules engine (link.gd) to the table (board.gd) and the panels (hud.gd), and turns taps
 ## into answers. Around the duel it shows the main menu and the other full screens (screens.gd). Messages are listed in android/web/src/duel-link/duel-host.js.
 
+signal rehearsed
+
 const USABLE := Color(0.25, 0.75, 1.0, 1.0)
 const CHOOSABLE := Color(1.0, 0.78, 0.3, 1.0)
 const TAP_SLOP := 14.0
@@ -15,8 +17,11 @@ const EDGE := 8.0
 const ROUND_CORNER := 24.0
 # The rules engine needs the processor more than the table does while it loads.
 const LOADING_FPS := 10
-## How long the two decks face each other before the duel, and how fast an abandoned move plays out unseen.
-const VERSUS_TIME := 1.9
+## The title is there after so many frames; then the lights of a duel are drawn behind it for so long.
+const TITLE_FRAMES := 3
+const REHEARSAL := 0.6
+## How many frames the new table is drawn before it is seen, and how fast an abandoned move plays out unseen.
+const LAID_FRAMES := 3
 ## How hard the table shakes under a boss who has just stepped up.
 const BOSS_WAVE := 2.0
 const BOSS_SHAKE := 0.35
@@ -45,8 +50,8 @@ var _board := Board.new()
 var _fx := ScreenFx.new()
 var _hud := Hud.new()
 var _pace := Pace.new()
-# Whether the lights of a duel have been drawn once.
-var _warm := false
+# Whether the table and the lights of a duel have been drawn once.
+var _rehearsed := false
 var _screens: Screens
 var _showcase: Showcase
 var _queue: Array[Dictionary] = []
@@ -248,6 +253,40 @@ func _open_loading() -> void:
 	var _first := PictureBook.read_now(own[0]) if own else null # kept until the showcase has taken it
 	_put_up_pictures()
 	_screens.loading()
+	_rehearse()
+
+
+# Draws the table and every light of a duel once behind the title's picture: the graphics chip prepares each at its first
+# appearance, which would hold up the first duel.
+func _rehearse() -> void:
+	while not _showcase.has_picture():
+		await get_tree().process_frame
+	await _draw_frames(TITLE_FRAMES)
+	_pace.hold(Settings.value("picture"))
+	_board.visible = true
+	_arena.show_table(true)
+	_camera.look_at_table()
+	var card := Card3D.new(_art, false)
+	card.scale = Vector3.ONE * Effects.UNSEEN
+	card.position = Vector3.UP
+	add_child(card)
+	card.show_code(0)
+	_effects.warm_up(Vector3.UP, _art.back)
+	_board.strikes.impacts.warm_up(Vector3.UP)
+	_hud.warm_up()
+	await _wait(REHEARSAL)
+	await _draw_frames(TITLE_FRAMES)
+	card.queue_free()
+	_board.visible = false
+	_arena.show_table(false)
+	_camera.enter_menu()
+	_rehearsed = true
+	rehearsed.emit()
+
+
+func _draw_frames(count: int) -> void:
+	for i in count:
+		await get_tree().process_frame
 
 
 func _open_title() -> void:
@@ -344,6 +383,8 @@ func _on_message(message: Dictionary) -> void:
 		"found":
 			_screens.show_found(message)
 		"ready":
+			if not _rehearsed:
+				await rehearsed
 			Engine.max_fps = Pace.FRAMES
 			_on_ready_message(message)
 		"error":
@@ -421,13 +462,21 @@ func _face_off(own: Dictionary, foe: Dictionary, entrance := false) -> void:
 	if entrance and Director.shows_cut_ins():
 		_screens.boss(foe, _sounds)
 		await _screens.boss_entered
-	else:
-		_sounds.play("ace")
-		_screens.versus(_fighters)
-		await _wait(VERSUS_TIME)
+		_screens.close()
+		_lay_table()
+		return
+	_sounds.play("ace")
+	_screens.versus(_fighters)
+	await _wait(Screens.VERSUS_TIME)
+	# The two still stand there while the table is laid behind them, however long that takes.
+	_lay_table()
+	await _draw_frames(LAID_FRAMES)
+	await _screens.flash_over()
+
+
+func _lay_table() -> void:
 	_board.reset()
-	_screens.close()
-	_hud.show_fighters(own, foe)
+	_hud.show_fighters(_fighters[0], _fighters[1])
 	# The relics may need room beside the field.
 	_layout()
 	_enter_duel()
@@ -547,11 +596,6 @@ func _enter_duel() -> void:
 	_arena.show_table(true)
 	_board.enter(_arena)
 	_hud.start_duel()
-	if not _warm:
-		_warm = true
-		_effects.warm_up(Vector3.UP, _art.back)
-		_board.strikes.impacts.warm_up(Vector3.UP)
-		_hud.warm_up()
 	_camera.swoop()
 
 

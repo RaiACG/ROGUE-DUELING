@@ -7,14 +7,15 @@ const WIDTH := 244.0
 const LYING := Vector2(480, 188)
 const INSET := 12.0
 const PICTURE := 146.0 # its width
-const LYING_PICTURE := 112.0
+const LITTLE_PICTURE := 104.0 # where it lies across, or is lower than this
+const LOW := 460.0
 
 
 ## `info`: as Hud.card_text() gives it.
 func _init(hud: Hud, info: Dictionary, room: Vector2, lying: bool) -> void:
 	super(Color(Hud.BLUE, 0.8), 14.0)
 	size = room
-	var width := LYING_PICTURE if lying else PICTURE
+	var width := LITTLE_PICTURE if lying or room.y < LOW else PICTURE
 	var picture := hud.large_card(int(info.code), width)
 	picture.position = Vector2(INSET, INSET) if lying else Vector2((size.x - width) / 2, INSET)
 	add_child(picture)

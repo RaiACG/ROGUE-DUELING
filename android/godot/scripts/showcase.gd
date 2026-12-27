@@ -10,6 +10,7 @@ const SWAY := 0.3
 const BOB := 0.03
 const DEPTH := 6.0
 const ART_DEPTH := 11.0
+const COVER_DEPTH := 0.5 # before all that stands on the table
 ## Tilting the phone and dragging a finger turn the card.
 const TILT := 0.5
 const TILT_FOLLOW := 5.0
@@ -29,6 +30,7 @@ var _look := ShaderMaterial.new()
 var _turns: Array = []
 var _shown := 0
 var _age := 0.0
+var _art_depth := ART_DEPTH
 var _tilt := Vector2.ZERO
 var _held := Vector2.ZERO # how the phone is usually held
 var _drag := Vector2.ZERO
@@ -72,6 +74,8 @@ func show_art(codes: Array[int]) -> void:
 ## Whether the key art hides what else stands in space, instead of being its background.
 func cover(covers: bool) -> void:
 	_picture.sorting_offset = FRONT if covers else -FRONT
+	_look.render_priority = Material.RENDER_PRIORITY_MAX if covers else 0
+	_art_depth = COVER_DEPTH if covers else ART_DEPTH
 
 
 ## The player's own pictures in turn. They fill the display.
@@ -105,6 +109,10 @@ func _with_picture(take: Callable) -> void:
 		PictureBook.fetch(turn, take_in_time)
 	else:
 		take_in_time.call(CardArt.hero(turn))
+
+
+func has_picture() -> bool:
+	return _picture.visible
 
 
 func show_card(code: int) -> void:
@@ -148,7 +156,7 @@ func _process(delta: float) -> void:
 	_read_tilt(delta)
 	if _picture.visible:
 		var view := get_viewport().get_visible_rect().size
-		_place(_picture, Rect2(Vector2.ZERO, view), ART_DEPTH, view.y)
+		_place(_picture, Rect2(Vector2.ZERO, view), _art_depth, view.y)
 		(_picture.mesh as QuadMesh).size = Vector2(view.aspect(), 1.0)
 		var middle := _spot.get_center() / view.y
 		_look.set_shader_parameter("aspect", view.aspect())

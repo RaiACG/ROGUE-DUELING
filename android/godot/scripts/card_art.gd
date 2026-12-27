@@ -9,6 +9,8 @@ signal changed(code: int)
 
 const SOURCE := "https://images.ygoprodeck.com/images/cards/%d.jpg"
 const FOLDER := "user://cards"
+## The scans whose artworks the relics show come with the app (tools/godot/relic_scans.mjs).
+const IN_APP := "relic-cards/%d.jpg"
 const SMALL_SOURCE := "https://images.ygoprodeck.com/images/cards_small/%d.jpg"
 const SMALL_FOLDER := "user://cards-small"
 const SMALL_SIZE := Vector2i(268, 391)
@@ -24,6 +26,11 @@ const FIGURE := "res://art/figures/%d.webp"
 ## The size of the scans: every card is kept as sharp as it comes.
 const CARD_SIZE := Vector2i(813, 1185)
 const DOWNLOADS := 6
+## A download that takes longer has died, as when the phone changed its network. It is tried so often in all.
+const PATIENCE := 20.0
+const TRIES := 3
+const TRY_AGAIN := 1.5
+const FOUND := 200
 ## Cut-outs that still hold parts of their background: good enough to guide an artwork's motion, not as a picture.
 const ROUGH_FIGURES: Array[int] = [
 	756652, 2311603, 3573512, 7902349, 10315429, 10476868, 12953226, 15383415, 17444133, 22587018, 22609617, 23289281,
@@ -80,6 +87,14 @@ func renew(code: int) -> void:
 	if _textures.has(code) and code not in _queue:
 		_queue.append(code)
 		_next()
+
+
+## Fetches a card that is on the display before all others.
+func hurry(shown: int) -> void:
+	var code: int = looks.get(shown, shown)
+	if code in _queue:
+		_queue.erase(code)
+		_queue.push_front(code)
 
 
 ## Whether a card still shows the picture from before its last change.
@@ -194,23 +209,45 @@ func _load(code: int) -> void:
 	elif ResourceLoader.exists(SHIPPED % code):
 		path = SHIPPED % code
 	elif not FileAccess.file_exists(path):
-		var request := HTTPRequest.new()
-		request.use_threads = true
-		add_child(request)
-		var started := request.request(_source % code) == OK
-		if started:
-			var answer: Array = await request.request_completed
-			if answer[1] == 200:
-				var file := FileAccess.open(path, FileAccess.WRITE)
-				file.store_buffer(answer[3])
-				file.close()
-		request.queue_free()
+		if _size != SMALL_SIZE and FileAccess.file_exists(PictureBook.path_of(IN_APP % code)):
+			path = PictureBook.path_of(IN_APP % code)
+		else:
+			await _download(code, path)
 	if path.begins_with("res://") or FileAccess.file_exists(path):
 		_tasks.append(WorkerThreadPool.add_task(_decode.bind(code, path, CardPictures.of(code))))
 	else:
 		# Asked for again the next time the card appears.
 		_textures.erase(code)
 		_done(code)
+
+
+# Keeps a card's scan at `path`, or nothing when there is none to get.
+func _download(code: int, path: String) -> void:
+	var request := HTTPRequest.new()
+	request.use_threads = true
+	request.timeout = PATIENCE
+	add_child(request)
+	for attempt in TRIES:
+		if attempt:
+			await get_tree().create_timer(TRY_AGAIN).timeout
+		if request.request(_source % code) != OK:
+			continue
+		var answer: Array = await request.request_completed
+		if answer[0] == HTTPRequest.RESULT_SUCCESS and answer[1] == FOUND:
+			_keep(answer[3], path)
+			break
+		if answer[0] == HTTPRequest.RESULT_SUCCESS:
+			break # the server has no such card
+	request.queue_free()
+
+
+# Under another name until it is whole: the app may be closed at any moment.
+func _keep(scan: PackedByteArray, path: String) -> void:
+	var fresh := path + ".new"
+	var file := FileAccess.open(fresh, FileAccess.WRITE)
+	if file and file.store_buffer(scan):
+		file.close()
+		DirAccess.rename_absolute(fresh, path)
 
 
 # On a worker thread: decoding a scan would drop frames.
@@ -245,6 +282,10 @@ func _show(code: int, image: Image, overframe: bool, own: Dictionary, monster: I
 			CardPictures.take_layers(code, monster, background)
 		_loading.erase(code)
 		changed.emit(code)
+	elif not image:
+		# A broken file, from when the app was closed while it was written.
+		DirAccess.remove_absolute("%s/%d.jpg" % [_folder, code])
+		_textures.erase(code)
 	_done(code)
 
 

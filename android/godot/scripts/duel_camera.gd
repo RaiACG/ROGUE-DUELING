@@ -168,6 +168,14 @@ func enter_menu() -> void:
 	_look_at_star()
 
 
+## Shows the whole field at once.
+func look_at_table() -> void:
+	_in_menu = false
+	_is_away = false
+	_view = _home
+	transform = _home
+
+
 ## Flies from the main menu's view down to the table.
 func swoop() -> void:
 	_in_menu = false

@@ -28,7 +28,8 @@ func _exit_tree() -> void:
 		WorkerThreadPool.wait_for_task_completion(task)
 
 
-static func _path(file: String) -> String:
+## Where a file lies that comes with the app outside its Godot package.
+static func path_of(file: String) -> String:
 	if file.begins_with(OWN):
 		return file
 	if OS.has_feature("editor"):
@@ -47,14 +48,14 @@ static func fetch(file: String, take: Callable) -> void:
 		_book._keep(texture)
 		take.call(texture)
 	else:
-		_book._tasks.append(WorkerThreadPool.add_task(_book._read.bind(_path(file), file, take)))
+		_book._tasks.append(WorkerThreadPool.add_task(_book._read.bind(path_of(file), file, take)))
 
 
 ## Reads a file of the player at once, so that fetch() has it ready as long as the texture returned is kept; null when it
 ## cannot be read. For the first picture of all: nothing else is on the display that could stand still meanwhile.
 static func read_now(file: String) -> Texture2D:
 	var image := Image.new()
-	if image.load(_path(file)) != OK:
+	if image.load(path_of(file)) != OK:
 		return null
 	image.generate_mipmaps()
 	var texture := ImageTexture.create_from_image(image)

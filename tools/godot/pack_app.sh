@@ -15,6 +15,9 @@ cp "$client"/public/{content,all-cards,engine-data,scripts,campaign-files}.json 
 # The roguelike's pictures: android/godot/scripts/picture_book.gd reads them from here.
 mkdir "$out/web/assets"
 cp -R "$client"/public/assets/{opponents,packs,decks} "$client"/public/assets/*.png "$out/web/assets/"
+# The scans that the relics show: card_art.gd reads them from here.
+mkdir "$out/web/assets/relic-cards"
+node "$root/tools/godot/relic_scans.mjs" "$out/web/assets/relic-cards"
 cat > "$out/web/duel-link.html" << 'HTML'
 <!doctype html>
 <meta charset="utf-8" />

@@ -292,6 +292,7 @@ func debris(at: Vector3, color: Color, count: int, speed: float, size := 0.13) -
 	burst.process_material = motion
 	var look := ShaderMaterial.new()
 	look.shader = RUBBLE
+	look.set_shader_parameter("heat", 1.0)
 	look.set_shader_parameter("tint", color)
 	burst.draw_pass_1 = PIECES
 	burst.material_override = look

@@ -324,7 +324,9 @@ func follow(picture: TextureRect, code: int, cropped: bool) -> void:
 
 ## Shows a card's artwork; until its scan is there what lies behind the picture is seen.
 func show_artwork(picture: TextureRect, code: int) -> void:
-	picture.texture = artwork(code) if art.is_ready(code) else null
+	var shown := artwork(code) # asks for the scan where it is missing
+	picture.texture = shown if art.is_ready(code) else null
+	art.hurry(code)
 	follow(picture, code, true)
 
 
@@ -904,17 +906,18 @@ func show_card(code: int, tapped := Vector2.INF) -> void:
 		return
 	var tall := safe.size.y > safe.size.x
 	var beside := Vector2(CardPanel.WIDTH, safe.size.y - PLATE.y - MARGIN * 3)
+	var spot := safe.position + Vector2(0, PLATE.y + 4 if tall else 0.0)
+	var room := Rect2(spot, beside).grow_individual(0, 0, DETAIL_SIDE, DETAIL_ROOM)
+	if not tall and room.has_point(tapped):
+		spot = Vector2(safe.end.x - beside.x, safe.position.y + PLATE.y + MARGIN)
+		beside.y = _extra_button.position.y - MARGIN - spot.y
 	var panel := CardPanel.new(self, info, CardPanel.LYING.min(safe.size) if tall else beside, tall)
-	panel.position = safe.position + Vector2(0, PLATE.y + 4 if tall else 0.0)
-	var room := panel.get_rect().grow_individual(0, 0, DETAIL_SIDE, DETAIL_ROOM)
+	panel.position = spot
 	var below := _plates[0].position.y - panel.size.y - MARGIN
 	if tall and tapped.y < below - ACTIONS_ROOM / 2:
 		panel.position.y = below
 	elif tall:
 		panel.position.y = clampf(tapped.y - ACTIONS_ROOM - panel.size.y, safe.position.y, panel.position.y)
-	elif room.has_point(tapped):
-		panel.position = Vector2(safe.end.x - panel.size.x, safe.position.y + PLATE.y + MARGIN)
-		panel.size.y = _extra_button.position.y - MARGIN - panel.position.y
 	_detail = panel
 	(_pile_sheet if _pile_sheet else _root).add_child(panel)
 	# Taps go to the last child: the panel must not take those meant for a button drawn over it.

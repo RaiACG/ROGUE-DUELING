@@ -60,7 +60,9 @@ const FIRST_FOE := "dark-magician"
 const LOGO_SHARE := 0.7
 const LOGO_LETTERS := 5.6
 const MAX_LOGO := 128.0
-const VERSUS_TIME := 1.9
+const VERSUS_TIME := 1.75
+const VERSUS_HELD := 0.92 # its age before everything turns white
+const FLASH_TIME := 0.16
 const PAGE_FADE := 0.18
 const PROGRESS := preload("res://shaders/progress.gdshader")
 const PROGRESS_SIZE := Vector2(320, 18)
@@ -112,6 +114,9 @@ func _init(hud: Hud) -> void:
 
 
 func layout(area: Rect2, view: Vector2) -> void:
+	# A page built anew would begin its animations again.
+	if area == _safe and view == size:
+		return
 	_safe = area
 	size = view
 	if _build.is_valid():
@@ -536,7 +541,7 @@ func versus(fighters: Array) -> void:
 		_clash = look
 		_show_fighters()
 		clash.create_tween().tween_method(
-				func(age: float) -> void: look.set_shader_parameter("age", age), 0.0, 1.0, VERSUS_TIME)
+				func(age: float) -> void: look.set_shader_parameter("age", age), 0.0, VERSUS_HELD, VERSUS_TIME)
 		var clash_sign := _title("VS", GOLD, _safe.size.y / 2 - TITLE_HEIGHT / 2)
 		clash_sign.add_theme_font_size_override("font_size", VERSUS_LETTERS)
 		clash_sign.material = NameTitle.metal(GOLD, clash_sign.size)
@@ -546,6 +551,15 @@ func versus(fighters: Array) -> void:
 		var tween := clash_sign.create_tween().set_parallel()
 		tween.tween_property(clash_sign, "scale", Vector2.ONE, 0.25).set_delay(0.3).set_ease(Tween.EASE_IN)
 		tween.tween_property(clash_sign, "modulate:a", 1.0, 0.2).set_delay(0.3), false)
+
+
+## Ends versus() in a flash that uncovers the table.
+func flash_over() -> void:
+	var tween := create_tween()
+	tween.tween_method(
+			func(age: float) -> void: _clash.set_shader_parameter("age", age), VERSUS_HELD, 1.0, FLASH_TIME)
+	await tween.finished
+	close()
 
 
 ## A boss {title, subtitle, picture, champion} steps up alone; boss_entered follows.
