@@ -725,11 +725,13 @@ func warm_up() -> void:
 		speck.create_tween().tween_callback(speck.queue_free).set_delay(SummonStorm.WARM_TIME)
 
 
-## A summoned ace fills the display for `time` seconds.
-func reveal(event: Dictionary, color: Color, time: float) -> void:
+## A summoned ace fills the display for `time` seconds. After a gate it stands ready behind the light of its burst.
+func reveal(event: Dictionary, color: Color, time: float, gated := false) -> void:
 	var scene := MonsterReveal.new(self, event, color)
 	_scenes.add_child(scene)
-	scene.play(event, time)
+	if gated:
+		_scenes.move_child(scene, 0)
+	scene.play(event, time, gated)
 
 
 # The table darkens but for `spot`.

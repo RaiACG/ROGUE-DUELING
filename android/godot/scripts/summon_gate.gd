@@ -17,7 +17,9 @@ const GATES := {
 const CARD := preload("res://shaders/gate_card.gdshader")
 const TIME := 1.7
 const OPEN_TIME := 0.24
-const FADE_TIME := 0.3
+const FADE_TIME := 0.38
+## It stops covering what stands behind it within this share of the fade; its light goes out last.
+const COVER_SHARE := 0.4
 ## A material's glow around it, as a share of its size.
 const CARD_ROOM := 0.6
 const CARD_HEIGHT := 0.46 # of the display's shorter side
@@ -128,9 +130,22 @@ func play(from: Vector2, pictures: Array[Texture2D], scales := []) -> void:
 	_rest_table(false)
 	_set_age(1.0)
 	mouse_filter = MOUSE_FILTER_IGNORE
-	var fade := create_tween()
-	fade.tween_property(self, "modulate:a", 0.0, FADE_TIME)
-	fade.tween_callback(queue_free)
+	_go_out()
+
+
+# The burst goes out as light does, which only adds to the picture behind it: a white that turned transparent would lie
+# over a dark table as a grey veil.
+func _go_out() -> void:
+	var light := CanvasItemMaterial.new()
+	light.blend_mode = CanvasItemMaterial.BLEND_MODE_PREMULT_ALPHA
+	material = light
+	var fade := create_tween().set_parallel()
+	fade.tween_property(self, "modulate:a", 0.0, FADE_TIME * COVER_SHARE)
+	for part: String in ["r", "g", "b"]:
+		# Its own colour is the last to go.
+		var time: float = FADE_TIME * lerpf(COVER_SHARE, 1.0, _gate[1][part])
+		fade.tween_property(self, "modulate:" + part, 0.0, time).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	fade.chain().tween_callback(queue_free)
 
 
 # Sets how many points the gate is drawn with.

@@ -55,7 +55,8 @@ func _init(hud: Hud, event: Dictionary, color: Color) -> void:
 	add_child(_stage)
 
 
-func play(event: Dictionary, time: float) -> void:
+## `at_once`: it fills the display from the start, instead of opening over the table.
+func play(event: Dictionary, time: float, at_once := false) -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	_stage.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	var view := get_parent_control().size
@@ -73,7 +74,10 @@ func play(event: Dictionary, time: float) -> void:
 	_storm.set_look("middle", middle)
 	var tween := create_tween().set_parallel()
 	tween.tween_method(_set_age, 0.0, 1.0, time)
-	tween.tween_method(_set_open, 0.0, 1.0, OPEN_TIME)
+	if at_once:
+		_set_open(1.0)
+	else:
+		tween.tween_method(_set_open, 0.0, 1.0, OPEN_TIME)
 	var picture := _standing(int(event.code), view)
 	_look.set_shader_parameter("pane", 0.0)
 	if not picture:
