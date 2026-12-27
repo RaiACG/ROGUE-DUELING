@@ -183,6 +183,7 @@ var _final_blow: FinalBlow
 var _shown_banner: PhaseBanner
 var _phase_options: Array = []
 var _stats := {}
+var _counters := {} # place -> CounterGem
 var _menu_button: CutButton
 
 
@@ -559,7 +560,29 @@ func show_stats(stats: Dictionary) -> void:
 		if before and before != words:
 			_stat_changed(_stats[key], int(before.get_slice(" / ", 0)), int(words.get_slice(" / ", 0)))
 		_stats[key].position = stats[key].at - Vector2(55, 10)
-		_stats[key].modulate.a = 1.0 - STATS_DIMMED * (_spotlight.modulate.a if _spotlight else 0.0)
+		_stats[key].modulate.a = _table_light()
+
+
+# How bright what is told on the table is: it steps back while a card stands in the spotlight.
+func _table_light() -> float:
+	return 1.0 - STATS_DIMMED * (_spotlight.modulate.a if _spotlight else 0.0)
+
+
+## The counters on the cards: `counters` maps a place to {count, at}.
+func show_counters(counters: Dictionary) -> void:
+	for key: String in _counters.keys():
+		if not counters.has(key):
+			_counters[key].queue_free()
+			_counters.erase(key)
+	for key: String in counters:
+		if not _counters.has(key):
+			var gem := CounterGem.new()
+			_root.add_child(gem)
+			_root.move_child(gem, 0)
+			_counters[key] = gem
+		_counters[key].count = counters[key].count
+		_counters[key].position = counters[key].at
+		_counters[key].modulate.a = _table_light()
 
 
 # A monster's ATK rises or falls: its numbers jump, green or red, and settle.

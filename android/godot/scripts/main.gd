@@ -31,6 +31,7 @@ const TITLE_ART: Array[int] = [43892408, 41175645, 45819647, 63288573]
 ## Behind the home screen: Blue-Eyes White Dragon.
 const HOME_ART: Array[int] = [89631139]
 const TOUCH_LAYER := 4
+const COUNTERS_OUT := 0.86 # the gem with a card's counters, from its middle to its corner
 
 var _link := DuelLink.new()
 var _art := CardArt.new()
@@ -930,15 +931,31 @@ func _process(_delta: float) -> void:
 # Also after each move of the camera: tweens move it later in the frame than _process, and the numbers would trail.
 func _place_stats() -> void:
 	var stats := {}
+	var counters := {}
 	# In a close-up they would stand before the scene.
 	if not _board.state.is_empty() and not _screens.is_open() and not _board.director.is_staged() and not _board.holds_up_card:
 		for player in 2:
-			var row: Array = _board.state.sides[player].monsters
-			for sequence in row.size():
-				var card := _board.card_at(player, Places.MONSTERS, sequence)
-				if card and card.lies() and row[sequence] and row[sequence].code:
-					stats[Places.key(player, Places.MONSTERS, sequence)] = _stat_line(row[sequence], card)
+			var side: Dictionary = _board.state.sides[player]
+			for zone: Array in [[Places.MONSTERS, side.monsters], [Places.SPELLS, side.spells]]:
+				for sequence in zone[1].size():
+					var info: Variant = zone[1][sequence]
+					var card := _board.card_at(player, zone[0], sequence)
+					if not card or not card.lies() or not info or not info.code:
+						continue
+					if zone[0] == Places.MONSTERS:
+						stats[Places.key(player, zone[0], sequence)] = _stat_line(info, card)
+					if info.get("counters"):
+						counters[Places.key(player, zone[0], sequence)] = {"count": int(info.counters), "at": _corner_of(card)}
 	_hud.show_stats(stats)
+	_hud.show_counters(counters)
+
+
+# Where a card's upper right corner is on the display, however it lies.
+func _corner_of(card: Card3D) -> Vector2:
+	var half := Places.CARD / 2
+	if card.pos & Places.DEFENSE:
+		half = Vector2(half.y, half.x)
+	return _camera.unproject_position(card.global_position + Vector3(half.x, 0, -half.y) * COUNTERS_OUT)
 
 
 func _stat_line(info: Dictionary, card: Card3D) -> Dictionary:
