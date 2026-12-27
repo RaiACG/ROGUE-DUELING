@@ -26,7 +26,8 @@ float puffs(vec3 p) {
 	float nearest = 1.0;
 	for (int i = 0; i < 8; i++) {
 		vec3 cell = corner + vec3(float(i & 1), float((i >> 1) & 1), float(i >> 2));
-		vec3 point = cell + 0.2 + 0.6 * vec3(hash3(cell), hash3(cell + 17.0), hash3(cell + 31.0));
+		// One number gives all three of its coordinates.
+		vec3 point = cell + 0.2 + 0.6 * fract(hash3(cell) * vec3(1.0, 17.3, 91.7));
 		vec3 away = point - p;
 		nearest = min(nearest, dot(away, away));
 	}
@@ -43,7 +44,7 @@ void vertex() {
 void fragment() {
 	float facing = clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0);
 	// The flames curl: the place their noise is read at is pushed about by a coarser one.
-	vec3 curl = vec3(noise3(ball * 3.1 + seed), noise3(ball * 3.1 + seed + 19.0), noise3(ball * 3.1 + seed + 41.0)) - 0.5;
+	vec3 curl = (noise3(ball * 3.1 + seed) - 0.5) * vec3(1.0, -0.8, 0.6);
 	vec3 flame = ball * 4.6 + curl * CURL + vec3(seed, seed - age * 3.2, 0.0);
 	float fine = puffs(flame * 0.6) * 0.55 + clouds(flame * 1.5) * 0.45;
 	// It cools from its hollows and its rim inwards; what it cools to is still lit by its heart.
