@@ -775,7 +775,8 @@ func _leave_pictures() -> void:
 func card_pictures() -> void:
 	_show(func() -> void:
 		_head("CARD PICTURES", BLUE, _leave_pictures)
-		_picture_cards = PictureCards.new(_hud, _picture_wish, _safe.grow_side(SIDE_TOP, -TITLE_HEIGHT - MARGIN))
+		var own := DeckBook.start(deck(Profile.deck))
+		_picture_cards = PictureCards.new(_hud, _picture_wish, own.main + own.extra, _safe.grow_side(SIDE_TOP, -TITLE_HEIGHT - MARGIN))
 		_picture_cards.searched.connect(card_searched.emit)
 		_picture_cards.chosen.connect(func(code: int) -> void:
 			tapped.emit()

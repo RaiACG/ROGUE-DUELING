@@ -1,7 +1,7 @@
 class_name PictureCards
 extends Control
 ## The page that chooses a card to give an own artwork: a search among all cards and, before one is typed, the cards that
-## have one already.
+## have one already and those of the player's Deck.
 
 signal chosen(code: int)
 ## A search for the rules engine (android/web/src/duel-link/card-finder.js); show_found() takes the answer.
@@ -12,19 +12,23 @@ const FIELD_HEIGHT := 44.0
 const LINE := 28.0
 const CARD_WIDTH := 92.0
 const TYPING_PAUSE := 0.25
-const EMPTY := "Search a card to change its picture."
-const CHANGED := "Cards with your own pictures"
+const EMPTY := "Tap a card of your Deck, or search any other, to change its picture."
+const CHANGED := "Cards with your own pictures come first, then your Deck."
 
 var _hud: Hud
 var _wish: Dictionary
 var _list: CardWall
 var _line: Label
 var _typing := 0
+# The cards of the player's Deck.
+var _near: Array
 
 
-## `wish` (the search) is changed in place, so that the page can be built again for another display size.
-func _init(hud: Hud, wish: Dictionary, area: Rect2) -> void:
+## `wish` (the search) is changed in place, so that the page can be built again for another display size. `near`: the
+## cards offered before a search.
+func _init(hud: Hud, wish: Dictionary, near: Array, area: Rect2) -> void:
 	_hud = hud
+	_near = near
 	_wish = wish
 	mouse_filter = MOUSE_FILTER_IGNORE
 	var field := TextField.new("Search every card", Rect2(area.position, Vector2(area.size.x, FIELD_HEIGHT)))
@@ -63,6 +67,9 @@ func _search() -> void:
 		var codes: Array[int] = []
 		codes.assign(CardPictures.codes())
 		_line.text = CHANGED if codes else EMPTY
+		for code: int in _near:
+			if code not in codes:
+				codes.append(code)
 		_list.show_cards(codes)
 
 

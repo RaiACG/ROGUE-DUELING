@@ -11,6 +11,9 @@ const GAP := Hud.MARGIN
 const FOOT := 54.0
 const TILE := Vector2(150, 200)
 const REMOVE_HEIGHT := 40.0
+const GAME_ART := 89631139 # what the title shows without any (main.gd HOME_ART)
+const PREVIEW := 1.5 # its width by its height
+const WORDS_HEIGHT := 60.0
 const EMPTY := "The title shows the game's card art.\nAdd a picture of your own to show it instead."
 const FULL := "There is no room for more pictures. Remove one first."
 
@@ -22,12 +25,17 @@ func _init(hud: Hud, files: Array[String], area: Rect2) -> void:
 	if files:
 		_add_tiles(files, body)
 	else:
+		var room := body.size - Vector2(0, WORDS_HEIGHT + GAP)
+		var preview := Portrait.new(hud, GAME_ART, 0.0, 14.0, true)
+		preview.size = Vector2(minf(room.x, room.y * PREVIEW), minf(room.y, room.x / PREVIEW))
+		preview.position = body.position + (room - preview.size) / 2
+		add_child(preview)
 		var words := hud.text_label(EMPTY, 18, Color(1, 1, 1, 0.8))
 		words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		words.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		words.position = body.position
-		words.size = body.size
+		words.position = Vector2(body.position.x, body.end.y - WORDS_HEIGHT)
+		words.size = Vector2(body.size.x, WORDS_HEIGHT)
 		add_child(words)
 
 
