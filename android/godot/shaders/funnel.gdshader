@@ -17,6 +17,7 @@ uniform float torn = 0.6;
 uniform float falls = 0.0; // 1: it sinks back; 0: it runs out at the top
 
 const float THREADS = 0.38; // how strongly fine threads break up the strokes
+const float FRAY = 0.16; // of its height
 const float SIDE = 0.5; // the share of a cylinder's picture that is its side
 
 varying float up;
@@ -46,5 +47,7 @@ void fragment() {
 	// Where it is seen from the side it thins out: no wall of glass.
 	vec3 face = normalize(cross(dFdx(VERTEX), dFdy(VERTEX)));
 	float side = smoothstep(0.05, 0.6, abs(dot(face, normalize(VIEW))));
-	ALPHA = side * body * mix(0.5, 0.85, foam) * (1.0 - smoothstep(0.75, 1.0, age)) * smoothstep(1.0, 0.35, up) * tint.a;
+	// Its foot frays into the light around it, for a blow in the air has no table to hide where the wall begins.
+	float footed = smoothstep(0.0, FRAY, up - threads * FRAY * 0.6);
+	ALPHA = footed * side * body * mix(0.5, 0.85, foam) * (1.0 - smoothstep(0.75, 1.0, age)) * smoothstep(1.0, 0.35, up) * tint.a;
 }

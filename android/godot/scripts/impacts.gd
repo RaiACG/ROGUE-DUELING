@@ -27,6 +27,8 @@ const CROWN_SIDES := 176 # of what has a finer edge
 const DROP := 0.075
 const DROP_LIFE := 1.1
 const DROP_FALL := 15.0
+## The corners around each side of a block, clockwise from outside; corner 0 to 7 counts its x, y and z in bits.
+const STONE_SIDES := [[0, 1, 3, 2], [5, 4, 6, 7], [4, 0, 2, 6], [1, 5, 7, 3], [2, 3, 7, 6], [4, 5, 1, 0]]
 const SPIKES := 11
 const SPIKE_SIDES := 7
 const SPIKE_RINGS := 4
@@ -285,8 +287,7 @@ func debris(at: Vector3, color: Color, count: int, speed: float, size := 0.13) -
 	motion.collision_friction = 0.25
 	motion.scale_curve = _shrinking()
 	burst.process_material = motion
-	var chunk := PrismMesh.new()
-	chunk.size = Vector3(size, size * 1.3, size * 0.7)
+	var chunk := _broken_stone(size)
 	var rock := StandardMaterial3D.new()
 	rock.albedo_color = ROCK
 	rock.metallic = 0.4
@@ -294,7 +295,7 @@ func debris(at: Vector3, color: Color, count: int, speed: float, size := 0.13) -
 	rock.emission_enabled = true
 	rock.emission = color
 	rock.emission_energy_multiplier = CHUNK_GLOW
-	chunk.material = rock
+	chunk.surface_set_material(0, rock)
 	burst.draw_pass_1 = chunk
 	burst.position = at
 	add_child(burst)
@@ -303,6 +304,22 @@ func debris(at: Vector3, color: Color, count: int, speed: float, size := 0.13) -
 		_dust(at, color, speed * DUST_SHARE)
 	burst.create_tween().tween_property(rock, "emission_energy_multiplier", 0.0, DEBRIS_LIFE * 0.7)
 	burst.finished.connect(burst.queue_free)
+
+
+# A block whose corners were knocked off at random, with flat sides.
+static func _broken_stone(size: float) -> ArrayMesh:
+	var corners: Array[Vector3] = []
+	for i in 8:
+		var corner := Vector3(i & 1, (i >> 1) & 1, i >> 2) - Vector3.ONE / 2
+		corners.append(corner * size * Vector3(randf_range(0.5, 1.5), randf_range(0.4, 1.3), randf_range(0.5, 1.4)))
+	var made := SurfaceTool.new()
+	made.begin(Mesh.PRIMITIVE_TRIANGLES)
+	made.set_smooth_group(-1)
+	for side: Array in STONE_SIDES:
+		for i: int in [0, 1, 2, 0, 2, 3]:
+			made.add_vertex(corners[side[i]])
+	made.generate_normals()
+	return made.commit()
 
 
 # Every stone of `stones` leaves a trail of glowing dots.
