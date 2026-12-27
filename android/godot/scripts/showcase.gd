@@ -16,6 +16,7 @@ const TILT_FOLLOW := 5.0
 const DRAG := 0.012
 const DRAG_RETURN := 1.4
 const GRAVITY := 9.8
+const FRONT := 100.0
 
 var _art: CardArt
 var _camera: Camera3D
@@ -43,7 +44,7 @@ func _init(art: CardArt) -> void:
 	_picture.mesh = mesh
 	_look.shader = KEY_ART
 	_picture.material_override = _look
-	_picture.sorting_offset = -100.0
+	cover(false)
 	_picture.visible = false
 	add_child(_picture)
 
@@ -66,6 +67,11 @@ func stand(camera: Camera3D, card_area: Rect2, spot: Rect2) -> void:
 func show_art(codes: Array[int]) -> void:
 	_card.visible = false
 	_take_turns(codes, false)
+
+
+## Whether the key art hides what else stands in space, instead of being its background.
+func cover(covers: bool) -> void:
+	_picture.sorting_offset = FRONT if covers else -FRONT
 
 
 ## The player's own pictures in turn. They fill the display.

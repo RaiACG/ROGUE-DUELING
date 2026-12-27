@@ -79,6 +79,10 @@ static const CGFloat kOutlineSide = 512;
                                                         [image drawInRect:CGRectMake(0, 0, size.width, size.height)];
                                                     }];
     BOOL written = [data writeToFile:_path atomically:YES];
+    if (!_outline.length) {
+        _done(@(written));
+        return;
+    }
     [NSFileManager.defaultManager removeItemAtPath:_outline error:nil];
     void (^done)(NSNumber *) = _done;
     NSString *outline = _outline;

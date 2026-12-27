@@ -44,6 +44,18 @@ static func fetch(file: String, take: Callable) -> void:
 		_book._tasks.append(WorkerThreadPool.add_task(_book._read.bind(_path(file), file, take)))
 
 
+## Reads a file of the player at once, so that fetch() has it ready as long as the texture returned is kept; null when it
+## cannot be read. For the first picture of all: nothing else is on the display that could stand still meanwhile.
+static func read_now(file: String) -> Texture2D:
+	var image := Image.new()
+	if image.load(_path(file)) != OK:
+		return null
+	image.generate_mipmaps()
+	var texture := ImageTexture.create_from_image(image)
+	_book._known[file] = weakref(texture)
+	return texture
+
+
 # On a worker thread.
 func _read(path: String, file: String, take: Callable) -> void:
 	var image := Image.new()

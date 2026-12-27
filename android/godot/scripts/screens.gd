@@ -8,7 +8,8 @@ signal menu_asked
 signal rematch_asked
 signal title_asked
 ## A picture is wanted from "photos" or "clipboard"; take_picture() takes the answer.
-signal picture_asked(from: String)
+## `cut_out`: whoever is in the picture is wanted too, which takes the phone a moment.
+signal picture_asked(from: String, cut_out: bool)
 signal music_asked(piece: String)
 signal music_changed
 ## The deck book changed: the rules engine must hear of it.
@@ -658,7 +659,7 @@ func _on_run_asked(action: String, value: Variant) -> void:
 		if file:
 			_crop_look.call_deferred(file, value.worn)
 		return file != ""
-	picture_asked.emit(value.from)
+	picture_asked.emit(value.from, false)
 
 
 # The player chooses which part of their picture everybody sees.
@@ -783,7 +784,7 @@ func _build_title_pictures() -> void:
 		if TitlePictures.is_full():
 			say(TitlePage.FULL)
 		else:
-			picture_asked.emit(from))
+			picture_asked.emit(from, false))
 	page.remove_asked.connect(func(file: String) -> void:
 		tapped.emit()
 		TitlePictures.remove(file)
@@ -823,7 +824,7 @@ func _edit_picture(code: int, back: Callable) -> void:
 			back.call())
 		var editor := PictureEditor.new(_hud, code, _safe.grow_side(SIDE_TOP, -TITLE_HEIGHT - MARGIN))
 		editor.tapped.connect(tapped.emit)
-		editor.pick_asked.connect(picture_asked.emit)
+		editor.pick_asked.connect(picture_asked.emit.bind(true))
 		editor.changed.connect(func() -> void:
 			_hud.renew_card(code)
 			_show(_build, false))

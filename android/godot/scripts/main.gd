@@ -108,7 +108,7 @@ func _ready() -> void:
 	get_window().size_changed.connect(_layout)
 	_layout()
 	_leave_table()
-	_screens.loading()
+	_open_loading()
 	Engine.max_fps = LOADING_FPS
 
 
@@ -120,8 +120,9 @@ func _add_screens() -> void:
 	_screens.card_searched.connect(func(wish: Dictionary) -> void: _link.send(wish.merged({"t": "find"})))
 	_screens.deck_pasted.connect(func(text: String) -> void: _link.send({"t": "read-deck", "text": text}))
 	_screens.title_asked.connect(_open_title)
-	_screens.picture_asked.connect(func(from: String) -> void:
-		_link.send({"t": "pick-picture", "from": from, "to": PickedPicture.path(), "outline": PickedPicture.outline_path()}))
+	_screens.picture_asked.connect(func(from: String, cut_out: bool) -> void:
+		var outline := PickedPicture.outline_path() if cut_out else ""
+		_link.send({"t": "pick-picture", "from": from, "to": PickedPicture.path(), "outline": outline}))
 	_screens.music_asked.connect(func(piece: String) -> void:
 		_link.send({"t": "pick-music", "to": OwnMusic.target(piece)}))
 	_screens.music_changed.connect(_sounds.music.renew)
@@ -236,6 +237,16 @@ func _leave_table() -> void:
 	_camera.enter_menu()
 
 
+# The title's picture stands from the first frame on; behind it the arena is drawn, which prepares it for the first duel.
+func _open_loading() -> void:
+	_on_title = true
+	_showcase.cover(true)
+	var own := TitlePictures.all()
+	var _first := PictureBook.read_now(own[0]) if own else null # kept until the showcase has taken it
+	_put_up_pictures()
+	_screens.loading()
+
+
 func _open_title() -> void:
 	_on_title = true
 	_show_key_art()
@@ -263,10 +274,15 @@ func _stand_key_art() -> void:
 	_showcase.stand(_camera, _safe, Screens.title_spot(view) if _on_title else Home.art_spot(_safe, view))
 
 
-# The player's own pictures behind title and home screen, or those that come with the game.
 func _show_key_art() -> void:
 	_sounds.music.play("menu")
 	_show_space(false)
+	_showcase.cover(false)
+	_put_up_pictures()
+
+
+# The player's own pictures behind title and home screen, or those that come with the game.
+func _put_up_pictures() -> void:
 	_stand_key_art()
 	var own := TitlePictures.all()
 	if own:
