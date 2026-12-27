@@ -5,6 +5,10 @@ extends Node3D
 
 const FIREBALL := preload("res://shaders/fireball.gdshader")
 const FUNNEL := preload("res://shaders/funnel.gdshader")
+const SPLASH := preload("res://shaders/splash.gdshader")
+const GALE := preload("res://shaders/gale.gdshader")
+const FLAMES := preload("res://shaders/flames.gdshader")
+const DROPLET := preload("res://shaders/drop.gdshader")
 const SHOCK := preload("res://shaders/shock.gdshader")
 const SCORCH := preload("res://shaders/scorch.gdshader")
 const STONE := preload("res://shaders/rock.gdshader")
@@ -19,6 +23,10 @@ const BALLS_LATE := 0.12
 const BALL_START := 0.25
 const FUNNEL_RINGS := 28
 const FUNNEL_SIDES := 80
+const CROWN_SIDES := 176 # of what has a finer edge
+const DROP := 0.075
+const DROP_LIFE := 1.1
+const DROP_FALL := 15.0
 const SPIKES := 11
 const SPIKE_SIDES := 7
 const SPIKE_RINGS := 4
@@ -130,20 +138,88 @@ func shock(at: Vector3, size: float, color: Color, time := 0.5) -> void:
 
 ## A wall in a circle around `at`; `form` holds the settings of funnel.gdshader.
 func funnel(at: Vector3, color: Color, heart: Color, form: Dictionary, time: float) -> void:
-	var node := effects.shader_quad(FUNNEL, Vector2.ONE, color, time)
-	var mesh := CylinderMesh.new()
-	mesh.height = 1.0
-	mesh.rings = FUNNEL_RINGS
-	mesh.radial_segments = FUNNEL_SIDES
-	mesh.cap_top = false
-	mesh.cap_bottom = false
-	node.mesh = mesh
+	var node := _wall(FUNNEL, FUNNEL_SIDES, at, color, time)
 	node.material_override.set_shader_parameter("heart", heart)
 	for setting: String in form:
 		node.material_override.set_shader_parameter(setting, form[setting])
+
+
+## Water shoots up in a crown of jets and falls back; drops fly out of it.
+func splash(at: Vector3, color: Color, foot: float, height: float, time: float) -> void:
+	_crown(SPLASH, at, color, foot, height, time)
+
+
+## Flames leap up in a circle; those with a dark heart have a bright `rim`.
+func flames(
+		at: Vector3, color: Color, heart: Color, foot: float, height: float, time: float, rim := Color.TRANSPARENT
+) -> void:
+	var look := _crown(FLAMES, at, color, foot, height, time)
+	look.set_shader_parameter("heart", heart)
+	look.set_shader_parameter("rim", rim)
+
+
+## A whirlwind of clean strokes.
+func gale(at: Vector3, color: Color, heart: Color, foot: float, height: float, time: float) -> void:
+	_crown(GALE, at, color, foot, height, time).set_shader_parameter("heart", heart)
+
+
+func _crown(shader: Shader, at: Vector3, color: Color, foot: float, height: float, time: float) -> ShaderMaterial:
+	var look: ShaderMaterial = _wall(shader, CROWN_SIDES, at, color, time).material_override
+	look.set_shader_parameter("foot", foot)
+	look.set_shader_parameter("height", height)
+	look.set_shader_parameter("seed", randf() * 50.0)
+	return look
+
+
+# A cylinder of height 1 for a shader that bends it.
+func _wall(shader: Shader, sides: int, at: Vector3, color: Color, time: float) -> MeshInstance3D:
+	var node := effects.shader_quad(shader, Vector2.ONE, color, time)
+	var mesh := CylinderMesh.new()
+	mesh.height = 1.0
+	mesh.rings = FUNNEL_RINGS
+	mesh.radial_segments = sides
+	mesh.cap_top = false
+	mesh.cap_bottom = false
+	node.mesh = mesh
 	node.position = at
 	node.rotation.y = randf() * TAU
 	node.extra_cull_margin = 5.0
+	return node
+
+
+## Round drops fly up and fall back to the table.
+func drops(at: Vector3, color: Color, count: int, speed: float) -> void:
+	var burst := GPUParticles3D.new()
+	burst.amount = Lavish.count(count)
+	burst.fixed_fps = Effects.PARTICLE_FPS
+	burst.lifetime = DROP_LIFE
+	burst.one_shot = true
+	burst.explosiveness = 0.9
+	var motion := ParticleProcessMaterial.new()
+	motion.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+	motion.emission_sphere_radius = 0.7
+	motion.direction = Vector3.UP
+	motion.spread = 48.0
+	motion.initial_velocity_min = speed * 0.35
+	motion.initial_velocity_max = speed
+	motion.gravity = Vector3.DOWN * DROP_FALL
+	motion.scale_min = 0.25
+	motion.scale_max = 1.5
+	motion.scale_curve = _shrinking()
+	burst.process_material = motion
+	var drop := SphereMesh.new()
+	drop.radius = DROP
+	drop.height = DROP * 2
+	drop.radial_segments = 12
+	drop.rings = 6
+	var look := ShaderMaterial.new()
+	look.shader = DROPLET
+	look.set_shader_parameter("tint", color)
+	drop.material = look
+	burst.draw_pass_1 = drop
+	burst.position = at
+	add_child(burst)
+	burst.finished.connect(burst.queue_free)
 
 
 ## Spikes of rock break out of the table around `at` and sink back.
@@ -290,6 +366,10 @@ func warm_up(at: Vector3) -> void:
 	var tiny := Effects.UNSEEN
 	explode(at, tiny, Color.BLACK, Color.BLACK, Color.BLACK, Effects.WARM_TIME)
 	funnel(at, Color(Color.BLACK, 0), Color.BLACK, {"height": tiny, "foot": tiny, "mouth": tiny}, Effects.WARM_TIME)
+	splash(at, Color(Color.BLACK, 0), tiny, tiny, Effects.WARM_TIME)
+	flames(at, Color(Color.BLACK, 0), Color.BLACK, tiny, tiny, Effects.WARM_TIME)
+	gale(at, Color(Color.BLACK, 0), Color.BLACK, tiny, tiny, Effects.WARM_TIME)
+	drops(at, Color.BLACK, 1, 0.0)
 	shock(at, tiny, Color.BLACK, Effects.WARM_TIME)
 	scorch(at, tiny, Color.BLACK, Effects.WARM_TIME)
 	spikes(at, tiny, Color.BLACK)

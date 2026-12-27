@@ -58,7 +58,7 @@ const ELEMENTS := {
 	1: [-14.0, 6.5, 70.0, 0.0, 0.42, "dirt_02"], # Earth: heavy chunks
 	2: [-9.0, 6.0, 45.0, 0.0, 0.16, "circle_05"], # Water: a fountain
 	4: [3.5, 2.6, 60.0, 0.0, 1.1, "flame_04"], # Fire: rising embers
-	8: [1.0, 1.6, 90.0, 9.0, 0.8, "twirl_02"], # Wind: a whirl
+	8: [1.0, 1.6, 90.0, 9.0, 0.2, ""], # Wind: a whirl
 	16: [0.5, 3.6, 180.0, 0.0, 0.42, "star_06"], # Light: a halo of stars
 	32: [1.6, 1.2, 180.0, -5.0, 1.3, "smoke_04"], # Dark: a slow black tide
 	64: [2.0, 5.0, 180.0, 4.0, 0.8, "spark_01"], # Divine: all of it

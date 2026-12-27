@@ -32,17 +32,10 @@ const HEARTS := {
 const BURST_HEARTS := {DARK: Color(1.0, 0.42, 0.88)}
 ## Attributes whose blows are pure light: they break out in shafts (Effects.nova) instead of fire.
 const GOLDEN: Array[int] = [LIGHT, DIVINE]
-## Walls that stand up where a blow lands (Impacts.funnel).
-const SPLASH_WALL := {"foot": 0.9, "mouth": 2.1, "height": 2.6, "spin": 0.15, "slant": 0.6, "torn": 0.9, "falls": 1.0}
-const TORNADO := {"foot": 0.45, "mouth": 1.7, "height": 4.4, "spin": 2.2, "slant": 7.0, "torn": 0.25}
-const FIRE_WALL := {"foot": 1.1, "mouth": 1.5, "height": 2.3, "spin": 0.4, "slant": 1.5, "torn": 1.0}
+## Walls that stand up where a blow lands (Impacts.funnel); the other attributes have their own.
 const LIGHT_WALL := {"foot": 0.8, "mouth": 0.95, "height": 4.2, "spin": 0.5, "slant": 0.0, "torn": 0.7}
-const DARK_WALL := {"foot": 1.7, "mouth": 0.7, "height": 3.2, "spin": -1.4, "slant": 5.0, "torn": 0.9}
 const ROCK_WALL := {"foot": 1.2, "mouth": 2.3, "height": 1.9, "spin": 0.2, "slant": 0.5, "torn": 1.0, "falls": 1.0}
-const WALLS := {
-	EARTH: ROCK_WALL, WATER: SPLASH_WALL, FIRE: FIRE_WALL, WIND: TORNADO, LIGHT: LIGHT_WALL, DARK: DARK_WALL,
-	DIVINE: LIGHT_WALL,
-}
+const WALLS := {EARTH: ROCK_WALL, LIGHT: LIGHT_WALL, DIVINE: LIGHT_WALL}
 const ARRIVAL_TIME := 0.75
 const ARRIVAL_SIZE := 5.0
 ## How brightly a blow lights the table, and for how long.
@@ -56,6 +49,18 @@ const DEBRIS_SPEED := 7.5
 const NAMES := {
 	EARTH: "earth", WATER: "water", FIRE: "fire", WIND: "wind", LIGHT: "light", DARK: "dark", DIVINE: "divine",
 }
+## Where water strikes, one crown of it stands inside another.
+const SPLASH_FOOT := 1.0
+const SPLASH_HEIGHT := 2.3
+const SPLASH_TIME := 0.95
+const DROPS := 60
+const FLAMES_FOOT := 1.25
+const FLAMES_HEIGHT := 2.9
+const FLAMES_TIME := 0.95
+const GALE_FOOT := 0.5
+const GALE_HEIGHT := 4.0
+const GALE_TIME := 1.0
+const DROP_SPEED := 9.5
 ## A divine blow: the smaller bolts, how high all come from, and the corners of its seal's star.
 const JUDGEMENT_BOLTS := 5
 const JUDGEMENT_HEIGHT := 9.0
@@ -135,8 +140,8 @@ func land(at: Vector3, attribute: int, strong: bool) -> void:
 	effects.hit(at + HIT_HEIGHT, BLOW_SIZE * size, color, HEARTS[attribute])
 	effects.ring(at, BLOW_SIZE * size, color, 0.45)
 	impacts.lamp(at, color, HIT_LAMP * size, HIT_LAMP_TIME)
-	# A blow at a player lands beyond the table: there is no ground to burn.
-	if absf(at.z) < Places.MAT.y:
+	# A blow at a player lands beyond the table: there is no ground to burn. Water burns none.
+	if absf(at.z) < Places.MAT.y and attribute != WATER:
 		impacts.scorch(at, SCORCH_SIZE * size, color)
 	effects.after(ANSWER_DELAY, _answer.bind(at, attribute, size))
 
@@ -165,7 +170,19 @@ func _answer(at: Vector3, attribute: int, size: float) -> void:
 
 ## A great monster lands: the power of its attribute stands up around it, in the light of its summon.
 func arrive(at: Vector3, attribute: int, light: Color) -> void:
-	impacts.funnel(at, light, HEARTS[attribute], WALLS[attribute], ARRIVAL_TIME)
+	match attribute:
+		WATER:
+			impacts.splash(at, COLORS[WATER], SPLASH_FOOT, SPLASH_HEIGHT, SPLASH_TIME)
+			impacts.drops(at, COLORS[WATER], DROPS, DROP_SPEED)
+			return
+		FIRE:
+			impacts.flames(at, COLORS[FIRE], HEARTS[FIRE], FLAMES_FOOT, FLAMES_HEIGHT, FLAMES_TIME)
+		DARK:
+			impacts.flames(at, COLORS[DARK], HEARTS[DARK], FLAMES_FOOT, FLAMES_HEIGHT, FLAMES_TIME, BURST_HEARTS[DARK])
+		WIND:
+			impacts.gale(at, COLORS[WIND], HEARTS[WIND], GALE_FOOT, GALE_HEIGHT, GALE_TIME)
+		_:
+			impacts.funnel(at, light, HEARTS[attribute], WALLS[attribute], ARRIVAL_TIME)
 	impacts.scorch(at, ARRIVAL_SIZE, light)
 
 
@@ -199,18 +216,19 @@ func _quake(at: Vector3, color: Color, size: float) -> void:
 
 # Waves run out, one behind the other, and the water shoots up.
 func _flood(at: Vector3, color: Color, size: float) -> void:
-	impacts.funnel(at, color, HEARTS[WATER], _sized(SPLASH_WALL, size), 0.95)
-	impacts.explode(at, HIT_SIZE * 0.55 * size, color, HEARTS[WATER], Impacts.SMOKE, 0.5)
+	impacts.splash(at, color, SPLASH_FOOT * size, SPLASH_HEIGHT * size, SPLASH_TIME)
+	effects.after(SPLASH_TIME * 0.12, impacts.splash.bind(
+			at, color, SPLASH_FOOT * 0.5 * size, SPLASH_HEIGHT * 1.35 * size, SPLASH_TIME))
+	impacts.drops(at, color, int(DROPS * size), DROP_SPEED * size)
 	for i in SPLASHES:
 		effects.after(i * 0.1, func() -> void: effects.ring(at, (3.4 + i * 1.3) * size, color, 0.7))
-	effects.beam(at, 1.5 * size, 3.2 * size, color, 0.55)
 	effects.sparks(at, Color(0.7, 0.9, 1.0), int(110 * size), 8.0, 0.16)
 
 
 # Flames burst out all around the target.
 func _blaze(at: Vector3, color: Color, size: float) -> void:
 	impacts.explode(at, HIT_SIZE * 1.15 * size, color, HEARTS[FIRE], Impacts.SMOKE, 1.0)
-	impacts.funnel(at, color, HEARTS[FIRE], _sized(FIRE_WALL, size), 0.8)
+	impacts.flames(at, color, HEARTS[FIRE], FLAMES_FOOT * size, FLAMES_HEIGHT * size, FLAMES_TIME)
 	for i in FLAMES:
 		var turn := TAU * i / FLAMES
 		var spot := at + Vector3(cos(turn), 0.5, sin(turn)) * 0.9 * size
@@ -222,7 +240,7 @@ func _blaze(at: Vector3, color: Color, size: float) -> void:
 
 # Blades of air cut from every side.
 func _gale(at: Vector3, color: Color, size: float) -> void:
-	impacts.funnel(at, color, HEARTS[WIND], _sized(TORNADO, size), 1.0)
+	impacts.gale(at, color, HEARTS[WIND], GALE_FOOT * size, GALE_HEIGHT * size, GALE_TIME)
 	effects.vortex(at, 5.5 * size, color, Color(0.8, 1.0, 0.9), 0.7)
 	for i in GALE_CUTS:
 		var turn := PI * i / GALE_CUTS + 0.3
@@ -261,7 +279,7 @@ func _strike_beside(spot: Vector3, color: Color, size: float) -> void:
 func _abyss(at: Vector3, color: Color, size: float) -> void:
 	effects.vortex(at, 6.0 * size, color, Color(0.9, 0.15, 0.5), 0.8)
 	effects.gather(at, color, 7, 2.6 * size, 0.22)
-	impacts.funnel(at, color, HEARTS[DARK], _sized(DARK_WALL, size), 0.9)
+	impacts.flames(at, color, HEARTS[DARK], FLAMES_FOOT * size, FLAMES_HEIGHT * size, FLAMES_TIME, BURST_HEARTS[DARK])
 	effects.after(0.22, func() -> void:
 		impacts.explode(at, HIT_SIZE * size, color, BURST_HEARTS[DARK], Impacts.SMOKE, 0.9)
 		effects.flash(at + HIT_HEIGHT, "smoke_04", 5.5 * size, color, 0.7)
