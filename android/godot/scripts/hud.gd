@@ -30,6 +30,7 @@ const SEAL := preload("res://shaders/seal.gdshader")
 ## first ace, seal or result comes.
 const SCENE_SHADERS: Array[Shader] = [
 	SPOTLIGHT, SEAL, MonsterReveal.STAGE, LivingCard.LOOK, ScreenFx.IMPACT, PhaseBanner.SHADER, TargetLock.LOCK, Outcome.SHADER,
+	PackOpening.PACK, PackOpening.LIGHT,
 ]
 const BLUE := Color(0.3, 0.72, 1.0)
 const RED := Color(1.0, 0.36, 0.42)

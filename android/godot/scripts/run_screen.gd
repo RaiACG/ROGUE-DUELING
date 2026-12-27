@@ -6,6 +6,7 @@ extends Control
 
 signal asked(action: String, value: Variant)
 signal tapped
+signal heard(sound: String, pitch: float, volume: float)
 
 const GAP := Hud.MARGIN
 const HEAD := Vector2(56, 50)
@@ -74,7 +75,8 @@ func _init(hud: Hud, screen: Dictionary, area: Rect2, scrolled := 0, animated :=
 	_hud = hud
 	_screen = screen
 	_area = area
-	_animated = animated
+	# The cards of a booster come out of it.
+	_animated = animated and not screen.has("pack")
 	_color = Hud.RED if screen.get("danger") else Hud.BLUE
 	mouse_filter = MOUSE_FILTER_IGNORE
 	_build_head()
@@ -98,6 +100,8 @@ func _init(hud: Hud, screen: Dictionary, area: Rect2, scrolled := 0, animated :=
 		body = body.grow_side(SIDE_TOP, -SEARCH_HEIGHT - GAP)
 	_build_scroll(body)
 	_fill()
+	if screen.has("pack"):
+		_open_pack()
 	if scrolled:
 		_scroll.ready.connect(func() -> void: _scroll.set_deferred("scroll_vertical", scrolled))
 
@@ -105,6 +109,27 @@ func _init(hud: Hud, screen: Dictionary, area: Rect2, scrolled := 0, animated :=
 ## How far the list is scrolled, for the same page shown again.
 func scrolled() -> int:
 	return _scroll.scroll_vertical
+
+
+# Covers the page with the booster its cards come from. The rest of the page appears once they lie there. A page built
+# again, for another display, has its cards on it from the start.
+func _open_pack() -> void:
+	var cells: Array[RunCell] = []
+	for cell in _content.get_children():
+		if cell is RunCell and cell.position.y + cell.size.y <= _scroll.size.y:
+			cells.append(cell)
+	var parts := get_children().filter(func(part: Node) -> bool: return part != _scroll)
+	for part: Control in parts:
+		part.modulate.a = 0.0
+	var opening := PackOpening.new(_hud, _screen.pack, cells, _area)
+	opening.heard.connect(heard.emit)
+	opening.finished.connect(func() -> void:
+		_screen.erase("pack")
+		for part: Control in parts:
+			part.create_tween().tween_property(part, "modulate:a", 1.0, PackOpening.LEAVE_TIME))
+	add_child(opening.backdrop)
+	move_child(opening.backdrop, 0)
+	add_child(opening)
 
 
 # --- the frame around the list ---

@@ -30,6 +30,7 @@ chip, to judge the animations in motion. It runs when either file changes, and i
 | `screens.gd`                                       | Title, the decks face to face, gallery, settings, pause, result                 |
 | `home.gd`, `menu_tile.gd`                          | The main menu; its tiles, whose monsters step out of them                       |
 | `settings_page.gd`, `choice_bar.gd`                | The settings in groups; values side by side with a slab under the chosen one    |
+| `pack_opening.gd`                                  | A booster of the roguelike is cut open; its cards fly out and turn over         |
 | `deck_picker.gd`, `portrait.gd`                    | Choosing a deck or an opponent; a framed artwork                                |
 | `free_duel.gd`                                     | The page of a free duel: the player's deck against the opponent's               |
 | `deck_builder.gd`, `choice_sheet.gd`               | Building a deck from every card of the game; choosing a filter                  |

@@ -19,6 +19,7 @@ signal card_searched(wish: Dictionary)
 ## A deck shared as text; take_shared_deck() takes the answer.
 signal deck_pasted(text: String)
 signal tapped
+signal heard(sound: String, pitch: float, volume: float)
 signal card_shown(code: int)
 signal setting_changed(key: String)
 signal surrendered
@@ -637,6 +638,7 @@ func run_page(screen: Dictionary) -> void:
 		_shade(DEEP_SHADE)
 		_run = RunScreen.new(_hud, screen, _safe, scrolled, not same)
 		_run.tapped.connect(tapped.emit)
+		_run.heard.connect(heard.emit)
 		_run.asked.connect(_on_run_asked)
 		add_child(_run), not same)
 

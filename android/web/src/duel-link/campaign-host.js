@@ -23,7 +23,7 @@ import { isBossRound } from "../campaign/run-shape.js";
 import { eraRules, joinEras, showEras } from "./all-eras.js";
 import { campaignScreen, NO_ORDER } from "./campaign-screens.js";
 import { CardFinder } from "./card-finder.js";
-import { curseItem, relicItem } from "./campaign-items.js";
+import { curseItem, goodsPicture, relicItem } from "./campaign-items.js";
 import { afterChange } from "./own-duelist-screens.js";
 import { buildsOf, dressOwn } from "./own-duelist.js";
 import { PLAYER } from "./duel-host.js";
@@ -159,6 +159,7 @@ export class CampaignHost {
 
   // One of the run's own actions, then the page that follows it.
   async perform(action, value) {
+    const goods = action === "buy" && this.state.run?.shop?.[value];
     const result = await this.command(action, value);
     if (OPEN_CARDS[action])
       this.opened = {
@@ -166,10 +167,11 @@ export class CampaignHost {
         cards: result.map((card) => card?.id ?? card),
         next: ["show", this.page],
       };
-    if (action === "buy" && result?.length > 1)
+    if (goods && result?.length > 1)
       this.opened = {
         title: "NEW CARDS",
         cards: result,
+        pack: goodsPicture(goods),
         next: ["show", "shop"],
       };
     if (action === "pick-cards") {

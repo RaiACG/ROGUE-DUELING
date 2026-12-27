@@ -34,6 +34,12 @@ export function curseItem(content, key, level) {
   };
 }
 
+// What a shop sells in a wrapper: a booster or a Deck.
+export const goodsPicture = ({ kind, id, art }) =>
+  kind === "pack" ? packPicture(id) : art && `decks/${art}.jpg`;
+
+export const packPicture = (id) => `packs/${id}.jpg`;
+
 export function packItem(content, id, more = {}) {
   const pack = content.packs.find((one) => one.id === id);
   return {
@@ -43,7 +49,7 @@ export function packItem(content, id, more = {}) {
     text: pack
       ? `${PACK_CARDS} cards: staples and cards that fit your Deck`
       : "",
-    picture: `packs/${id}.jpg`,
+    picture: packPicture(id),
     ...more,
   };
 }

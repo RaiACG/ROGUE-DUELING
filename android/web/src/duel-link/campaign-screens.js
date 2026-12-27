@@ -28,7 +28,9 @@ import {
   PACK_CARDS,
   button,
   cardItem,
+  goodsPicture,
   packItem,
+  packPicture,
   personItem,
   relicItem,
   wordItem,
@@ -48,6 +50,7 @@ import { recordsScreen } from "./records-screen.js";
 import { dearerShop, isRival, rivalTag } from "./run-marks.js";
 import { chosenLevel, levelSection, startButton } from "./start-parts.js";
 
+const RANDOM_PACK = "RANDOM-PACK"; // of the relic Absolute Random
 const REWARD_REROLL = 15; // reward_slots.PRICE
 // The price of up to ORDER_CARDS cards of the player's choice, and how much dearer each order of a run makes the next one
 // (game/run/all_eras.py).
@@ -437,9 +440,11 @@ function goldenChoice(run, cards) {
   };
 }
 
-function cardsScreen(title, ids, next) {
+// pack: the picture of the booster the cards come out of, if any (android/godot/scripts/pack_opening.gd).
+function cardsScreen(title, ids, next, pack) {
   return {
     title,
+    ...(pack && { pack }),
     sections: [{ big: true, items: ids.map((id) => cardItem(id)) }],
     buttons: [button("CONTINUE", next, { primary: true })],
   };
@@ -537,7 +542,7 @@ function shopScreen({ content, run, bossWarning }) {
       id: item.id,
       name: item.name || "Deck",
       text: `${item.cards?.length || 0} cards for your collection`,
-      picture: `decks/${item.art}.jpg`,
+      picture: goodsPicture(item),
       ...more,
     };
   });
@@ -763,7 +768,8 @@ export function campaignScreen(
       return duelistScreen(state, Number(page.split(":")[1]), choice);
     const own = ownPage(page, state, { choice, order });
     if (own) return own;
-    if (opened) return cardsScreen(opened.title, opened.cards, opened.next);
+    if (opened)
+      return cardsScreen(opened.title, opened.cards, opened.next, opened.pack);
     if (page === "records") return recordsScreen(state);
     if (page === "legacy") return legacyScreen(state);
     if (page === "legacy-keep") return keepScreen(state);
@@ -776,6 +782,7 @@ export function campaignScreen(
         "FREE PACK",
         run.free_packs.flatMap((pack) => pack.cards),
         ["free-packs-seen"],
+        packPicture(RANDOM_PACK),
       );
     const choiceScreen = relicChoice(state);
     if (choiceScreen) return choiceScreen;

@@ -131,6 +131,7 @@ func _add_screens() -> void:
 		_show_space(true)
 		_showcase.show_card(code))
 	_screens.tapped.connect(_sounds.play.bind("tap"))
+	_screens.heard.connect(_sounds.play)
 	_screens.setting_changed.connect(func(_key: String) -> void: _apply_settings())
 	var layer := CanvasLayer.new()
 	layer.layer = SCREENS_LAYER
