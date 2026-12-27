@@ -12,6 +12,7 @@ from pathlib import Path
 
 import bpy
 import numpy as np
+from blender_studio import read_baked, relief_mesh
 from mathutils import Vector
 from PIL import Image, ImageFilter
 
@@ -44,23 +45,8 @@ def read_parts():
 
 
 def build_relief(parts):
-    """The board as a grid of points at their heights."""
-    wide, deep = RELIEF
-    across = ((np.arange(wide) + 0.5) / wide * 2 - 1) * BOARD[0]
-    along = ((np.arange(deep) + 0.5) / deep * 2 - 1) * BOARD[1]
-    height = parts[..., 0] * GOLD_HEIGHT - parts[..., 2] * WELL
-    spots = np.stack([*np.meshgrid(across, along), height], -1).reshape(-1, 3)
-    first = np.arange((deep - 1) * wide).reshape(deep - 1, wide)[:, :-1].ravel()
-    faces = np.stack([first, first + 1, first + wide + 1, first + wide], -1)
-    mesh = bpy.data.meshes.new("board")
-    mesh.from_pydata(spots.tolist(), [], faces.tolist())
-    mesh.polygons.foreach_set("use_smooth", np.ones(len(faces), bool))
-    corners = np.empty(len(mesh.loops), np.int32)
-    mesh.loops.foreach_get("vertex_index", corners)
-    on_picture = spots[corners][:, :2] / (2 * np.array(BOARD)) + 0.5
-    layer = mesh.uv_layers.new(name="picture")
-    layer.data.foreach_set("uv", on_picture.astype(np.float32).ravel())
-    return mesh
+    """The board with its raised gold and its sunken zones."""
+    return relief_mesh(parts[..., 0] * GOLD_HEIGHT - parts[..., 2] * WELL, BOARD)
 
 
 def paint(mesh, parts):
@@ -124,9 +110,7 @@ def bake(samples):
     bpy.context.view_layer.objects.active = board
     board.select_set(True)
     bpy.ops.object.bake(type="DIFFUSE", pass_filter={"DIRECT", "INDIRECT"})
-    light = np.empty(PICTURE[0] * PICTURE[1] * 4, np.float32)
-    target.pixels.foreach_get(light)
-    return light.reshape(PICTURE[1], PICTURE[0], 4)[::-1, :, :3]
+    return read_baked(target)
 
 
 def main():

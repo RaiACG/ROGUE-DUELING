@@ -3,6 +3,7 @@ extends Node3D
 ## Something that is thrown up before the camera, turns in the air and comes to rest: the coin (coin_toss.gd) or a die
 ## (die_throw.gd). It is a child of the camera.
 
+const METALS := preload("res://art/tossed/metals.webp")
 ## Its size on a narrow display, by the display's width over its height.
 const NARROW := 0.85
 const DEPTH := 6.0 # before the camera
@@ -29,6 +30,7 @@ var _rest := REST
 
 func _init(mesh: Mesh, shader: Shader) -> void:
 	_look.shader = shader
+	_look.set_shader_parameter("metals", METALS)
 	_look.set_shader_parameter("flash", 0.0)
 	_piece.mesh = mesh
 	_piece.material_override = _look

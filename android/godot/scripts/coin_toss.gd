@@ -4,6 +4,7 @@ extends Tossed
 ## heads, and a crescent.
 
 const SHADER := preload("res://shaders/coin.gdshader")
+const RELIEF := preload("res://art/tossed/coin.webp")
 const HEADS := 0
 const TAILS := 1
 const RADIUS := 0.92
@@ -24,6 +25,7 @@ func _init(hud: Hud, fighters: Array) -> void:
 	mesh.rings = 1
 	super(mesh, SHADER)
 	_look.set_shader_parameter("radius", RADIUS)
+	_look.set_shader_parameter("sides", RELIEF)
 	_look.set_shader_parameter("struck", float(fighters.is_empty()))
 	for i in fighters.size():
 		var side := "near" if i == 0 else "far"

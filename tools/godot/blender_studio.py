@@ -1,4 +1,5 @@
-"""A photo studio in Blender for the game's cut stones (crystal_art.py, stone_art.py).
+"""A photo studio in Blender for the game's cut stones and metals (crystal_art.py, stone_art.py,
+metal_art.py), and reliefs for its table and coins (board_light.py, coin_art.py).
 
 Needs Blender as a Python module (pip install bpy pillow).
 """
@@ -42,7 +43,7 @@ def bevel(node):
 
 
 def aim(node, place):
-    """Puts something at a place, looking at the crystal."""
+    """Puts something at a place, looking at the middle."""
     node.location = place
     node.rotation_euler = (-Vector(place)).to_track_quat("-Z", "Y").to_euler()
     bpy.context.scene.collection.objects.link(node)
@@ -106,3 +107,30 @@ def save_sheet(cells, columns, out):
     rows = [np.hstack(cells[i : i + columns]) for i in range(0, len(cells), columns)]
     shades = np.round(np.vstack(rows) * (SHADES - 1)) / (SHADES - 1) * 255
     Image.fromarray(shades.astype(np.uint8)).save(out, lossless=True)
+
+
+def relief_mesh(height, half):
+    """A surface of points at their heights, from the near edge to the far one; `half` is half its size."""
+    deep, wide = height.shape
+    across = ((np.arange(wide) + 0.5) / wide * 2 - 1) * half[0]
+    along = ((np.arange(deep) + 0.5) / deep * 2 - 1) * half[1]
+    spots = np.stack([*np.meshgrid(across, along), height], -1).reshape(-1, 3)
+    first = np.arange((deep - 1) * wide).reshape(deep - 1, wide)[:, :-1].ravel()
+    faces = np.stack([first, first + 1, first + wide + 1, first + wide], -1)
+    mesh = bpy.data.meshes.new("relief")
+    mesh.from_pydata(spots.tolist(), [], faces.tolist())
+    mesh.polygons.foreach_set("use_smooth", np.ones(len(faces), bool))
+    corners = np.empty(len(mesh.loops), np.int32)
+    mesh.loops.foreach_get("vertex_index", corners)
+    on_picture = spots[corners][:, :2] / (2 * np.array(half)) + 0.5
+    layer = mesh.uv_layers.new(name="picture")
+    layer.data.foreach_set("uv", on_picture.astype(np.float32).ravel())
+    return mesh
+
+
+def read_baked(picture):
+    """The colours of a baked picture, from its upper edge to its lower one."""
+    wide, deep = picture.size
+    colors = np.empty(wide * deep * 4, np.float32)
+    picture.pixels.foreach_get(colors)
+    return colors.reshape(deep, wide, 4)[::-1, :, :3]
