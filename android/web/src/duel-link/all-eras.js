@@ -248,11 +248,10 @@ function cardPools(firstYears, packs, cards) {
 }
 
 // Gives every opponent an Extra Deck of their era: the game's own duelists in `files`, the downloaded ones in the texts
-// returned.
-function withExtraDecks(files, texts, cards, pools) {
+// returned. known: what withExtraDeck needs to know.
+function withExtraDecks(files, texts, known) {
   const own = Object.keys(files).filter((path) => OWN_DECK.test(path));
   const theirs = Object.keys(texts).filter((path) => DECK.test(path));
-  const known = { cards, pools };
   for (const path of own)
     files[path] = withExtraDeck(path, files[path], BASE_ERA, known);
   const changed = { ...texts };
@@ -273,7 +272,9 @@ export function joinEras(files, texts, allCards) {
   const cards = new Map([...allCards, ...own].map((card) => [card.id, card]));
   const firstYears = JSON.parse(files["data/era-cards.json"]);
   const pools = cardPools(firstYears, packs, cards);
-  const decks = withExtraDecks(files, variedDecks(texts, cards), cards, pools);
+  const limits = JSON.parse(files["data/collector-banlist.json"]).names;
+  const varied = variedDecks(texts, cards, limits);
+  const decks = withExtraDecks(files, varied, { cards, pools, limits });
   const library = duelistsMod(decks, packs);
   const added = modCards([library.mod]).added.map(({ card }) => card);
   const known = new Set([...own, ...added].map(({ id }) => id));

@@ -15,6 +15,10 @@ const read = (name) =>
 const list = [...read("content.json").cards, ...read("all-cards.json").cards];
 const cards = new Map(list.map((card) => [card.id, card]));
 const codeOf = (name) => list.find((card) => card.name === name).id;
+const COPIES = 3;
+const LIMITS = JSON.parse(
+  fs.readFileSync("assets/data/collector-banlist.json", "utf8"),
+).names;
 const POLYMERIZATION = codeOf("Polymerization");
 const DECK_SIZE = 40;
 const FUSION = 0x40;
@@ -23,7 +27,7 @@ const EXTRA_TYPES = FUSION | 0x2000 | 0x800000 | 0x4000000;
 const ids = (part) => (part.match(/^\d+/gm) || []).map(Number);
 function enriched(name, era) {
   const text = fs.readFileSync(`assets/data/decks/${name}.ydk`, "utf8");
-  const known = { cards, pools: { [era]: list } };
+  const known = { cards, pools: { [era]: list }, limits: LIMITS };
   const path = `data/decks/${name}.ydk`;
   const [main, extra] = withExtraDeck(path, text, era, known).split("#extra");
   return { main: ids(main), extra: ids(extra) };
@@ -49,6 +53,28 @@ test("no card is played more than three times, and themes stay", () => {
     expect(main.filter((other) => other === id).length).toBeLessThan(4);
   const names = main.map((id) => cards.get(id).name);
   expect(names.filter((name) => /Harpie/.test(name)).length).toBeGreaterThan(5);
+});
+
+const copiesOf = (deck, name) =>
+  deck.filter((id) => cards.get(id)?.name === name).length;
+
+// The campaign refuses a deck with too many copies, and the duel against its owner never begins.
+test("no opponent's deck breaks the copy limits", () => {
+  const decks = fs.readdirSync("assets/data/decks");
+  const own = decks.filter((file) => /-tier-[123]\.ydk$/.test(file));
+  expect(own.length).toBeGreaterThan(0);
+  for (const file of own) {
+    const { main, extra } = enriched(file.replace(".ydk", ""), "dm");
+    const before = ids(fs.readFileSync(`assets/data/decks/${file}`, "utf8"));
+    const after = [...main, ...extra];
+    for (const name of new Set(after.map((id) => cards.get(id)?.name))) {
+      // Some duelists may play more of their own card.
+      const most = Math.max(LIMITS[name] ?? COPIES, copiesOf(before, name));
+      expect(copiesOf(after, name), `${name} in ${file}`).toBeLessThan(
+        most + 1,
+      );
+    }
+  }
 });
 
 test("a later era gets its own kind of monster", () => {

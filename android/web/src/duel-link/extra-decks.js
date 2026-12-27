@@ -104,10 +104,11 @@ function once(pool, kind, find) {
   return (found.get(pool)[kind] ??= find());
 }
 
-// One deck while it is changed. cards: all cards by id. pool: those of its era and before.
+// One deck while it is changed. cards: all cards by id. pool: those of its era and before. limits: {card name: how many
+// copies a deck may play} for those with fewer than COPIES; the campaign refuses a deck with more (deck_files.py).
 class Deck {
-  constructor(name, text, cards, pool) {
-    Object.assign(this, parse(text), { name, cards, pool });
+  constructor(name, text, { cards, pool, limits }) {
+    Object.assign(this, parse(text), { name, cards, pool, limits });
     this.kept = new Set();
     const monsters = this.monsters();
     this.race = most(monsters.map(({ race }) => race));
@@ -126,8 +127,17 @@ class Deck {
       .filter((card) => has(card, TYPE.monster));
   }
 
+  // Copies in the main deck; a print with other artwork has another id but the same name.
   count(id) {
-    return this.main.filter((other) => other === id).length;
+    const { name } = this.cards.get(id);
+    return this.main.filter((other) => this.cards.get(other)?.name === name)
+      .length;
+  }
+
+  // How many copies of a card there may be, of `wanted`.
+  allowed(id, wanted) {
+    const { name } = this.cards.get(id);
+    return Math.min(wanted, this.limits[name] ?? COPIES);
   }
 
   // How well a card suits this deck.
@@ -174,11 +184,19 @@ class Deck {
   raise(id, copies) {
     this.kept.add(id);
     const monster = has(this.cards.get(id), TYPE.monster);
-    while (this.count(id) < copies) {
+    const allowed = this.allowed(id, copies);
+    while (this.count(id) < allowed) {
       const out = this.spare(monster)[0] ?? this.spare(!monster)[0];
       if (!out) return;
       this.main[this.main.indexOf(out.id)] = id;
     }
+  }
+
+  // Brings an Extra Deck card to FEW copies: the deck may have some already.
+  stock(id) {
+    const held = this.extra.filter((other) => other === id).length;
+    for (let copy = held; copy < this.allowed(id, FEW); copy++)
+      this.extra.push(id);
   }
 
   // Adds the best of these to the Extra Deck, one copy each.
@@ -256,12 +274,12 @@ const ADD = {
     const pair = isStrong ? null : fusionPair(deck, fusions);
     if (pair) {
       for (const { id } of pair.parts) deck.raise(id, COPIES);
-      deck.extra.push(pair.card.id, pair.card.id);
+      deck.stock(pair.card.id);
     }
     const thunders = chance(deck.name, THUNDER.part) < 1 / THUNDER.oneIn;
     if (isStrong || (thunders && !isOpening)) {
       deck.raise(THUNDER.part, COPIES);
-      deck.extra.push(THUNDER.fusion, THUNDER.fusion);
+      deck.stock(THUNDER.fusion);
     }
     for (const [id, copies] of FUSION_CARDS)
       deck.raise(id, isStrong ? Math.min(copies, FEW) : copies);
@@ -321,9 +339,9 @@ const ADD = {
 };
 
 // name: the deck's file. text: its .ydk. era: whose duelist plays it. pools: the cards of each era and those before
-// it.
-export function withExtraDeck(name, text, era, { cards, pools }) {
-  const deck = new Deck(name, text, cards, pools[era]);
+// it. limits: see Deck.
+export function withExtraDeck(name, text, era, { cards, pools, limits }) {
+  const deck = new Deck(name, text, { cards, pool: pools[era], limits });
   if (deck.extra.length >= EXTRA_SIZE) return text;
   for (const kind of KINDS[era]) ADD[kind](deck);
   return written(deck);

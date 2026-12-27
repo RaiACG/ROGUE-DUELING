@@ -17,25 +17,27 @@ const isSmall = ({ data } = {}) =>
   (data.level & LEVEL_BITS) <= SMALL_LEVEL;
 
 // The cards that take `room` places: monsters the deck already holds twice come first, as those it is built around.
-function reinforcements(main, room, cards) {
+// limits: {card name: how many copies a deck may play} for those with fewer than three.
+function reinforcements(main, room, cards, limits) {
+  const most = (id) => limits[cards.get(id)?.name] ?? MOST_COPIES;
   const copies = new Map();
   for (const id of main) copies.set(id, (copies.get(id) || 0) + 1);
   return [...copies]
-    .filter(([id, count]) => count < MOST_COPIES && isSmall(cards.get(id)))
+    .filter(([id, count]) => count < most(id) && isSmall(cards.get(id)))
     .sort(([, a], [, b]) => b - a)
     .slice(0, room)
     .map(([id]) => id);
 }
 
 // deck: a .ydk file's text. keep: how many Torrential Tributes stay.
-export function withoutFlood(deck, keep, cards) {
+export function withoutFlood(deck, keep, cards, limits = {}) {
   const end = deck.indexOf(MAIN_END);
   const lines = deck.slice(0, end).split("\n");
   const isFlood = (line) => Number(line) === TORRENTIAL_TRIBUTE;
   const spare = lines.filter(isFlood).length - keep;
   if (end < 0 || spare <= 0) return deck;
   const main = lines.map(Number).filter(Boolean);
-  const added = reinforcements(main, spare, cards);
+  const added = reinforcements(main, spare, cards, limits);
   return (
     lines
       .map((line) => (isFlood(line) && added.length ? added.pop() : line))
@@ -43,14 +45,14 @@ export function withoutFlood(deck, keep, cards) {
   );
 }
 
-// texts: the downloaded files, {path: text}. cards: every card by its id.
-export function variedDecks(texts, cards) {
+// texts: the downloaded files, {path: text}. cards: every card by its id. limits: see reinforcements.
+export function variedDecks(texts, cards, limits) {
   return Object.fromEntries(
     Object.entries(texts).map(([path, text]) => {
       const [, duelist] = TOP_DECK.exec(path) || [];
       if (!duelist) return [path, text];
       const keep = Number(duelist) % KEEPS_ONE ? 0 : 1;
-      return [path, withoutFlood(text, keep, cards)];
+      return [path, withoutFlood(text, keep, cards, limits)];
     }),
   );
 }

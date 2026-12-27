@@ -32,3 +32,11 @@ test("earlier decks stay as they are", () => {
   const more = [TORRENTIAL, TORRENTIAL];
   expect(varied("decks/rd-zexal-01-t1.ydk")).toBe(deck(more));
 });
+
+test("a card that decks may play once gets no second copy", () => {
+  const named = new Map(cards);
+  named.set(SMALL, { ...cards.get(SMALL), name: "Sangan" });
+  const path = "decks/rd-zexal-01-t3.ydk";
+  const text = deck([TORRENTIAL]);
+  expect(variedDecks({ [path]: text }, named, { Sangan: 1 })[path]).toBe(text);
+});
