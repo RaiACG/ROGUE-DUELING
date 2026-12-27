@@ -21,11 +21,12 @@ var text := "":
 		text = value
 		queue_redraw()
 var font_size := 16
-## A small line above the text, in the colour of the rim.
+## A small line above the text, in the colour of the rim unless it has its own.
 var caption := "":
 	set(value):
 		caption = value
 		queue_redraw()
+var caption_color := Color.TRANSPARENT
 ## Another typeface than the theme's, if any.
 var face: Font:
 	set(value):
@@ -78,7 +79,8 @@ func _draw() -> void:
 	var base := (size.y + font.get_ascent(letters) - font.get_descent(letters)) / 2 - (PIP.y if pips else 0.0)
 	if caption:
 		base += CAPTION_SIZE / 2.0
-		draw_string(font, Vector2(0, CAPTION_BASE), caption, HORIZONTAL_ALIGNMENT_CENTER, size.x, CAPTION_SIZE, rim.lightened(CAPTION_LIGHT))
+		var color := (caption_color if caption_color.a else rim).lightened(CAPTION_LIGHT)
+		draw_string(font, Vector2(0, CAPTION_BASE), caption, HORIZONTAL_ALIGNMENT_CENTER, size.x, CAPTION_SIZE, color)
 	var at := Vector2((size.x - line.x) / 2, base)
 	if primary:
 		# The letters look pressed into the metal.

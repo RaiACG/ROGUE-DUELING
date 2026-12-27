@@ -175,11 +175,14 @@ func _add_buttons(buttons: Array, room: Rect2, color: Color) -> float:
 			rows[-1].append(what)
 	var height := rows.size() * (BUTTON + GAP)
 	for row in rows.size():
+		if not rows[row]:
+			continue
 		var width: float = (room.size.x - GAP * (rows[row].size() - 1)) / rows[row].size()
+		var letters := RunScreen.letters_for(rows[row], width)
 		for i in rows[row].size():
 			var what: Dictionary = rows[row][i]
 			var place := Rect2(room.position.x + i * (width + GAP), room.end.y - height + GAP + row * (BUTTON + GAP), width, BUTTON)
-			_panel.add_child(RunScreen.make_button(what, color, place, _press.bind(what)))
+			_panel.add_child(RunScreen.make_button(what, color, place, _press.bind(what), letters))
 	return height
 
 

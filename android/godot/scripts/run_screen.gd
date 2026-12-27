@@ -8,6 +8,11 @@ signal asked(action: String, value: Variant)
 signal tapped
 signal heard(sound: String, pitch: float, volume: float)
 
+## Letters of a button: the largest, the least, and what turns its width by letter into a size.
+const BUTTON_LETTERS := 19.0
+const LEAST_BUTTON_LETTERS := 11.0
+const LETTERS_ACROSS := 1.75
+const PRICE_MARK := "  ·  " # between what a button does and what it costs
 const GAP := Hud.MARGIN
 const HEAD := Vector2(56, 50)
 const CHIP := Vector2(96, 44)
@@ -249,17 +254,35 @@ func _build_foot() -> float:
 		var each := width if in_row == columns else minf((_area.size.x - GAP * (in_row - 1)) / in_row, FOOT_WIDTH * 1.5)
 		var left := (_area.size.x - in_row * each - (in_row - 1) * GAP) / 2 + column * (each + GAP)
 		var place := Rect2(_area.position.x + left, _area.end.y - height + GAP + floori(i / float(columns)) * (FOOT_BUTTON + GAP), each, FOOT_BUTTON)
-		add_child(make_button(buttons[i], _color, place, _press.bind(buttons[i])))
+		var row := buttons.slice(i - column, i - column + columns)
+		add_child(make_button(buttons[i], _color, place, _press.bind(buttons[i]), letters_for(row, each)))
 	return height
 
 
-## A button of the host: {label, primary, disabled}.
-static func make_button(what: Dictionary, color: Color, place: Rect2, action: Callable) -> CutButton:
-	var made := CutButton.new(what.label.to_upper(), Hud.GOLD if what.get("primary") else color)
+## The size of the letters that suits every button of one row, `width` wide each. A main button has its own.
+static func letters_for(row: Array, width: float) -> int:
+	var lengths := row.map(func(what: Dictionary) -> int: return 1 if what.get("primary") else _parts(what)[0].length())
+	var longest: int = lengths.max()
+	return int(clampf(width * LETTERS_ACROSS / longest, LEAST_BUTTON_LETTERS, BUTTON_LETTERS))
+
+
+# What a button does, and what it costs, which stands above in small letters. A main button has all in one line.
+static func _parts(what: Dictionary) -> PackedStringArray:
+	return PackedStringArray([what.label]) if what.get("primary") else what.label.split(PRICE_MARK, false, 1)
+
+
+## A button of the host: {label, primary, disabled}; `letters` is what its row shares (letters_for).
+static func make_button(what: Dictionary, color: Color, place: Rect2, action: Callable, letters := 0) -> CutButton:
+	var parts := _parts(what)
+	var made := CutButton.new(parts[0].to_upper(), Hud.GOLD if what.get("primary") else color)
+	if parts.size() > 1:
+		made.caption = parts[1].to_upper()
+		made.caption_color = Hud.GOLD
 	made.position = place.position
 	made.size = place.size
 	made.primary = what.get("primary", false)
-	made.font_size = int(minf(19, place.size.x * 1.75 / what.label.length()))
+	var own := int(minf(BUTTON_LETTERS, place.size.x * LETTERS_ACROSS / parts[0].length()))
+	made.font_size = letters if letters and not made.primary else own
 	if what.get("disabled"):
 		made.primary = false
 		made.modulate = Color(1, 1, 1, 0.4)
