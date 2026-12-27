@@ -1372,11 +1372,6 @@ def shield_breaker(scale):
     return "\n".join(out)
 
 
-def no_specials(scale) -> str:
-    """The No Specials Allowed curse: neither player can Special Summon; amplified, only you cannot."""
-    return f"do local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD) e:SetCode(EFFECT_CANNOT_SPECIAL_SUMMON) e:SetProperty(EFFECT_FLAG_PLAYER_TARGET) e:SetTargetRange(1,{0 if scale >= AMPLIFIED_SCALE else 1}) Duel.RegisterEffect(e,0) end"
-
-
 def relic_hand_limit(run: Run):
     """The end-of-turn hand size limit the run's relics give (6 without relics, never below 0)."""
     from approved_relics import copies, has
@@ -1426,16 +1421,6 @@ def hand_limiter(run: Run, scale):
             max(0, relic_hand_limit(run) - cut), relic_hand_limit_change(run) - cut
         ),
     )
-
-
-def miller(scale) -> str:
-    """The Miller curse: at the start of your first Standby Phase, send cards from the top of your Deck to the GY (10, or half the Deck amplified)."""
-    count = (
-        "math.floor(Duel.GetFieldGroupCount(0,LOCATION_DECK,0)/2)"
-        if scale >= AMPLIFIED_SCALE
-        else "10"
-    )
-    return f"do local e=Effect.GlobalEffect() e:SetType(EFFECT_TYPE_FIELD|EFFECT_TYPE_CONTINUOUS) e:SetCode(EVENT_PHASE_START|PHASE_STANDBY) e:SetCondition(function() return Duel.GetTurnPlayer()==0 end) e:SetOperation(function(e) e:Reset() Duel.DiscardDeck(0,{count},REASON_EFFECT) end) Duel.RegisterEffect(e,0) end"
 
 
 # Three curses from Discord (UberTrainer3000), the user's numbers (2026-12-08).
@@ -1571,36 +1556,7 @@ on(EVENT_TO_HAND,function(e,tp,eg) for c in eg:Filter(Card.IsControler,nil,0):It
 end"""
 
 
-# Two curses from Discord (2026-12-09), with the user's changes: Ashen Droll (UberTrainer3000) and Ojamagic (Xaddgx).
-def ashen_droll(scale):
-    """Ashen Droll, only you. Base: you cannot add cards from your Deck to your hand, except by drawing them (Droll & Lock
-    Bird's restriction: EFFECT_CANNOT_TO_HAND on Deck cards, which a draw is not).
-    Amplified (the user's version): you cannot add cards to your hand from anywhere (Deck, GY, banished; a card returned
-    from the field is returned, not added, so bounces still work), and the only draw left is your normal draw in your Draw
-    Phase, 1 card: every other draw is stopped (EFFECT_CANNOT_DRAW), and the normal draw is 1 whatever raises it (the core
-    keeps the highest EFFECT_DRAW_COUNT, so the others, such as Endless Archive's 2, are switched off as each Draw Phase starts).
-    Both start from turn 1, so the opening hand and the relics that put cards in it at the start of the Duel are untouched.
-    """
-    where = (
-        "not c:IsLocation(LOCATION_ONFIELD)"
-        if scale >= AMPLIFIED_SCALE
-        else "c:IsLocation(LOCATION_DECK)"
-    )
-    out = f"""do local function open() return Duel.GetTurnCount()>0 end
-local t=Effect.GlobalEffect() t:SetType(EFFECT_TYPE_FIELD) t:SetCode(EFFECT_CANNOT_TO_HAND) t:SetProperty(EFFECT_FLAG_PLAYER_TARGET) t:SetTargetRange(1,0)
-t:SetCondition(open) t:SetTarget(function(e,c) return {where} end) Duel.RegisterEffect(t,0)"""
-    if scale >= AMPLIFIED_SCALE:
-        out += """
-local last=-1
-local w=Effect.GlobalEffect() w:SetType(EFFECT_TYPE_FIELD|EFFECT_TYPE_CONTINUOUS) w:SetCode(EVENT_DRAW) w:SetOperation(function(e,tp,eg,ep) if ep==0 and open() then last=Duel.GetTurnCount() end end) Duel.RegisterEffect(w,0)
-local d=Effect.GlobalEffect() d:SetType(EFFECT_TYPE_FIELD) d:SetCode(EFFECT_CANNOT_DRAW) d:SetProperty(EFFECT_FLAG_PLAYER_TARGET) d:SetTargetRange(1,0)
-d:SetCondition(function() return open() and not (Duel.GetTurnPlayer()==0 and Duel.GetCurrentPhase()==PHASE_DRAW and last~=Duel.GetTurnCount()) end) Duel.RegisterEffect(d,0)
-local n=Effect.GlobalEffect() n:SetType(EFFECT_TYPE_FIELD) n:SetCode(EFFECT_DRAW_COUNT) n:SetProperty(EFFECT_FLAG_PLAYER_TARGET) n:SetTargetRange(1,0) n:SetValue(1) Duel.RegisterEffect(n,0)
-local s=Effect.GlobalEffect() s:SetType(EFFECT_TYPE_FIELD|EFFECT_TYPE_CONTINUOUS) s:SetCode(EVENT_PHASE_START|PHASE_DRAW) s:SetCondition(function() return Duel.GetTurnPlayer()==0 end)
-s:SetOperation(function() for _,te in ipairs({Duel.GetPlayerEffect(Duel.GetTurnPlayer(),EFFECT_DRAW_COUNT)}) do if te~=n then te:Reset() end end end) Duel.RegisterEffect(s,0)"""
-    return out + " end"
-
-
+# A curse from Discord (2026-12-09), with the user's changes: Ojamagic (Xaddgx).
 OJAMA_TOKEN = (
     29843092  # Ojama Trio's "Ojama Token" (Beast/LIGHT/Level 2/ATK 0/DEF 1000)
 )
@@ -1616,7 +1572,7 @@ def ojamagic(scale, copies=1) -> str:
     for a Tribute Summon; the user's change: each time one leaves the field (not only when destroyed) its controller takes
     500 damage. Amplified (user, Dec 10): 2 Tokens per copy once (3 until the user's nerf, Dec 12), at the start of the Duel (EVENT_STARTUP, as the other "at
     the start of the Duel" relics), and none in the Standby Phases after that; 1000 damage each. Nothing happens while you
-    cannot Special Summon it (No Specials Allowed; amplified Shield Breaker's Defense Position ban), so those never roll with
+    cannot Special Summon it (amplified Shield Breaker's Defense Position ban), so that never rolls with
     it (feedback_update.CLASHES)."""
     count = (2 if scale >= 2 else 1) * max(1, int(copies))
     damage = 1000 if scale >= 2 else 500

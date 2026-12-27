@@ -168,33 +168,24 @@ export function activationBlock(info) {
 }
 
 // Discord Dec 19 (TheLarvi: "If a card effect is disabled by a relic there should be some feedback e.g. dark magic curtain
-// being disabled by a boss effect"; user: "Fair point"): when only the generic line is left, it names the curses and relics
+// being disabled by a boss effect"; user: "Fair point"): when only the generic line is left, it names the relics
 // whose rule matches what the card itself does. "May": the engine never says why it offers no activation.
-// No Specials Allowed (neither player can Special Summon): a card that would Special Summon (not "when ... Special Summoned").
-// Ashen Droll and shadow relics such as Mulligan's Offer (no adding from the Deck except by drawing): a card that adds from
-// the Deck. An opponent's relic that stops your Traps in their Battle Phase (My Pride and Soul).
-const SPECIAL_SUMMON_TEXT = /Special Summon(?!ed|s\b|ing)/i,
-  DECK_ADD_TEXT = /\badd\b[^.]{0,80}\bfrom (your|the) Deck to your hand/i,
+// Shadow relics such as Mulligan's Offer (no adding from the Deck except by drawing): a card that adds from the Deck.
+// An opponent's relic that stops your Traps in their Battle Phase (My Pride and Soul).
+const DECK_ADD_TEXT = /\badd\b[^.]{0,80}\bfrom (your|the) Deck to your hand/i,
   BATTLE_PHASES = 0x08 | 0x10 | 0x20 | 0x40 | 0x80;
 export function activationSuspects(info, text, trap) {
   const mods = info.modifiers || {},
-    curses = mods.activeCurses || [],
     mine = mods.activeRelics?.[0] || [],
     theirs = mods.activeRelics?.[1] || [],
     relicText = (k) => String(info.relicText?.(k) || ""),
     out = [];
-  const curse = (k) => {
-      if (curses.includes(k)) out.push(info.curseName?.(k) || k);
-    },
-    relics = (keys, re) => {
-      for (const k of keys)
-        if (re.test(relicText(k))) out.push(info.relicName?.(k) || k);
-    };
-  if (SPECIAL_SUMMON_TEXT.test(text)) curse("no_specials");
-  if (DECK_ADD_TEXT.test(text)) {
-    curse("ashen_droll");
+  const relics = (keys, re) => {
+    for (const k of keys)
+      if (re.test(relicText(k))) out.push(info.relicName?.(k) || k);
+  };
+  if (DECK_ADD_TEXT.test(text))
     relics(mine, /You cannot add cards from your Deck to your hand/i);
-  }
   if (trap && info.turnPlayer !== 0 && Number(info.phase) & BATTLE_PHASES)
     relics(
       theirs,

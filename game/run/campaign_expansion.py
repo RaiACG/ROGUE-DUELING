@@ -706,7 +706,7 @@ def install(g) -> None:
                 routes(r)
             import boss_preview
 
-            if boss_preview.ensure(r, random, route_choices, boss_curse_block):
+            if boss_preview.ensure(r, random, route_choices):
                 save(r)
             if r.get("reward_rules") != 5 and r["stage"] != "duel":
                 r["route_rewards"] = shop_rewards.route_rewards(
@@ -1039,7 +1039,7 @@ def install(g) -> None:
                         run.get("challenge_level", 0),
                         blocked,
                         distinct=distinct_opening,
-                        excluded=boss_curse_block(run, opponent) | set(avoid_curses),
+                        excluded=avoid_curses,
                     )
                 )
         run["route_curses"] = {str(i): list(c) for i, c in zip(run["routes"], choices)}
@@ -1048,7 +1048,7 @@ def install(g) -> None:
         if boss:
             boss_preview.record(run)
         else:
-            boss_preview.ensure_curses(run, rng, boss_curse_block)
+            boss_preview.ensure_curses(run, rng)
         run["reward_rules"] = 5
         run["revealed_opponents"] = list(run["routes"]) if screen.get("reveal") else []
         # A trusted mod's code/python/hooks.py on_routes(run, rng): change the screen's opponents, rewards and reveals.
@@ -1380,26 +1380,6 @@ def install(g) -> None:
             return read("tutorial-" + str(n + 1), encounters.TUTORIALS[n])["extra"][:]
         return opponent_record(rd, run["opponent"], loop)["extra"][:]
 
-    def boss_curse_block(run: Run, opponent):
-        """Curses this boss never rolls, judged on the deck it will play (a fallen collector's, in loops)."""
-        if run.get("challenge_level", 0) >= 2:
-            return set()
-        import fallen_collectors
-        from feedback_update import ritual_curse_block
-
-        fallen = fallen_collectors.opponent(run, opponent)
-        try:
-            deck = (
-                fallen["deck"]["main"]
-                if fallen
-                else opponent_record(deck_round(run), opponent, run.get("loop", 0))[
-                    "main"
-                ]
-            )
-        except ValueError:
-            deck = []
-        return ritual_curse_block(deck, run.get("challenge_level", 0))
-
     def copy_deck(run: Run, rng: Rng = random) -> None:
         # Copycat: the player's deck becomes a copy of the current opponent's (plus one Copycat, at most 3 in the main deck).
         if not copies_deck(run):
@@ -1628,7 +1608,6 @@ def install(g) -> None:
                     count,
                     run.get("challenge_level", 0),
                     run.get("persistent_curses", []),
-                    excluded=boss_curse_block(run, run["opponent"]),
                 )
                 run.setdefault("route_curses", {})[str(run["opponent"])] = selected
             if persistent:
@@ -4076,7 +4055,6 @@ def install(g) -> None:
         "unlock_rule",
         "update_profile",
         "route_choices",
-        "boss_curse_block",
         "amount",
         "fixed_start_lp",
         "fusion_cards",

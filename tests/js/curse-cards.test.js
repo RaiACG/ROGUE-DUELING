@@ -24,8 +24,11 @@ test("every curse has a card that no other curse or relic shows", () => {
 });
 
 test("a curse says what it does at the run's level", () => {
-  const plain = curseItem(content, "miller", 0);
-  expect(plain).toMatchObject({ id: "curse:miller", name: "Curse: Miller" });
-  expect(plain.text).toContain("10 cards");
-  expect(curseItem(content, "miller", 2).text).not.toBe(plain.text);
+  const plain = curseItem(content, "drain", 0);
+  expect(plain).toMatchObject({
+    id: "curse:drain",
+    name: "Curse: Withering Soul",
+  });
+  expect(plain.text).toContain("1000 fewer LP");
+  expect(curseItem(content, "drain", 2).text).not.toBe(plain.text);
 });

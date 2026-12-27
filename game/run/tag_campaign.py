@@ -659,13 +659,6 @@ class TagCampaign:
                 if run["round"] == 0:
                     run.setdefault("tutorial_variants", {})[str(opponent)] = variant
 
-                deck = game.opponent_deck(
-                    run["round"],
-                    random.Random(opponent + run["round"] * 101),
-                    opponent,
-                    variant,
-                )
-
                 # Easy's and a mod mode's curse count (mod_modes.curse_count), as in solo runs.
                 curse_count = mod_modes.curse_count(
                     run,
@@ -684,13 +677,12 @@ class TagCampaign:
                         and run.get("challenge_level", 0) >= 6
                     )
                 ):
-                    from feedback_update import draw_curses, ritual_curse_block
+                    from feedback_update import draw_curses
 
                     run["route_curses"][str(opponent)] = draw_curses(
                         self.rng,
                         curse_count,
-                        excluded=ritual_curse_block(deck, run.get("challenge_level", 0))
-                        | set(avoid_curses[seat]),
+                        excluded=avoid_curses[seat],
                     )
 
             if len(run["routes"]) != count:
@@ -773,7 +765,7 @@ class TagCampaign:
                     game.route_choices,
                     avoid=base | taken | set(run.get("routes") or ()),
                 )
-                boss_preview.ensure_curses(run, self.rng, game.boss_curse_block)
+                boss_preview.ensure_curses(run, self.rng)
             plan = boss_preview.planned(run)
             if plan:
                 taken.add(plan["opponent"])

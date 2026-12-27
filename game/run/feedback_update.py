@@ -53,9 +53,8 @@ ATTRIBUTE_VALUES = {
 }
 
 
-# EDOPro type bits: TYPE_MONSTER 0x1; a Ritual Spell has TYPE_SPELL 0x2 + TYPE_RITUAL 0x80.
+# EDOPro type bits.
 TYPE_MONSTER = 0x1
-RITUAL_SPELL = 0x82
 OPPONENT_RELIC_LEVEL = 5  # from this Challenge Level opponents get a combat relic
 SECOND_RELIC_LEVEL = 8  # and from this one two
 
@@ -68,10 +67,7 @@ def nonstackable_curses(challenge_level=0):
         "effect_reverser",
         "shield_breaker",
         "relic_mirror",
-        "no_specials",
-        "miller",
         "time_limit",
-        "ashen_droll",
         "blindfold",
     }
     if challenge_level >= 2:
@@ -112,32 +108,16 @@ def drop_retired_curses(run: Run) -> None:
         run["boss_curse"] = None
 
 
-def ritual_curse_block(deck, challenge_level=0):
-    """Curses a boss with this deck never rolls. Below LVL 2 No Specials Allowed stops both players, so a deck holding
-    Ritual Spells could never use them (Discord 2026-11-06, Kemo; user's call). From LVL 2 it only stops the player.
-    """
-    if challenge_level >= 2:
-        return set()
-    import campaign
-
-    ritual_spell = lambda cid: (
-        campaign.BY_ID.get(cid, {}).get("data", {}).get("type", 0) & RITUAL_SPELL
-        == RITUAL_SPELL
-    )
-    return {"no_specials"} if any(ritual_spell(cid) for cid in deck) else set()
-
-
 # Rare curses roll half as often as the others: Relic Seal, and Time Limit the same way (user, 2026-12-08).
 RARE_CURSES = frozenset({"relic_seal", "time_limit"})
 RARE_CURSE_WEIGHT = 0.5
 
 # Curses that never roll together: Effect Reverser would turn Rain of Mercy's healing into damage (2026-11-13); Ojamagic's
-# Tokens cannot be Special Summoned under No Specials Allowed or amplified Shield Breaker (2026-12-09).
+# Tokens cannot be Special Summoned under amplified Shield Breaker (2026-12-09).
 CLASHES = {
     "rain_of_mercy": {"effect_reverser"},
     "effect_reverser": {"rain_of_mercy"},
-    "ojamagic": {"no_specials", "shield_breaker"},
-    "no_specials": {"ojamagic"},
+    "ojamagic": {"shield_breaker"},
     "shield_breaker": {"ojamagic"},
 }
 

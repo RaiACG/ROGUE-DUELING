@@ -121,8 +121,6 @@ def curse_description(run: Run, key: str, default):
         "shield_breaker": "You cannot Summon or Set monsters in Defense Position. Effects that would Summon a monster in Defense Position cannot be activated.",
         "relic_mirror": "During this Duel, your opponent gains the effects of 4 random relics you own.",
         "hand_limiter": "Your hand size limit is reduced by 3 (min. 0).",
-        "no_specials": "You cannot Special Summon monsters.",
-        "miller": "Once per Duel, during your Standby Phase: Send the top 50% of your Deck to the GY (rounded down).",
         "effect_reverser": "Effect damage you inflict to your opponent becomes healing, and healing you give your opponent becomes damage.",
         "no_recovery": "During this Duel, you cannot gain LP.",
         "rain_of_mercy": "At the start of your opponent's Standby Phase: They gain 800 LP.",
@@ -130,7 +128,6 @@ def curse_description(run: Run, key: str, default):
         "time_limit": 'At the start of your opponent\'s first turn, they apply the effect of "Final Countdown" without paying its cost: after 15 turns have passed (counting that turn as the 1st turn), they win the Duel.',
         "junk": "At the start of the Duel: Shuffle 10 random cards from the Stinkers pack into your Deck. They are only in your Deck for this Duel.",
         "tribute_payment": "You cannot Tribute Summon or Tribute Set monsters.",
-        "ashen_droll": "You cannot add cards to your hand, except by drawing them, and you cannot draw cards, except for your normal draw (1 card) in your Draw Phase.",
         "ojamagic": 'At the start of the Duel: Special Summon 2 "Ojama Tokens" (Beast/LIGHT/Level 2/ATK 0/DEF 1000) to your field in Defense Position. They cannot be Tributed for a Tribute Summon. Each time one of these Tokens leaves the field, its controller takes 1000 damage.',
     }.get(key, default)
 

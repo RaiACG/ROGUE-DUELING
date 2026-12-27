@@ -4,8 +4,7 @@ progress strip can show them. routes() uses the saved boss when the boss round a
 
 Solo only: Tag draws one boss per seat on its shared opponent screen, so its runs never keep a plan.
 The rolls follow routes()'s own rules, only earlier: the same opponent pool for the boss round, the same curse count,
-persistent LVL 6 curses, curse blocks for the boss deck (a fallen collector's in loops). The boss is kept out of the
-ordinary opponents of its stretch so nobody is met twice in one loop.
+persistent LVL 6 curses. The boss is kept out of the ordinary opponents of its stretch so nobody is met twice in one loop.
 
 At LVL 6 the first boss of a run must not repeat the curse taken in Duel 1, which is not chosen yet when the stretch
 starts. The plan then keeps one roll per opening curse ('variants') and settles on the one taken after Duel 1.
@@ -100,8 +99,8 @@ def fits(run: Run, curses):
     )
 
 
-def draw(run: Run, opponent, rng: Rng, block, extra=()):
-    """The boss's curses, drawn as routes() draws them on the boss round. block is campaign's boss_curse_block."""
+def draw(run: Run, opponent, rng: Rng, extra=()):
+    """The boss's curses, drawn as routes() draws them on the boss round."""
     import fallen_collectors
     from feedback_update import draw_curses
 
@@ -113,7 +112,6 @@ def draw(run: Run, opponent, rng: Rng, block, extra=()):
         curse_count(run, rd),
         run.get("challenge_level", 0),
         list(run.get("persistent_curses", [])) + list(extra),
-        excluded=block(boss, opponent),
     )
 
 
@@ -147,7 +145,7 @@ def ensure_opponent(run: Run, rng: Rng, choose, avoid=()):
     return plan
 
 
-def ensure_curses(run: Run, rng: Rng, block) -> None:
+def ensure_curses(run: Run, rng: Rng) -> None:
     """On an ordinary round, after its routes: rolls the planned boss's curses, or settles the LVL 6 opening variant."""
     plan = planned(run)
     if not plan:
@@ -173,14 +171,14 @@ def ensure_curses(run: Run, rng: Rng, block) -> None:
         # Duel 1's curse is one of the opening routes' curses: keep the boss roll that goes with each of them.
         plan["curses"] = None
         plan["variants"] = {
-            ",".join(opening): draw(run, plan["opponent"], rng, block, extra=opening)
+            ",".join(opening): draw(run, plan["opponent"], rng, extra=opening)
             for opening in (run.get("route_curses") or {}).values()
             if opening
         }
         if plan["variants"]:
             return
         plan.pop("variants")
-    plan["curses"] = draw(run, plan["opponent"], rng, block)
+    plan["curses"] = draw(run, plan["opponent"], rng)
 
 
 def record(run: Run) -> None:
@@ -197,7 +195,7 @@ def record(run: Run) -> None:
     )
 
 
-def ensure(run: Run, rng: Rng, choose, block):
+def ensure(run: Run, rng: Rng, choose):
     """Saves from before the preview (and any run that lost its plan) roll it on load. True when the run changed."""
     if (
         not active(run)
@@ -218,5 +216,5 @@ def ensure(run: Run, rng: Rng, choose, block):
             record(run)
     else:
         ensure_opponent(run, rng, choose, avoid=run.get("routes") or ())
-        ensure_curses(run, rng, block)
+        ensure_curses(run, rng)
     return repr(run.get("next_boss")) != before

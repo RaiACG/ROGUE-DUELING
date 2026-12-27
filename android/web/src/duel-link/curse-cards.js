@@ -20,13 +20,10 @@ export const CURSE_CARDS = {
   shield_breaker: 52503575, // Final Attack Orders
   relic_mirror: 22359980, // Mirror Wall
   hand_limiter: 74519184, // Hand Destruction
-  no_specials: 47084486, // Vanity's Fiend
-  miller: 84968490, // Needlebug Nest
   rain_of_mercy: 66719324, // Rain of Mercy
   time_limit: 35316708, // Time Seal
   junk: 29843091, // Ojama Trio
   tribute_payment: 29549364, // Mask of Restrict
-  ashen_droll: 94145021, // Droll & Lock Bird
   ojamagic: 24643836, // Ojamagic
   blindfold: 80168720, // Darkness Approaches
 };

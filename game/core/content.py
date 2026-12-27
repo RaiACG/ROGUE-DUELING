@@ -764,9 +764,9 @@ artifact(
     "draw",
 )
 
-# Curses that older saves may still hold. Thin Ranks took cards from the opening hand (user, 2026-12-27: no fun to be hit
-# with).
-RETIRED_CURSES = frozenset({"short_handed"})
+# Curses that older saves may still hold, taken out because they were no fun to be hit with (user, 2026-12-27): Thin Ranks
+# (a smaller opening hand), No Specials Allowed, Miller (ten cards of the Deck to the GY) and Ashen Droll (no adding cards).
+RETIRED_CURSES = frozenset({"short_handed", "no_specials", "miller", "ashen_droll"})
 CURSES = {
     "relic_seal": (
         "Relic Seal",
@@ -820,14 +820,6 @@ CURSES = {
         "During this Duel, your opponent gains the effects of 2 random relics you own.",
     ),
     "hand_limiter": ("Hand Limiter", "Your hand size limit is reduced by 2 (min. 0)."),
-    "no_specials": (
-        "No Specials Allowed",
-        "Neither player can Special Summon monsters.",
-    ),
-    "miller": (
-        "Miller",
-        "Once per Duel, during your Standby Phase: Send the top 10 cards of your Deck to the GY.",
-    ),
     # Prunk44's curse with the user's numbers (Discord, 2026-11-12/13): only the opponent heals.
     "rain_of_mercy": (
         "Rain of Mercy",
@@ -847,11 +839,7 @@ CURSES = {
         "Tribute Payment",
         "You must Tribute 1 additional monster to Tribute Summon or Tribute Set a monster.",
     ),
-    # Discord 2026-12-09, the user's changes (memory curse-ideas-dec9): Ashen Droll (UberTrainer3000), Ojamagic (Xaddgx).
-    "ashen_droll": (
-        "Ashen Droll",
-        "You cannot add cards from your Deck to your hand, except by drawing them.",
-    ),
+    # Discord 2026-12-09, the user's changes (memory curse-ideas-dec9): Ojamagic (Xaddgx).
     "ojamagic": (
         "Ojamagic",
         'During each of your Standby Phases: Special Summon 1 "Ojama Token" (Beast/LIGHT/Level 2/ATK 0/DEF 1000) to your field in Defense Position. It cannot be Tributed for a Tribute Summon. Each time one of these Tokens leaves the field, its controller takes 500 damage.',

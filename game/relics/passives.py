@@ -190,8 +190,6 @@ end""")
         effect_reverser,
         hand_limit_value,
         hand_limiter,
-        miller,
-        no_specials,
         ominous_clock,
         relic_hand_limit,
         relic_hand_limit_change,
@@ -688,12 +686,8 @@ Duel.RegisterEffect(e,0) end""")
         lines.append(effect_reverser(scale))
     if "shield_breaker" in run.get("curses", []):
         lines.append(shield_breaker(scale))
-    if "no_specials" in run.get("curses", []):
-        lines.append(no_specials(scale))
     if "hand_limiter" in run.get("curses", []):
         lines.append(hand_limiter(run, scale))
-    if "miller" in run.get("curses", []):
-        lines.append(miller(scale))
     # Time Limit, Junk and Tribute Payment (2026-12-08): see approved_relic_effects. Time Limit never stacks (feedback_update).
     from approved_relic_effects import junk, time_limit, tribute_payment
 
@@ -703,12 +697,10 @@ Duel.RegisterEffect(e,0) end""")
         lines.append(junk(run, scale))
     if "tribute_payment" in run.get("curses", []):
         lines.append(tribute_payment(scale, run["curses"].count("tribute_payment")))
-    # Ashen Droll (never stacks) and Ojamagic (stacks: 1 Token per copy each Standby Phase; amplified 2 per copy once, at
+    # Ojamagic (stacks: 1 Token per copy each Standby Phase; amplified 2 per copy once, at
     # the start of the Duel), 2026-12-09 / Dec 10.
-    from approved_relic_effects import ashen_droll, ojamagic
+    from approved_relic_effects import ojamagic
 
-    if "ashen_droll" in run.get("curses", []):
-        lines.append(ashen_droll(scale))
     if "ojamagic" in run.get("curses", []):
         lines.append(ojamagic(scale, run["curses"].count("ojamagic")))
     # Blindfold (2026-12-21, never stacks): only what you see changes, so it is a marker the client reads (masked-monsters.js):
