@@ -45,7 +45,9 @@ func _init(hud: Hud, item: Dictionary, area: Rect2, color: Color) -> void:
 	var tall := area.size.y > area.size.x
 	var picture_size := _picture_size(area, tall)
 	var buttons := _buttons()
-	_panel = CutPanel.new(RunCell.RELIC if item.kind == "relic" else color, 16.0)
+	if item.kind == "relic":
+		color = RunCell.RELIC
+	_panel = CutPanel.new(color, 16.0)
 	_panel.size = _panel_size(area, tall, picture_size, buttons.size())
 	_panel.position = area.get_center() - _panel.size / 2
 	_panel.mouse_filter = MOUSE_FILTER_STOP
