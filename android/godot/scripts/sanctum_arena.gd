@@ -10,7 +10,7 @@ const SURFACE := preload("res://shaders/sanctum_board.gdshader")
 const CLOUDS := preload("res://shaders/cloud_sea.gdshader")
 const NIGHT_SKY := preload("res://shaders/night_sky.gdshader")
 const TOWER := preload("res://shaders/tower.gdshader")
-const CRYSTAL := preload("res://shaders/crystal.gdshader")
+const LANTERN := preload("res://shaders/lantern.gdshader")
 const HALO := preload("res://shaders/halo.gdshader")
 const GILT := preload("res://shaders/gilt.gdshader")
 const GEM := preload("res://shaders/gem.gdshader")
@@ -44,9 +44,8 @@ const ORBIT_SPEED := 0.02
 ## Lanterns on the left, mirrored on the right.
 const LANTERNS := [Vector3(-8.3, 0.8, -2.7), Vector3(-6.6, -0.4, -10.8), Vector3(-8.2, 0.2, 7.6)]
 const LANTERN_SIZE := 0.62
-const LANTERN_SIDES := 6
-const LANTERN_GIRTH := 0.46
-const LANTERN_HALF := 1.15 # from its waist to a tip
+const LANTERN_PICTURE := Vector2(1.36, 3.4) # what a step of its film shows, as in tools/godot/crystal_art.py
+const LANTERN_APART := 11.0 # steps by which the next lantern's turn is ahead
 const TOWER_WINDOWS := 1.6
 const CLOUD_DEPTH := -24.0
 const CLOUD_SIZE := 420.0
@@ -317,22 +316,12 @@ func _add_lantern(at: Vector3) -> void:
 	node.scale = Vector3.ONE * LANTERN_SIZE
 	add_child(node)
 	_lanterns.append(node)
-	var stone := CylinderMesh.new()
-	stone.radial_segments = LANTERN_SIDES
-	stone.rings = 0
-	stone.cap_top = false
-	stone.cap_bottom = false
-	for half: Array in [[0.0, 1.0, 0.5], [1.0, 0.0, -0.5]]:
-		var part: CylinderMesh = stone.duplicate()
-		part.top_radius = LANTERN_GIRTH * half[0]
-		part.bottom_radius = LANTERN_GIRTH * half[1]
-		part.height = LANTERN_HALF
-		_lights.append(_add_mesh(node, part, CRYSTAL, Vector3.UP * LANTERN_HALF * half[2]).material_override)
-	var halo := _add_mesh(node, _quad(Vector2.ONE * 4.0), HALO)
-	_lights.append(halo.material_override)
-	for side: float in [1.0, -1.0]:
-		var cap := SanctumShapes.turned([[0.22, 0.86], [0.24, 0.92], [0.12, 1.12], [0.06, 1.3], [0.1, 1.38], [0.05, 1.46], [0.0, 1.95]])
-		_place(node, cap, _gold).rotation.x = 0.0 if side > 0 else PI
+	var crystal: ShaderMaterial = _add_mesh(node, _quad(LANTERN_PICTURE), LANTERN).material_override
+	crystal.set_shader_parameter("film", _picture("lantern"))
+	crystal.set_shader_parameter("phase", _lanterns.size() * LANTERN_APART)
+	crystal.render_priority = 1
+	var halo: ShaderMaterial = _add_mesh(node, _quad(Vector2.ONE * 4.0), HALO).material_override
+	_lights.append_array([crystal, halo])
 
 
 ## Slender towers with onion domes, each with four turrets, on floating bases.
@@ -431,7 +420,6 @@ func _process(delta: float) -> void:
 	_orbit.rotate_y(delta * ORBIT_SPEED)
 	for i in _lanterns.size():
 		_lanterns[i].position.y += sin(_age * 0.9 + i * 1.7) * 0.1 * delta
-		_lanterns[i].rotate_y(delta * 0.35)
 
 
 func _light(strength: float) -> void:
