@@ -10,6 +10,9 @@ const PRESSED_SCALE := 0.94
 const LIGHT_INK := Color(0.95, 0.98, 1.0)
 const DARK_INK := Color(0.17, 0.08, 0.01)
 const PIP := Vector2(9, 3)
+const CAPTION_LIGHT := 0.35
+const CAPTION_SIZE := 11
+const CAPTION_BASE := 16.0 # where the small line stands, from the top
 ## The share of its width that the text may take before it shrinks.
 const TEXT_ROOM := 0.88
 
@@ -18,6 +21,11 @@ var text := "":
 		text = value
 		queue_redraw()
 var font_size := 16
+## A small line above the text, in the colour of the rim.
+var caption := "":
+	set(value):
+		caption = value
+		queue_redraw()
 ## Another typeface than the theme's, if any.
 var face: Font:
 	set(value):
@@ -68,6 +76,9 @@ func _draw() -> void:
 	var letters := int(font_size * minf(1.0, size.x * TEXT_ROOM / maxf(line.x, 1.0)))
 	line = font.get_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, -1, letters)
 	var base := (size.y + font.get_ascent(letters) - font.get_descent(letters)) / 2 - (PIP.y if pips else 0.0)
+	if caption:
+		base += CAPTION_SIZE / 2.0
+		draw_string(font, Vector2(0, CAPTION_BASE), caption, HORIZONTAL_ALIGNMENT_CENTER, size.x, CAPTION_SIZE, rim.lightened(CAPTION_LIGHT))
 	var at := Vector2((size.x - line.x) / 2, base)
 	if primary:
 		# The letters look pressed into the metal.

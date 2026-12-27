@@ -14,14 +14,23 @@ const MAX_SUBTITLE := 14.0
 const TITLE_LETTER := 0.82
 const SMALL_LETTER := 0.56
 ## The share of the pane that belongs to the words.
-const WORDS := 0.85
+const WORDS := 0.74
 ## The slant of tile.gdshader, by the tile's height.
 const SLANT := 0.18
+## How far the monster reaches under the end of the title, by the tile's width.
+const UNDER_TITLE := 0.08
+## A pane narrower than this, by its height, has its words below the monster, over their whole width and this far from
+## the foot.
+const LOW_BELOW := 1.8
+const LOW_FOOT := 9.0
+const LOW_WORDS := 0.94
+const LOW_STANCE := Vector3(-0.2, 0.05, -0.15) # how its monster moves for them
 const INDENT := 20.0
 ## How much of the white is left at the feet of the title's letters.
 const PALE := 0.72
 
 var _tint := Color.WHITE
+var _stance := Vector3.ZERO
 var _title: Label
 var _subtitle: Label
 var _look := ShaderMaterial.new()
@@ -37,7 +46,7 @@ func _init(hud: Hud, entry: Array, headroom: float, longest: Vector2) -> void:
 	_tint = tint
 	_look.shader = TILE
 	_look.set_shader_parameter("picture", CardArt.hero(entry[2]))
-	_look.set_shader_parameter("stance", entry[3])
+	_stance = entry[3]
 	_look.set_shader_parameter("tint", tint)
 	_look.set_shader_parameter("locked", 0.0 if entry[5] else 1.0)
 	_look.set_shader_parameter("phase", float(entry[2] % 7))
@@ -60,7 +69,10 @@ func _place() -> void:
 	_look.set_shader_parameter("size", size)
 	var pane := size.y - _headroom
 	var lean := SLANT * pane
-	var room := (size.x - lean - 2 * INDENT) * WORDS
+	var low := size.x < pane * LOW_BELOW
+	_look.set_shader_parameter("low", float(low))
+	_look.set_shader_parameter("stance", _stance + (LOW_STANCE if low else Vector3.ZERO))
+	var room := (size.x - lean - 2 * INDENT) * (LOW_WORDS if low else WORDS)
 	var fitting := room / (_longest.x * TITLE_LETTER)
 	var letters := minf(clampf(pane * TITLE_SHARE, 17.0, MAX_TITLE), fitting)
 	_title.add_theme_font_size_override("font_size", int(letters))
@@ -71,9 +83,11 @@ func _place() -> void:
 	metal.set_shader_parameter("pale", PALE)
 	_title.material = metal
 	_subtitle.reset_size()
-	var top := (pane - _title.size.y - (_subtitle.size.y if _subtitle.visible else 0.0)) / 2
+	var words := _title.size.y + (_subtitle.size.y if _subtitle.visible else 0.0)
+	var top := pane - words - LOW_FOOT + 4 if low else (pane - words) / 2
 	# The lines follow the leaning edge.
 	_title.position = Vector2(INDENT + lean * (1 - (top + _title.size.y / 2) / pane), top + _headroom)
+	_look.set_shader_parameter("words", (_title.position.x + _title.size.x) / size.x - UNDER_TITLE)
 	top += _title.size.y - 4
 	_subtitle.position = Vector2(INDENT + lean * (1 - (top + _subtitle.size.y / 2) / pane), top + _headroom)
 

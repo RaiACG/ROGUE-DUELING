@@ -68,7 +68,7 @@ const ORIGIN_COLORS := {
 const CONFIRM := "CONFIRM"
 const ORIGIN_HEIGHT := 22.0
 const UNDO_BUTTON := Vector2(132, 44)
-const PHASE_BUTTON := Vector2(104, 46)
+const PHASE_BUTTON := Vector2(104, 60)
 const ACTION_WIDTH := 92.0
 const ACTION_HEIGHT := 40.0
 const ACTION_GAP := 6.0
@@ -155,7 +155,6 @@ var _root := Control.new()
 var _plates: Array[LifePlate] = []
 var _relics: Array[RelicBar] = []
 var _phase: CutButton
-var _turn_label: Label
 # Opens the sheet of everything the player can activate now.
 var _effects_button: CutButton
 var _asking_button: CutButton
@@ -203,7 +202,6 @@ func _ready() -> void:
 	_phase.font_size = 17
 	_phase.pips = PHASES.size()
 	_phase.pressed.connect(_open_phases)
-	_turn_label = text_label("", 12, Color(1, 1, 1, 0.7))
 	_effects_button = CutButton.new("", GOLD)
 	_effects_button.font_size = 15
 	_effects_button.visible = false
@@ -380,7 +378,6 @@ func layout(area: Rect2) -> void:
 		# The hand needs the whole width: the plate and the phase button move above it.
 		_plates[0].position.y -= hand_room() + MARGIN
 		_phase.position.y -= hand_room() + MARGIN
-	_turn_label.position = _phase.position - Vector2(-4, 19)
 	_extra_button.size = Vector2(PHASE_BUTTON.x, EXTRA_HEIGHT)
 	_place_extra()
 	_effects_button.position = _extra_button.position - Vector2(0, _effects_button.size.y + ACTION_GAP)
@@ -435,7 +432,7 @@ func field_area() -> Rect2:
 
 
 func _duel_parts() -> Array[Control]:
-	return [_relics[0], _relics[1], _plates[0], _plates[1], _phase, _turn_label, _menu_button, _asking_button]
+	return [_relics[0], _relics[1], _plates[0], _plates[1], _phase, _menu_button, _asking_button]
 
 
 func _show_duel(shown: bool) -> void:
@@ -472,7 +469,7 @@ func plate_centre(player: int) -> Vector2:
 func sync(state: Dictionary) -> void:
 	for player in 2:
 		_plates[player].set_life(state.lp[player])
-	_turn_label.text = "TURN %d" % state.turn
+	_phase.caption = "TURN %d" % state.turn
 	show_phase(int(state.phase))
 	_phase.rim = BLUE if state.player == 0 else RED
 
@@ -484,11 +481,10 @@ func show_phase(phase: int) -> void:
 	_show_corner()
 
 
-# The phase and the turn's number, unless a question lies over them or, before the first turn, there is nothing to tell.
+# The phase, unless a question lies over it or, before the first turn, there is nothing to tell.
 func _show_corner() -> void:
 	var free := not _question or not _question.get_rect().intersects(_phase.get_rect())
 	_phase.modulate.a = 1.0 if free and _phase.text else 0.0
-	_turn_label.modulate.a = 1.0 if free else 0.0
 
 
 # --- relics ---
@@ -985,9 +981,9 @@ func _open_phases() -> void:
 	var size := Vector2(150, 44)
 	for i in _phase_options.size():
 		var option: Array = _phase_options[i]
-		var button := CutButton.new(ACTION_NAMES[option[1]], GOLD if option[1] == "battle-phase" else BLUE)
+		var button := CutButton.new(ACTION_NAMES[option[1]].to_upper(), GOLD if option[1] == "battle-phase" else BLUE)
 		button.size = size
-		button.position = Vector2(safe.end.x - size.x, _phase.position.y - 26 - (size.y + 6) * (_phase_options.size() - i))
+		button.position = Vector2(safe.end.x - size.x, _phase.position.y - ACTION_GAP - (size.y + 6) * (_phase_options.size() - i))
 		button.pressed.connect(func() -> void: command.emit(option[0]))
 		button.z_index = ABOVE_PANELS
 		_root.add_child(button)
@@ -1020,10 +1016,10 @@ func _show_extra_button() -> void:
 	_extra_button.visible = not _extra.is_empty() and _phase.visible and not _phases_open
 
 
-# The button's place is above the turn's number; a question that would lie under it moves it to right above itself.
+# The button's place is above the phase; a question that would lie under it moves it to right above itself.
 func _place_extra() -> void:
 	_show_corner()
-	_extra_button.position = Vector2(safe.end.x, _turn_label.position.y - 4) - _extra_button.size
+	_extra_button.position = Vector2(safe.end.x, _phase.position.y - ACTION_GAP) - _extra_button.size
 	if not _question:
 		return
 	var area := _question.get_rect()
