@@ -109,6 +109,14 @@ const DEAL_LOOK := 0.35
 const DEAL_ARC := 0.8
 const DEAL_PITCH := 0.92
 const DEAL_PITCH_STEP := 0.05
+## A card is laid on the table or changes its position, and light runs out around it; one that turns up shines.
+const LAY_TIME := 0.3
+const LAID_RING := 3.6
+const LAID_TIME := 0.5
+const LAID_LIGHT := Color(0.45, 0.6, 1.0)
+const TURN_UP_ARC := 1.2
+const TURN_UP_FLASH := 0.5
+const TURN_UP_RING := 4.6
 ## The card a duelist draws for their turn.
 const TURN_DRAW_TIME := 0.32
 const TURN_DRAW_LOOK := 0.2
@@ -461,10 +469,11 @@ func _on_move(event: Dictionary) -> void:
 			# Its summon shows how it comes to its place.
 			card.pos = int(to.pos)
 			return
-		card.travel(place, 0.3, 1.0)
+		card.travel(place, LAY_TIME, 1.0)
 		card.shroud(Places.shows_set(player, goal, int(to.pos)))
 		sounds.play("card")
-		await _pause(0.3)
+		await _pause(LAY_TIME)
+		effects.slam(place, LAID_RING, LAID_LIGHT, LAID_TIME)
 	else:
 		sounds.play("card", 0.85, -4)
 		card.travel(place, 0.34, 0.8).tween_callback(card.queue_free)
@@ -680,11 +689,18 @@ func _on_position(event: Dictionary) -> void:
 	if not card:
 		return
 	card.show_code(int(event.code))
+	var turns_up := not card.pos & Places.FACE_UP and bool(int(event.pos) & Places.FACE_UP)
 	card.pos = int(event.pos)
-	card.travel(place_of(int(event.at.p), int(event.at.l), int(event.at.s), card.pos), 0.3, 0.7)
+	var place := place_of(int(event.at.p), int(event.at.l), int(event.at.s), card.pos)
+	card.travel(place, LAY_TIME, TURN_UP_ARC if turns_up else 0.7)
 	card.shroud(Places.shows_set(int(event.at.p), int(event.at.l), card.pos))
 	sounds.play("card", 1.15)
-	await _pause(0.3)
+	await _pause(LAY_TIME)
+	if turns_up:
+		card.flash(LAID_TIME, TURN_UP_FLASH)
+		effects.slam(place, TURN_UP_RING, GOLD, LAID_TIME)
+	else:
+		effects.slam(place, LAID_RING, LAID_LIGHT, LAID_TIME)
 
 
 func _on_chain(event: Dictionary) -> void:
