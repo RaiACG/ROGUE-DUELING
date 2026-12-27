@@ -57,6 +57,7 @@ chip, to judge the animations in motion. It runs when either file changes, and i
 | `sanctum_shapes.gd`                                | The Sanctum's solid shapes: slabs, mouldings, towers                            |
 | `effects.gd`, `bursts.gd`, `strikes.gd`            | Shared effects; how each kind of card arrives; how each attribute attacks       |
 | `impacts.gd`                                       | The heavy effects with a body: explosions, walls, rock, debris, light           |
+| `card_shards.gd`                                   | The solid pieces that a destroyed card breaks into                              |
 | `light_tail.gd`                                    | The ribbon of light behind whatever flies                                       |
 | `chain_scene.gd`, `steel_chain.gd`                 | The cards of a chain, bound by steel                                            |
 | `boss_entrance.gd`                                 | A boss of the roguelike steps out of the dark before the duel                   |

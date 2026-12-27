@@ -38,7 +38,7 @@ const SPIKE_REST := 0.55
 const SPIKE_SINK := 0.35
 const ROCK := Color(0.2, 0.15, 0.3)
 const DEBRIS_LIFE := 1.7
-const DEBRIS_SIZES := Vector2(0.7, 3.2) # by its usual size
+const DEBRIS_SIZES := Vector2(0.6, 2.4) # by its usual size
 const DEBRIS_THICK := 0.4
 const DEBRIS_ROOM := 0.3 # around the blow, where it starts
 ## The box under the table's face that debris bounces on.

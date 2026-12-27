@@ -8,6 +8,7 @@ const CIRCLE := preload("res://shaders/circle.gdshader")
 const SLASH := preload("res://shaders/slash.gdshader")
 const SPIRIT := preload("res://shaders/spirit.gdshader")
 const SHATTER := preload("res://shaders/shatter.gdshader")
+const CARD_BACK := preload("res://art/card-back.jpg")
 const VORTEX := preload("res://shaders/vortex.gdshader")
 const STREAK := preload("res://shaders/streak.gdshader")
 const STREAM := preload("res://shaders/stream.gdshader")
@@ -28,9 +29,6 @@ const DOME_START := 0.3
 const SWALLOW_SIZE := 2.3
 ## The width of a bolt's pane, by its height.
 const BOLT_SLIM := 0.45
-const SHARD_COLUMNS := 6
-const SHARD_ROWS := 8
-const SHARD_JITTER := 0.36
 const TRAIL_LIFE := 0.45
 ## The dots of a trail: small and in a thin line, or they hide the picture behind them.
 const TRAIL_DOT := 0.1
@@ -66,7 +64,6 @@ const ELEMENTS := {
 
 const INKED := 0.34 # the share of a blow's spikes that are drawn in ink
 
-static var _shards: ArrayMesh
 # The pictures of art/particles used so far: read from storage in the midst of a move they would hold it up.
 static var _sprites := {}
 
@@ -295,7 +292,7 @@ func spirit(at: Vector3, card: Card3D, height: float, color: Color, time := 1.5)
 	node.create_tween().tween_property(node, "position:y", tall * 0.12, time).as_relative()
 
 
-## Bursts a card lying at `place` into shards of its own picture.
+## Breaks a card lying at `place` into pieces.
 func shatter(place: Transform3D, picture: Texture2D, color: Color) -> void:
 	# Only a card that lies has a table for its shards to fall on.
 	var falls := Lavish.on and place.basis.z.normalized().y > 0.9
@@ -303,44 +300,12 @@ func shatter(place: Transform3D, picture: Texture2D, color: Color) -> void:
 	var node := shader_quad(SHATTER, Vector2.ONE, color, time)
 	node.material_override.set_shader_parameter("settle_time", time if falls else 0.0)
 	node.material_override.set_shader_parameter("lift", place.origin.y)
-	node.mesh = _shard_mesh()
+	node.material_override.set_shader_parameter("back", CARD_BACK)
+	node.mesh = CardShards.mesh()
 	node.material_override.set_shader_parameter("picture", picture)
 	node.transform = place
 	# The shards leave the card's own bounds.
 	node.extra_cull_margin = 6.0
-
-
-static func _shard_mesh() -> ArrayMesh:
-	if _shards:
-		return _shards
-	var corners := []
-	for row in SHARD_ROWS + 1:
-		for column in SHARD_COLUMNS + 1:
-			var spot := Vector2(column, row)
-			if column % SHARD_COLUMNS and row % SHARD_ROWS:
-				spot += Vector2(randf_range(-1, 1), randf_range(-1, 1)) * SHARD_JITTER
-			corners.append(spot / Vector2(SHARD_COLUMNS, SHARD_ROWS))
-	var tool := SurfaceTool.new()
-	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for row in SHARD_ROWS:
-		for column in SHARD_COLUMNS:
-			var first := row * (SHARD_COLUMNS + 1) + column
-			var below := first + SHARD_COLUMNS + 1
-			for shard: Array in [[first, first + 1, below], [first + 1, below + 1, below]]:
-				var middle: Vector2 = (corners[shard[0]] + corners[shard[1]] + corners[shard[2]]) / 3
-				tool.set_color(Color(randf(), randf(), randf()))
-				tool.set_uv2(_on_card(middle))
-				for corner: int in shard:
-					tool.set_uv(corners[corner])
-					var spot := _on_card(corners[corner])
-					tool.add_vertex(Vector3(spot.x, spot.y, 0))
-	_shards = tool.commit()
-	return _shards
-
-
-# From a place on the picture (0 to 1, down) to one on the card (from its middle, up).
-static func _on_card(share: Vector2) -> Vector2:
-	return (share - Vector2(0.5, 0.5)) * Vector2(1, -1) * Places.CARD
 
 
 ## A ribbon of light, `width` wide, and glitter that stream from a moving node until `time` is over.
