@@ -141,12 +141,7 @@ func _fade(place: Rect2, solid: float) -> TextureRect:
 
 # The cards on offer side by side; they scroll when there are more than fit.
 func _build_row(top: float) -> void:
-	var scroll := ScrollContainer.new()
-	scroll.scroll_deadzone = int(Hud.TAP_SLOP)
-	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
-	scroll.position = Vector2(INSET, top)
-	scroll.size = Vector2(size.x - INSET * 2, SMALL.y + LIFT)
+	var scroll := SoftList.new(Rect2(INSET, top, size.x - INSET * 2, SMALL.y + LIFT), true)
 	add_child(scroll)
 	var strip := Control.new()
 	strip.custom_minimum_size = Vector2(_options.size() * (SMALL.x + GAP) - GAP, SMALL.y + LIFT)

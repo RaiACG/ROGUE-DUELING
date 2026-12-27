@@ -1121,9 +1121,7 @@ func ask_buttons(ask: Dictionary) -> void:
 	var top := maxf(58.0, words.y + 30)
 	var height := minf(top + 16 + rows * 50, safe.size.y - 20)
 	var sheet := _sheet(heading, Vector2(width, height), top - 10)
-	var scroll := ScrollContainer.new()
-	scroll.position = Vector2(14, top)
-	scroll.size = Vector2(width - 28, height - top - 12)
+	var scroll := SoftList.new(Rect2(14, top, width - 28, height - top - 12))
 	var box: BoxContainer = HBoxContainer.new() if pair else VBoxContainer.new()
 	box.add_theme_constant_override("separation", 8)
 	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL

@@ -43,9 +43,12 @@ void fragment() {
 	float fade = 1.0 - smoothstep(0.35, 1.0, age);
 	float broad = shafts(fract(turn + age * SWEEP), far, BROAD_SHAFTS, run);
 	float fine = shafts(fract(turn - age * SWEEP), far, FINE_SHAFTS, run);
-	// The heart opens from its middle, until only its rim is left.
-	float size = HEART * run * (1.0 + age * 0.9);
-	float heart = smoothstep(size, size * 0.86, far) * smoothstep(size * 1.2 * (age - 0.22), size * 1.5 * (age - 0.12) + 0.01, far);
+	// The heart has no edge: it frays into the shafts, and opens from its middle until only its rim is left. It never
+	// has no size at all, which would make it as large as the pane.
+	float size = max(HEART * run * (1.0 + age * 0.9), 0.001);
+	float frayed = far / (size * (0.8 + 0.5 * broad + 0.35 * fine));
+	float heart = exp(-frayed * frayed * 1.8);
+	heart *= smoothstep(size * 1.2 * (age - 0.22), size * 1.5 * (age - 0.12) + 0.01, far);
 	float halo = exp(-max(far - size, 0.0) * 9.0) * 0.6;
 	float ring_far = abs(far - run * 0.82);
 	float ring = smoothstep(RING_WIDTH * (1.0 - age), 0.0, ring_far);
@@ -53,7 +56,7 @@ void fragment() {
 	float cross = smoothstep(TWINKLE * (1.0 - far) * fade, 0.0, cross_near) * run;
 
 	vec3 color = temper(tint.rgb, 0.62) * (broad * 0.75 + fine * 0.5 + halo + ring * 0.9);
-	color += mix(tint.rgb, vec3(1.0), 0.8) * (heart * 1.7 + cross * 1.4);
+	color += mix(tint.rgb, vec3(1.0), 0.35 + 0.5 * heart) * heart * 1.5 + mix(tint.rgb, vec3(1.0), 0.8) * cross * 1.4;
 	float shown = fade * smoothstep(1.0, 0.85, far) * tint.a;
 	ALBEDO = color * shown;
 	// It hides a little of what is behind, so that its gold stays gold over a violet sky.

@@ -16,6 +16,7 @@ uniform float slant = 2.0; // how the strokes wind around it
 uniform float torn = 0.6;
 uniform float falls = 0.0; // 1: it sinks back; 0: it runs out at the top
 
+const float THREADS = 0.38; // how strongly fine threads break up the strokes
 const float SIDE = 0.5; // the share of a cylinder's picture that is its side
 
 varying float up;
@@ -34,11 +35,14 @@ void vertex() {
 void fragment() {
 	float around = UV.x * TAU + age * spin * TAU + up * slant;
 	float strokes = clouds(vec3(cos(around) * 3.2, sin(around) * 3.2, up * 1.6 - age * 4.0));
+	// Fine threads run through the broad strokes and fray their edges.
+	float threads = noise3(vec3(cos(around) * 13.0, sin(around) * 13.0, up * 2.6 - age * 6.0));
+	strokes += (threads - 0.5) * THREADS;
 	float gone = mix(smoothstep(0.35, 1.0, age), smoothstep(0.55, 1.0, age), falls);
 	float open = gone * 0.95 + up * 0.36;
 	float body = smoothstep(open, open + 0.22, strokes);
 	float foam = smoothstep(0.56, 0.7, strokes + (1.0 - up) * 0.1);
-	ALBEDO = mix(temper(tint.rgb, mix(0.6, 0.1, up)), mix(tint.rgb, heart.rgb, 0.65) * 1.1, foam * mix(1.0, 0.5, up));
+	ALBEDO = mix(temper(tint.rgb, mix(0.6, 0.1, up)), mix(tint.rgb, heart.rgb, 0.65) * 1.1, foam * mix(1.0, 0.5, up)) * mix(0.72, 1.2, threads);
 	// Where it is seen from the side it thins out: no wall of glass.
 	vec3 face = normalize(cross(dFdx(VERTEX), dFdy(VERTEX)));
 	float side = smoothstep(0.05, 0.6, abs(dot(face, normalize(VIEW))));

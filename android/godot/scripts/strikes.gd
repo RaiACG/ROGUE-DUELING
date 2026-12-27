@@ -29,7 +29,7 @@ const HEARTS := {
 	WIND: Color(0.9, 1.0, 0.92), LIGHT: Color.WHITE, DARK: Color(0.05, 0.0, 0.12), DIVINE: Color(1.0, 0.98, 0.85),
 }
 ## The heart of a burst: black, it would leave a flat hole in the dark's.
-const BURST_HEARTS := {DARK: Color(0.94, 0.8, 1.0)}
+const BURST_HEARTS := {DARK: Color(1.0, 0.42, 0.88)}
 ## Attributes whose blows are pure light: they break out in shafts (Effects.nova) instead of fire.
 const GOLDEN: Array[int] = [LIGHT, DIVINE]
 ## Walls that stand up where a blow lands (Impacts.funnel).
