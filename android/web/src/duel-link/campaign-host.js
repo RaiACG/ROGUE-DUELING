@@ -31,6 +31,7 @@ import { duelRelics } from "./duel-relics.js";
 import { isRival } from "./run-marks.js";
 
 const CPU = 1;
+const NEW_RUN = ["new", "champion", "next-loop"];
 const START_PYTHON =
   "import sys\nsys.path[:0]=['/game/game','/game']\nimport game_path\ngame_path.install()\nimport mobile_backend, relics_dec25\nrelics_dec25.offers_by_hand=True";
 // What the screens show of the mods' duelists, packs and relics (the web client's mod_hooks.ui_content_json also writes
@@ -160,7 +161,10 @@ export class CampaignHost {
   // One of the run's own actions, then the page that follows it.
   async perform(action, value) {
     const goods = action === "buy" && this.state.run?.shop?.[value];
+    const before = this.state.run;
+    const owned = [...(before?.artifacts ?? [])];
     const result = await this.command(action, value);
+    if (before && !NEW_RUN.includes(action)) this.noteGained(owned, action);
     if (OPEN_CARDS[action])
       this.opened = {
         title: OPEN_CARDS[action],
@@ -191,8 +195,20 @@ export class CampaignHost {
           : ["show", "legacy"],
       };
     if (action === "own-duelist") this.page = afterChange(value);
-    if (["new", "champion", "next-loop"].includes(action)) this.resetPage();
+    if (NEW_RUN.includes(action)) this.resetPage();
     await this.save();
+  }
+
+  // The next page shows the relics the player has now and had not before.
+  noteGained(owned, action) {
+    const left = [...owned];
+    const fresh = (this.state.run?.artifacts ?? []).filter((key) => {
+      const at = left.indexOf(key);
+      if (at >= 0) left.splice(at, 1);
+      return at < 0;
+    });
+    const more = { bought: action === "buy" };
+    this.gained = fresh.map((key) => relicItem(this.content, key, more));
   }
 
   // Starts the campaign; again when the player has downloaded the duelists since.
@@ -252,7 +268,9 @@ export class CampaignHost {
         },
         this,
       ),
+      ...(this.gained?.length && { gained: this.gained }),
     });
+    this.gained = null;
   }
 
   async save() {

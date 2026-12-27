@@ -52,6 +52,8 @@ const SHRINK := [1.0, 0.93, 0.86, 0.8, 0.74]
 const FADE_HEIGHT := 76.0
 const FADE := Color(0.008, 0.012, 0.03, 0.96)
 
+const RELICS := "RELICS" # the host's button that shows the relics of the run
+
 var _hud: Hud
 var _screen: Dictionary
 var _area: Rect2
@@ -102,6 +104,8 @@ func _init(hud: Hud, screen: Dictionary, area: Rect2, scrolled := 0, animated :=
 	_fill()
 	if screen.has("pack"):
 		_open_pack()
+	if screen.has("gained"):
+		_show_gained()
 	if scrolled:
 		_scroll.ready.connect(func() -> void: _scroll.set_deferred("scroll_vertical", scrolled))
 
@@ -130,6 +134,18 @@ func _open_pack() -> void:
 	add_child(opening.backdrop)
 	move_child(opening.backdrop, 0)
 	add_child(opening)
+
+
+# The relics the player has just gained fly to the button that shows them all, or to the page's foot.
+func _show_gained() -> void:
+	var goal := Vector2(_area.get_center().x, _area.end.y)
+	for button in get_children():
+		if button is CutButton and button.text == RELICS:
+			goal = button.position + button.size / 2
+	var gain := RelicGain.new(_hud, _screen.gained, _area, goal)
+	gain.heard.connect(heard.emit)
+	_screen.erase("gained")
+	add_child(gain)
 
 
 # --- the frame around the list ---
