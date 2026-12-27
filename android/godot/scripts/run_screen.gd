@@ -16,10 +16,13 @@ const PRICE_MARK := "  ·  " # between what a button does and what it costs
 const GAP := Hud.MARGIN
 const HEAD := Vector2(56, 50)
 const CHIP := Vector2(96, 44)
+const CHIP_GAP := 6.0
 const FOOT_BUTTON := 54.0
 const FOOT_WIDTH := 210.0
 ## Buttons may be this narrow when that puts all of them in one row, which leaves the list more room.
 const FOOT_LEAST := 160.0
+## And this narrow on an upright display, side by side above the main button.
+const FOOT_LEAST_TALL := 96.0
 ## A line of the note with some air: a Label leaves out a line it has not quite the height for.
 const NOTE_LINE := 26.0
 ## About how many points a letter of the note takes.
@@ -222,8 +225,8 @@ func _is_narrow() -> bool:
 func _build_chips(top: float, width: float) -> float:
 	var chips: Array = _screen.get("stats", [])
 	for i in chips.size():
-		var each := width / chips.size()
-		_build_chip(chips[i], Rect2(_area.end.x - width + i * each, _area.position.y + top, each - 6, CHIP.y))
+		var each := (width + CHIP_GAP) / chips.size()
+		_build_chip(chips[i], Rect2(_area.end.x - width + i * each, _area.position.y + top, each - CHIP_GAP, CHIP.y))
 	return CHIP.y + GAP if chips else 0.0
 
 
@@ -239,22 +242,35 @@ func _build_chip(chip: Array, place: Rect2) -> void:
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 
+func _foot_columns(buttons: Array) -> int:
+	var columns := mini(buttons.size(), maxi(int(_area.size.x / FOOT_WIDTH), 2))
+	if _foot_width(buttons.size()) >= FOOT_LEAST:
+		return buttons.size()
+	var others := buttons.size() - 1
+	if others > columns and buttons[-1].get("primary") and _foot_width(others) >= FOOT_LEAST_TALL:
+		return others
+	return columns
+
+
+# How wide each button is with so many in a row.
+func _foot_width(columns: int) -> float:
+	return (_area.size.x + GAP) / columns - GAP
+
+
 # The buttons at the foot, as many in a row as fit; returns the height they take.
 func _build_foot() -> float:
 	var buttons: Array = _screen.get("buttons", [])
 	if buttons.is_empty():
 		return 0.0
-	var columns := mini(buttons.size(), maxi(int(_area.size.x / FOOT_WIDTH), 2))
-	if (_area.size.x + GAP) / buttons.size() - GAP >= FOOT_LEAST:
-		columns = buttons.size()
+	var columns := _foot_columns(buttons)
 	var rows := ceili(buttons.size() / float(columns))
 	var height := rows * (FOOT_BUTTON + GAP)
-	var width := minf((_area.size.x - GAP * (columns - 1)) / columns, FOOT_WIDTH * 1.5)
+	var width := minf(_foot_width(columns), FOOT_WIDTH * 1.5)
 	for i in buttons.size():
 		var column := i % columns
 		var in_row := mini(columns, buttons.size() - (i - column))
 		# The last row fills the width, so that the main button is easy to hit.
-		var each := width if in_row == columns else minf((_area.size.x - GAP * (in_row - 1)) / in_row, FOOT_WIDTH * 1.5)
+		var each := width if in_row == columns else minf(_foot_width(in_row), FOOT_WIDTH * 1.5)
 		var left := (_area.size.x - in_row * each - (in_row - 1) * GAP) / 2 + column * (each + GAP)
 		var place := Rect2(_area.position.x + left, _area.end.y - height + GAP + floori(i / float(columns)) * (FOOT_BUTTON + GAP), each, FOOT_BUTTON)
 		var row := buttons.slice(i - column, i - column + columns)

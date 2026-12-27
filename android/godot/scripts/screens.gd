@@ -262,7 +262,7 @@ func _pop_in(grid: GridContainer) -> void:
 
 
 func _cell_width(grid: GridContainer) -> float:
-	return (_safe.size.x - MARGIN * (grid.columns + 1)) / grid.columns
+	return (_safe.size.x - MARGIN * (grid.columns - 1)) / grid.columns
 
 
 # --- title and main menu ---
