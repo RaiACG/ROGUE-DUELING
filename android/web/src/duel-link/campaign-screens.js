@@ -236,7 +236,8 @@ function rewardScreen({ content, profile, run }) {
     ([, coins]) => coins,
   );
   const coins = {
-    title: `+${run.last_gold || 0} coins`,
+    title: "Coins won",
+    total: run.last_gold || 0,
     lines: earned.map(([label, value]) => [
       label,
       `${value > 0 ? "+" : ""}${value}`,

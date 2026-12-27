@@ -26,6 +26,8 @@ const NOTE_LINE := 26.0
 const NOTE_LETTER := 7.8
 const HEADING_HEIGHT := 28.0
 const LINE_HEIGHT := 26.0
+const TOTAL_LETTERS := 24
+const COUNT_TIME := 1.4
 const SEARCH_HEIGHT := 42.0
 const HERO_SHARE := 0.36
 ## About how wide an item is, by kind, in an ordinary and in a "big" section.
@@ -496,6 +498,8 @@ func _add_section(section: Dictionary, place: Rect2, before: int) -> float:
 		_marks.append([section.title, top])
 		var heading := _line(_content, section.title, 17, Rect2(left + 2, top, place.size.x - 4, HEADING_HEIGHT), _color.lightened(0.6))
 		heading.add_theme_font_override("font", _hud.headline)
+		if section.has("total"):
+			_add_total(int(section.total), Rect2(left, top, place.size.x, HEADING_HEIGHT))
 		top += HEADING_HEIGHT + 4
 	for line: Array in section.get("lines", []):
 		_line(_content, line[0], 15, Rect2(left + 4, top, place.size.x * 0.75, LINE_HEIGHT), Color(1, 1, 1, 0.8))
@@ -508,6 +512,22 @@ func _add_section(section: Dictionary, place: Rect2, before: int) -> float:
 		_content.add_child(row)
 		top += row.size.y + 6
 	return _add_cells(section, Rect2(left, top, place.size.x, 0), before) + GAP
+
+
+# The sum of a list's numbers at the end of its heading, above a fine line; it counts up while a victory's cards are dealt.
+func _add_total(total: int, place: Rect2) -> void:
+	var sum := _line(_content, "+%d" % total, TOTAL_LETTERS, Rect2(place.position, place.size - Vector2(4, 0)), Hud.GOLD.lightened(0.2))
+	sum.add_theme_font_override("font", _hud.headline)
+	sum.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	var line := ColorRect.new()
+	line.color = Color(Hud.GOLD, 0.35)
+	line.position = place.position + Vector2(0, place.size.y + 1)
+	line.size = Vector2(place.size.x, 1)
+	_content.add_child(line)
+	if _screen.has("deal"):
+		var count := sum.create_tween()
+		count.tween_method(func(share: float) -> void: sum.text = "+%d" % roundi(total * share), 0.0, 1.0, COUNT_TIME) \
+				.set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 
 
 # A section's items as this page shows them: found by the search, and relics that say what they do where there is room.
