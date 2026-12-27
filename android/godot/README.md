@@ -31,7 +31,7 @@ chip, to judge the animations in motion. It runs when either file changes, and i
 | `home.gd`, `menu_tile.gd`                          | The main menu; its tiles, whose monsters step out of them                       |
 | `settings_page.gd`, `choice_bar.gd`                | The settings in groups; values side by side with a slab under the chosen one    |
 | `pack_opening.gd`                                  | A booster of the roguelike is cut open; its cards fly out and turn over         |
-| `counter_gem.gd`                                   | The gem with the number of counters at the corner of a card                     |
+| `counter_gem.gd`                                   | A number at a corner of a card: its counters, or its Xyz materials              |
 | `question_sheet.gd`                                | Yes or no, a battle position or another plain question, with the card that asks |
 | `card_panel.gd`, `card_reading.gd`                 | What a card is and does, to read at the side of a duel and on a card's sheet    |
 | `turning_card.gd`                                  | A card that turns from its back to its face in space                            |
@@ -47,7 +47,7 @@ chip, to judge the animations in motion. It runs when either file changes, and i
 | `summon_gate.gd`, `monster_reveal.gd`              | The full-screen scenes of a summon: its gate, then the monster                  |
 | `summon_storm.gd`                                  | The storm behind that monster, drawn with fewer points                          |
 | `name_title.gd`                                    | The title of a summoned ace: its name in metal, its level and strength          |
-| `badges.gd`                                        | The small badges: stars of a Level and of a Rank, a coin, a gem                 |
+| `badges.gd`                                        | The small badges: Level and Rank stars, a coin, a gem, a disc                   |
 | `level_stars.gd`                                   | The stars that count a summoned ace's level                                     |
 | `material_sum.gd`                                  | Counts along while materials must add up to a Level                             |
 | `phase_banner.gd`, `flying_word.gd`                | The bands of turns and phases; CHAIN and RESOLVE letter by letter               |

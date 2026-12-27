@@ -183,7 +183,7 @@ var _final_blow: FinalBlow
 var _shown_banner: PhaseBanner
 var _phase_options: Array = []
 var _stats := {}
-var _counters := {} # place -> CounterGem
+var _counters := {} # name -> CounterGem
 var _menu_button: CutButton
 
 
@@ -568,7 +568,7 @@ func _table_light() -> float:
 	return 1.0 - STATS_DIMMED * (_spotlight.modulate.a if _spotlight else 0.0)
 
 
-## The counters on the cards: `counters` maps a place to {count, at}.
+## The numbers at the corners of the cards: `counters` maps a name for each to {count, at, badge}.
 func show_counters(counters: Dictionary) -> void:
 	for key: String in _counters.keys():
 		if not counters.has(key):
@@ -576,7 +576,7 @@ func show_counters(counters: Dictionary) -> void:
 			_counters.erase(key)
 	for key: String in counters:
 		if not _counters.has(key):
-			var gem := CounterGem.new()
+			var gem := CounterGem.new(counters[key].badge)
 			_root.add_child(gem)
 			_root.move_child(gem, 0)
 			_counters[key] = gem

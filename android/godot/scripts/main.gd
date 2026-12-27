@@ -31,7 +31,8 @@ const TITLE_ART: Array[int] = [43892408, 41175645, 45819647, 63288573]
 ## Behind the home screen: Blue-Eyes White Dragon.
 const HOME_ART: Array[int] = [89631139]
 const TOUCH_LAYER := 4
-const COUNTERS_OUT := 0.86 # the gem with a card's counters, from its middle to its corner
+const COUNTERS_OUT := 0.86 # the numbers at a card's corners, from its middle to its corner
+const MATERIALS_REACH := 20.0 # how near a tap must be to the number of Xyz materials
 
 var _link := DuelLink.new()
 var _art := CardArt.new()
@@ -778,6 +779,8 @@ func _tap(point: Vector2) -> void:
 	if not _in_duel or _choosing or _hud.covers(point):
 		return
 	_hud.clear_tools()
+	if _browse_materials(point):
+		return
 	var place := _place_at(point)
 	if place.is_empty():
 		_lift(-1)
@@ -899,6 +902,23 @@ func _browse(place: Dictionary) -> void:
 	_hud.show_pile("%s %s" % [owner_name, PILE_NAMES[int(place.l)].to_upper()], codes)
 
 
+# Looks through the cards under an Xyz Monster if the tap is on their number. A tap that chooses cards stays a choice.
+func _browse_materials(point: Vector2) -> bool:
+	if _board.state.is_empty() or not _ask.get("kind", "") in ["", "command"]:
+		return false
+	for player in 2:
+		var monsters: Array = _board.state.sides[player].monsters
+		for sequence in monsters.size():
+			var card := _board.card_at(player, Places.MONSTERS, sequence)
+			if not card or not monsters[sequence] or not monsters[sequence].get("materials"):
+				continue
+			if point.distance_to(_corner_of(card, -1)) < MATERIALS_REACH:
+				_lift(-1)
+				_hud.show_pile("CARDS UNDERNEATH", monsters[sequence].materials)
+				return true
+	return false
+
+
 func _top_of(place: Dictionary) -> Vector2:
 	var card := _board.card_at(int(place.p), int(place.l), int(place.s))
 	if not card:
@@ -945,17 +965,21 @@ func _place_stats() -> void:
 					if zone[0] == Places.MONSTERS:
 						stats[Places.key(player, zone[0], sequence)] = _stat_line(info, card)
 					if info.get("counters"):
-						counters[Places.key(player, zone[0], sequence)] = {"count": int(info.counters), "at": _corner_of(card)}
+						var gem := {"count": int(info.counters), "at": _corner_of(card, 1), "badge": Badges.GEM}
+						counters[Places.key(player, zone[0], sequence)] = gem
+					if info.get("materials"):
+						var disc := {"count": info.materials.size(), "at": _corner_of(card, -1), "badge": Badges.DISC}
+						counters["under " + Places.key(player, zone[0], sequence)] = disc
 	_hud.show_stats(stats)
 	_hud.show_counters(counters)
 
 
-# Where a card's upper right corner is on the display, however it lies.
-func _corner_of(card: Card3D) -> Vector2:
+# Where an upper corner of a card is on the display, however it lies: the right one (1) or the left one (-1).
+func _corner_of(card: Card3D, side: int) -> Vector2:
 	var half := Places.CARD / 2
 	if card.pos & Places.DEFENSE:
 		half = Vector2(half.y, half.x)
-	return _camera.unproject_position(card.global_position + Vector3(half.x, 0, -half.y) * COUNTERS_OUT)
+	return _camera.unproject_position(card.global_position + Vector3(half.x * side, 0, -half.y) * COUNTERS_OUT)
 
 
 func _stat_line(info: Dictionary, card: Card3D) -> Dictionary:
