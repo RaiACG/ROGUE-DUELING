@@ -1,5 +1,5 @@
-// The coin that decides who begins: a duelist's picture pressed into each side, inside a gold rim with beads, struck
-// runes and a milled edge.
+// A gold coin with beads, struck runes and a milled edge. The one that decides who begins has a duelist's picture on each
+// side; the one of a card's effect (`struck`) a star on its top and a crescent on its bottom, raised in the metal.
 shader_type spatial;
 render_mode unshaded, shadows_disabled, fog_disabled;
 
@@ -11,6 +11,7 @@ uniform vec4 near_window = vec4(0.0, 0.0, 1.0, 1.0);
 uniform vec4 far_window = vec4(0.0, 0.0, 1.0, 1.0);
 uniform float radius = 1.0;
 uniform float flash = 0.0;
+uniform float struck = 0.0;
 
 const vec3 BLUE = vec3(0.12, 0.5, 1.0);
 const vec3 RED = vec3(1.0, 0.16, 0.2);
@@ -39,6 +40,19 @@ vec3 gold(vec3 normal) {
 	return color + vec3(1.0, 0.92, 0.7) * pow(light, 14.0) * 0.9;
 }
 
+// How high the star or the crescent of a struck coin stands.
+float emblem(vec2 at, bool top) {
+	float away = length(at);
+	if (top) {
+		float turn = mod(atan(at.x, -at.y) + PI / 5.0, TAU / 5.0) - PI / 5.0;
+		vec2 arm = vec2(abs(sin(turn)), cos(turn)) * away;
+		float edge_of_arm = dot(arm - vec2(0.0, 0.6), normalize(vec2(1.0, 0.36)));
+		return (smoothstep(0.012, 0.0, edge_of_arm) + clamp(-edge_of_arm / 0.18, 0.0, 1.0) * 2.6) + smoothstep(0.02, 0.0, abs(away - 0.69)) * 0.8;
+	}
+	float moon = max(away - 0.55, 0.45 - length(at - vec2(0.23, 0.1)));
+	return (smoothstep(0.012, 0.0, moon) + clamp(-moon / 0.14, 0.0, 1.0) * 2.0) + smoothstep(0.02, 0.0, abs(away - 0.69)) * 0.8;
+}
+
 // How high the struck metal of the rim stands at a place of a side.
 float relief(vec2 at) {
 	float away = length(at);
@@ -51,6 +65,10 @@ float relief(vec2 at) {
 	rune *= step(abs(away - RUNES_AT.x), RUNES_AT.y * 1.25);
 	float lip = smoothstep(LIP - 0.012, LIP + 0.006, away) * smoothstep(1.02, 0.985, away) * 1.4;
 	return max(max(bead, rune * 0.8), lip);
+}
+
+float height(vec2 at, bool top) {
+	return relief(at) + (struck > 0.0 ? emblem(at, top) : 0.0);
 }
 
 void fragment() {
@@ -67,8 +85,8 @@ void fragment() {
 		vec3 tint = top ? BLUE : RED;
 		vec3 flat_way = normalize(NORMAL);
 		// What is struck into the rim catches the light on one side; a little of the whole coin's curve is in it too.
-		float high = relief(at);
-		vec2 slope = vec2(relief(at + vec2(STEP, 0.0)) - high, relief(at + vec2(0.0, STEP)) - high) * STRUCK / STEP;
+		float high = height(at, top);
+		vec2 slope = vec2(height(at + vec2(STEP, 0.0), top) - high, height(at + vec2(0.0, STEP), top) - high) * STRUCK / STEP;
 		vec2 bent = at * 0.45 - slope;
 		vec3 rim = gold(normalize(flat_way + vec3(bent.x, -bent.y, 0.0))) * mix(0.62, 1.12, clamp(high, 0.0, 1.0));
 		float sheen = exp(-pow((at.x + at.y - (flat_way.y + flat_way.x) * 3.0) * 2.2, 2.0));
@@ -76,8 +94,8 @@ void fragment() {
 		vec3 face = mix(stage, art.rgb, art.a);
 		face = mix(face, face * vec3(1.15, 1.0, 0.75), 0.4) * (0.7 + 0.4 * max(flat_way.z, 0.0)) + sheen * 0.22;
 		float groove = smoothstep(0.03, 0.0, abs(away - FACE));
-		vec3 color = mix(face, rim, smoothstep(FACE - 0.01, FACE + 0.01, away));
-		ALBEDO = mix(color, tint * 1.6, groove);
+		vec3 color = mix(face, rim * mix(1.0, 0.55 + 0.45 * clamp(high, 0.0, 1.0), struck) + sheen * 0.07 * struck, max(smoothstep(FACE - 0.01, FACE + 0.01, away), struck));
+		ALBEDO = mix(color, struck > 0.0 ? rim * 0.35 : tint * 1.6, groove);
 	}
 	ALBEDO = mix(ALBEDO, vec3(1.6), flash);
 }

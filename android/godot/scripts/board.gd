@@ -117,6 +117,11 @@ const LAID_LIGHT := Color(0.45, 0.6, 1.0)
 const TURN_UP_ARC := 1.2
 const TURN_UP_FLASH := 0.5
 const TURN_UP_RING := 4.6
+## Coins and dice of effects.
+const THROW_TIME := 0.9
+const THROW_STEP := 0.14
+const THROW_REST := 0.35
+const NOTE_TIME := 0.8
 ## The card a duelist draws for their turn.
 const TURN_DRAW_TIME := 0.32
 const TURN_DRAW_LOOK := 0.2
@@ -897,13 +902,40 @@ func _on_recover(event: Dictionary) -> void:
 
 
 func _on_coin(event: Dictionary) -> void:
-	hud.note("  ".join(event.results.map(func(r: float) -> String: return "HEADS" if r else "TAILS")), GOLD)
-	await _pause(0.8)
+	var words: Array = event.results.map(func(r: float) -> String: return "HEADS" if r else "TAILS")
+	var thrown := func(result: float) -> Array: return [CoinToss.new(hud, []), CoinToss.HEADS if result else CoinToss.TAILS]
+	await _throw(event.results.map(thrown), "  ".join(words))
 
 
 func _on_dice(event: Dictionary) -> void:
-	hud.note("  ".join(event.results.map(func(r: float) -> String: return str(int(r)))), GOLD)
-	await _pause(0.8)
+	var words: Array = event.results.map(func(r: float) -> String: return str(int(r)))
+	await _throw(event.results.map(func(result: float) -> Array: return [DieThrow.new(), int(result)]), "  ".join(words))
+
+
+# Coins or dice, each with the side it shows, land one after the other; then the result is said.
+func _throw(pieces: Array, words: String) -> void:
+	if Director.shows_cut_ins():
+		holds_up_card = true
+		for i in pieces.size():
+			var piece: Tossed = pieces[i][0]
+			piece.stand(i, pieces.size())
+			piece.flight_time = THROW_TIME
+			camera.add_child(piece)
+			piece.fly(pieces[i][1])
+			sounds.play("coin")
+			await _pause(THROW_STEP)
+		await _pause(THROW_TIME - THROW_STEP)
+		sounds.play("coin_land")
+		arena.react(Vector3.ZERO, GOLD, EFFECT_WAVE)
+		await _pause(THROW_REST)
+	hud.note(words, GOLD)
+	await _pause(NOTE_TIME)
+	for piece: Array in pieces:
+		if piece[0].is_inside_tree():
+			piece[0].leave()
+		else:
+			piece[0].free()
+	holds_up_card = false
 
 
 func _on_attack(event: Dictionary) -> void:
