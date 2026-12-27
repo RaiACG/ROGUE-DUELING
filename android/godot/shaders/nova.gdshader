@@ -24,10 +24,12 @@ float hash(float n) {
 float shafts(float turn, float far, float count, float run) {
 	float place = turn * count;
 	float number = mod(floor(place), count) + count * 3.0;
-	float reach = mix(0.5, 1.0, hash(number)) * run;
+	float reach = mix(0.35, 1.0, hash(number)) * run;
 	float width = mix(0.16, 0.42, hash(number + 5.0));
 	float edge = abs(fract(place) - 0.5);
-	return smoothstep(width, width * 0.55, edge) * smoothstep(reach, reach * 0.25, far);
+	// It fades along its whole length: cut off, it would look like a paper fan.
+	float along = clamp(1.0 - far / max(reach, 0.001), 0.0, 1.0);
+	return smoothstep(width, width * 0.3, edge) * along * sqrt(along);
 }
 
 void vertex() {
@@ -55,7 +57,7 @@ void fragment() {
 	float cross_near = min(abs(p.x), abs(p.y));
 	float cross = smoothstep(TWINKLE * (1.0 - far) * fade, 0.0, cross_near) * run;
 
-	vec3 color = temper(tint.rgb, 0.62) * (broad * 0.75 + fine * 0.5 + halo + ring * 0.9);
+	vec3 color = temper(tint.rgb, 0.62) * (broad * 1.15 + fine * 0.8 + halo + ring * 0.9);
 	color += mix(tint.rgb, vec3(1.0), 0.35 + 0.5 * heart) * heart * 1.5 + mix(tint.rgb, vec3(1.0), 0.8) * cross * 1.4;
 	float shown = fade * smoothstep(1.0, 0.85, far) * tint.a;
 	ALBEDO = color * shown;

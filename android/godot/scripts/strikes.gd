@@ -56,6 +56,10 @@ const DEBRIS_SPEED := 7.5
 const NAMES := {
 	EARTH: "earth", WATER: "water", FIRE: "fire", WIND: "wind", LIGHT: "light", DARK: "dark", DIVINE: "divine",
 }
+## A divine blow: the smaller bolts, how high all come from, and the corners of its seal's star.
+const JUDGEMENT_BOLTS := 5
+const JUDGEMENT_HEIGHT := 9.0
+const JUDGEMENT_POINTS := 8.0
 const STRONG_PITCH := 0.88
 const STREAM_TIME := 0.5
 ## How long the monster flies at its target.
@@ -155,8 +159,7 @@ func _answer(at: Vector3, attribute: int, size: float) -> void:
 		DARK:
 			_abyss(at, color, size)
 		DIVINE:
-			_dawn(at, color, size)
-			effects.lightning(at, 5.0, color, 8)
+			_judgement(at, color, size)
 	effects.element(at, attribute, color, int(50 * size))
 
 
@@ -234,6 +237,24 @@ func _dawn(at: Vector3, color: Color, size: float) -> void:
 	effects.flash(at + HIT_HEIGHT, "star_09", 5.0 * size, color, 0.4)
 	for i in RAYS:
 		effects.streak(at, TAU * i / RAYS, (3.6 if i % 2 else 2.4) * size, 0.7, color, 0.55)
+
+
+# The sky itself strikes: one great bolt, then smaller ones all around it, over a seal of gold.
+func _judgement(at: Vector3, color: Color, size: float) -> void:
+	effects.circle(at, 5.6 * size, color, JUDGEMENT_POINTS, 1.1)
+	effects.bolt(at, JUDGEMENT_HEIGHT, color, 0.6)
+	effects.after(0.06, effects.nova.bind(at + HIT_HEIGHT, HIT_SIZE * 2.8 * size, color, 0.8))
+	impacts.funnel(at, color, HEARTS[DIVINE], _sized(LIGHT_WALL, size), 0.8)
+	for i in JUDGEMENT_BOLTS:
+		var turn := TAU * i / JUDGEMENT_BOLTS + randf_range(-0.3, 0.3)
+		var spot := at + Vector3(cos(turn), 0, sin(turn)) * randf_range(1.5, 2.3) * size
+		effects.after(0.08 + i * 0.07, _strike_beside.bind(spot, color, size))
+
+
+func _strike_beside(spot: Vector3, color: Color, size: float) -> void:
+	effects.bolt(spot, JUDGEMENT_HEIGHT * 0.8, color, 0.4)
+	effects.hit(spot + Vector3.UP * 0.2, 1.6 * size, color, HEARTS[DIVINE])
+	effects.sparks(spot, color, 14, 5.0)
 
 
 # The light around the target is drawn in, then the dark breaks out.

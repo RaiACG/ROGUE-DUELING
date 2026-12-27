@@ -481,7 +481,7 @@ func _shatter(card: Card3D) -> void:
 
 # The effect that takes place now destroys what lies at `at`.
 func _strike_down(at: Vector3) -> void:
-	effects.beam(at, 1.4, BOLT_HEIGHT, _effect_color, BOLT_TIME)
+	effects.bolt(at, BOLT_HEIGHT, _effect_color, BOLT_TIME)
 	effects.lightning(at, 2.6, _effect_color, 4)
 	effects.hit(at + Strikes.HIT_HEIGHT, BOLT_BLOW, _effect_color, _effect_color.lightened(0.7))
 	strikes.impacts.lamp(at, _effect_color, SUMMON_LAMP, BOLT_TIME)
@@ -691,6 +691,8 @@ func _on_resolve(event: Dictionary) -> void:
 		hud.fly("RESOLVE", GOLD, WORD_REST)
 		sounds.play("word", 0.9, -4)
 		await _pause(RESOLVE_PAUSE)
+	else:
+		await _pause(Hud.SPOT_LIFT)
 	_resolving = true
 	if Director.shows_cut_ins():
 		await hud.chain.resolve()

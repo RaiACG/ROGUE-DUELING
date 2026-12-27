@@ -43,8 +43,7 @@ func show_portrait(hud: Hud, duelist: Dictionary) -> void:
 		var portrait := _portrait
 		PictureBook.fetch(duelist.picture, portrait.set_texture)
 	else:
-		_portrait.texture = hud.artwork(int(duelist.ace))
-		hud.follow(_portrait, int(duelist.ace), true)
+		hud.show_artwork(_portrait, int(duelist.ace))
 	_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	_portrait.mouse_filter = MOUSE_FILTER_IGNORE

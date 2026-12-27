@@ -17,6 +17,8 @@ const BLAST := preload("res://shaders/blast.gdshader")
 const SWORDS := preload("res://shaders/swords.gdshader")
 const HIT := preload("res://shaders/hit.gdshader")
 const NOVA := preload("res://shaders/nova.gdshader")
+const ARCS := preload("res://shaders/arcs.gdshader")
+const BOLT := preload("res://shaders/bolt.gdshader")
 const SPRITES := "res://art/particles/%s.png"
 ## How much larger a monster itself appears than a phantom.
 const HERO_SCALE := 1.5
@@ -24,6 +26,8 @@ const HERO_SCALE := 1.5
 const DOME_START := 0.3
 ## Of the light over a pile that takes a card in.
 const SWALLOW_SIZE := 2.3
+## The width of a bolt's pane, by its height.
+const BOLT_SLIM := 0.45
 const SHARD_COLUMNS := 6
 const SHARD_ROWS := 8
 const SHARD_JITTER := 0.36
@@ -109,8 +113,8 @@ static func _soft_dot() -> GradientTexture2D:
 ## which would hold up the move it belongs to. `at` must be in view.
 func warm_up(at: Vector3, picture: Texture2D) -> void:
 	for shader: Shader in [
-		RING, BEAM, CIRCLE, SLASH, SPIRIT, VORTEX, STREAK, STREAM, SLAM, DOME, BLAST, SWORDS, HIT, NOVA, AimLine.SHADER,
-		LightTail.SHADER,
+		RING, BEAM, CIRCLE, SLASH, SPIRIT, VORTEX, STREAK, STREAM, SLAM, DOME, BLAST, SWORDS, HIT, NOVA, ARCS, BOLT,
+		AimLine.SHADER, LightTail.SHADER,
 	]:
 		shader_quad(shader, Vector2.ONE * UNSEEN, Color.BLACK, WARM_TIME).position = at
 	shatter(Transform3D(Basis.from_scale(Vector3.ONE * UNSEEN), at), picture, Color.BLACK)
@@ -239,9 +243,27 @@ func flash(at: Vector3, picture: String, size: float, color: Color, time := 0.4,
 ## Lightning that crackles over a place for a moment.
 func lightning(at: Vector3, size: float, color: Color, strikes := 4) -> void:
 	for i in strikes:
-		var spot := at + Vector3(randf_range(-0.5, 0.5), 0.3, randf_range(-0.4, 0.4)) * size * 0.4
-		get_tree().create_timer(i * 0.07).timeout.connect(
-				flash.bind(spot, ["spark_01", "spark_02"][i % 2], size, color, 0.22))
+		var spot := at + Vector3(randf_range(-0.5, 0.5), 0.3, randf_range(-0.4, 0.4)) * size * 0.2
+		after(i * 0.07, _crackle.bind(spot, size, color))
+
+
+func _crackle(at: Vector3, size: float, color: Color) -> void:
+	var node := shader_quad(ARCS, Vector2.ONE * size, color, 0.28)
+	node.material_override.set_shader_parameter("seed", randf() * 40.0)
+	node.position = at
+
+
+## A bolt strikes `at` from the sky, `tall` high.
+func bolt(at: Vector3, tall: float, color: Color, time := 0.45) -> void:
+	var node := shader_quad(BOLT, Vector2(tall * BOLT_SLIM, tall), color, time)
+	node.material_override.set_shader_parameter("slim", BOLT_SLIM)
+	# Before the light it sets off.
+	node.material_override.render_priority = 1
+	node.material_override.set_shader_parameter("seed", randf() * 40.0)
+	node.position = at + Vector3.UP * tall / 2
+	# It stands upright and turns only its broad side to the camera.
+	var eye := get_viewport().get_camera_3d().global_position - at
+	node.rotation.y = atan2(eye.x, eye.z)
 
 
 ## A blade of light over `at`, facing the camera.

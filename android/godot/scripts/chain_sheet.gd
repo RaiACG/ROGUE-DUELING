@@ -95,8 +95,7 @@ func _build_banner(ask: Dictionary, place: Rect2) -> void:
 	if ask.whyCode:
 		var code := int(ask.whyCode)
 		var art := TextureRect.new()
-		art.texture = _hud.artwork(code)
-		_hud.follow(art, code, true)
+		_hud.show_artwork(art, code)
 		art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		art.size = Vector2(place.size.x * ART_SHARE, place.size.y)

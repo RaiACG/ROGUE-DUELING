@@ -238,8 +238,7 @@ func show_picture(on: bool) -> void:
 	if not _stage or not item.has("art"):
 		return
 	if on:
-		_stage.texture = _hud.artwork(int(item.art))
-		_hud.follow(_stage, int(item.art), true)
+		_hud.show_artwork(_stage, int(item.art))
 	else:
 		_stage.remove_from_group(Hud.PICTURES)
 		_stage.texture = null
@@ -279,8 +278,7 @@ static func make_picture(what: Dictionary, color: Color, hud: Hud) -> TextureRec
 		picture.add_child(pack)
 		PictureBook.fetch(what.picture, pack.set_texture)
 	elif what.has("art"):
-		picture.texture = hud.artwork(int(what.art))
-		hud.follow(picture, int(what.art), true)
+		hud.show_artwork(picture, int(what.art))
 	else:
 		PictureBook.fetch(what.get("picture", ""), picture.set_texture)
 	return picture

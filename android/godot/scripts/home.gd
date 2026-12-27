@@ -21,7 +21,7 @@ const HEADROOM := 22.0
 ## The tiles: [title, line below, monster, its stance (menu_tile.gd), colour, what it asks for (nothing: not there yet)].
 const TILES := [
 	["ROGUELIKE", "Every era, one run", 46986414, Vector3(0.72, 0.0, 1.35), VIOLET, "run"],
-	["FREE DUEL", "Any deck, any card", 74677422, Vector3(0.74, 0.16, 1.3), Color(1.0, 0.2, 0.24), "free"],
+	["FREE DUEL", "Any deck, any card", 74677422, Vector3(0.83, 0.16, 1.3), Color(1.0, 0.2, 0.24), "free"],
 	["DECKS", "Choose or build", 89631139, Vector3(0.78, 0.0, 1.4), Color(0.1, 0.55, 1.0), "decks"],
 	["GALLERY", "Over-Frame art", 88570003, Vector3(0.76, 0.02, 1.25), Color(1.0, 0.6, 0.08), "gallery"],
 ]

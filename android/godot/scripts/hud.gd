@@ -95,6 +95,9 @@ const EFFECT_WIDTH := 430.0
 const EFFECT_LINES := 3
 const EFFECT_LETTERS := 14
 const SPOT_TIME := 0.16
+## The darkness lifts faster than the rest leaves: what the effect does must not begin under it.
+const SPOT_LIFT := 0.08
+const FADE_AWAY_TIME := 0.18
 const MOST_LIT := 6 # as in the shader
 const NARROW := 560.0
 ## News over the field (tell): about how wide a letter is, how long it stays, and how far down it stands.
@@ -108,6 +111,7 @@ const RELIC_ROW := RelicBar.TILE + 17.0
 ## How much taller a question is that names the relic it comes from.
 const QUESTION_LETTERS := 17
 const TURN_OVER_TIME := 0.24
+const FADE_IN_TIME := 0.3
 const MENU_BUTTON := Vector2(46, 42)
 const NOWHERE := Vector2.INF
 const ASKING_BUTTON := Vector2(46, 30)
@@ -309,6 +313,12 @@ func follow(picture: TextureRect, code: int, cropped: bool) -> void:
 	picture.add_to_group(PICTURES)
 
 
+## Shows a card's artwork; until its scan is there what lies behind the picture is seen.
+func show_artwork(picture: TextureRect, code: int) -> void:
+	picture.texture = artwork(code) if art.is_ready(code) else null
+	follow(picture, code, true)
+
+
 ## Shows a card anew after its own artwork changed.
 func renew_card(code: int) -> void:
 	art.renew(code)
@@ -320,11 +330,18 @@ func _on_art_changed(code: int, small := false) -> void:
 		if picture.get_meta("code") == code and picture.get_meta("small", false) == small:
 			var cards := thumbs if small else art
 			var arrives: bool = picture.texture == cards.back and code != 0
+			if not picture.texture:
+				_fade_in(picture)
 			picture.texture = artwork(code) if picture.get_meta("cropped") else cards.texture(code)
 			if arrives:
 				_turn_over(picture)
 			if picture.material is ShaderMaterial and picture.material.shader == Finish.FLAT:
 				Finish.dress(picture.material, code)
+
+
+func _fade_in(picture: TextureRect) -> void:
+	picture.self_modulate.a = 0.0
+	picture.create_tween().tween_property(picture, "self_modulate:a", 1.0, FADE_IN_TIME)
 
 
 func _turn_over(picture: TextureRect) -> void:
@@ -800,7 +817,7 @@ func seal(centre: Vector2, size: float, color: Color, points: float) -> ColorRec
 
 
 func end_activation() -> void:
-	_fade_away(_spotlight)
+	_fade_away(_spotlight, SPOT_LIFT)
 	_fade_away(_lock)
 	_fade_away(_activation)
 	_fade_away(_effect)
@@ -810,11 +827,11 @@ func end_activation() -> void:
 	_effect = null
 
 
-func _fade_away(node: Control) -> void:
+func _fade_away(node: Control, time := FADE_AWAY_TIME) -> void:
 	if not is_instance_valid(node):
 		return
 	var tween := node.create_tween()
-	tween.tween_property(node, "modulate:a", 0.0, 0.18)
+	tween.tween_property(node, "modulate:a", 0.0, time)
 	tween.tween_callback(node.queue_free)
 
 
