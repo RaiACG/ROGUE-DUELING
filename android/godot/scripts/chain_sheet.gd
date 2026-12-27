@@ -22,6 +22,7 @@ const LIFT := 6.0
 const BUTTON_HEIGHT := 50.0
 const PASS_SHARE := 0.36
 const CHIP_HEIGHT := 24.0
+const TEXT_SIZE := 13
 ## Letters of a long name shrink to this at most.
 const SMALLEST := 13
 const RISE := 26.0
@@ -234,15 +235,13 @@ func _add_chip(text: String, place: Rect2) -> void:
 
 # The effect's text, which scrolls when it is long.
 func _add_words(text: String, place: Rect2) -> void:
-	var words := RichTextLabel.new()
-	words.text = text
-	words.add_theme_font_size_override("normal_font_size", 13)
-	words.add_theme_color_override("default_color", WORDS)
-	words.position = place.position
-	words.size = place.size
-	# A finger scrolls the text; the bar would only crowd it.
-	words.get_v_scroll_bar().modulate.a = 0
-	_detail.add_child(words)
+	var list := SoftList.new(place)
+	var words := _hud.text_label(text, TEXT_SIZE, WORDS)
+	words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	words.add_theme_constant_override("line_spacing", CardReading.LINE_GAP)
+	words.custom_minimum_size.x = place.size.x
+	list.add_child(words)
+	_detail.add_child(list)
 
 
 # A name in the headline font, as large as its line allows.
