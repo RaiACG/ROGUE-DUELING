@@ -116,7 +116,7 @@ func _add_position(option: Dictionary, place: Rect2, chosen: Callable) -> void:
 		if info and info.get("def" if defends else "atk") != null:
 			value.text = "%s %d" % ["DEF" if defends else "ATK", info.def if defends else info.atk]
 	_hud.learned.connect(tell)
-	tree_exiting.connect(_hud.learned.disconnect.bind(tell))
+	tile.tree_exiting.connect(_hud.learned.disconnect.bind(tell))
 	tell.call()
 
 
