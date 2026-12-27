@@ -994,7 +994,7 @@ func _on_attack(event: Dictionary) -> void:
 	var to := _duelist_place(1 - player)
 	if event.to:
 		to = Places.spot(int(event.to.p), int(event.to.l), int(event.to.s))
-	_aim = AimLine.new(from, to, NEAR_RIM if player == 0 else FAR_RIM, camera.position - (from + to) / 2)
+	_aim = AimLine.new(from, to, NEAR_RIM if player == 0 else FAR_RIM, camera.position)
 	_attacker = Places.key_of(event.from)
 	add_child(_aim)
 	effects.swords(from + Vector3.UP * 0.5, SWORDS_SIZE, Strikes.COLORS[_attribute_at(event.from)])
