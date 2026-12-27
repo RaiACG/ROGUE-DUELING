@@ -110,6 +110,12 @@ static func attribute_of(attributes: int) -> int:
 	return EARTH
 
 
+## The colour of an attribute by its name in capitals, or `other` for any other word.
+static func color_named(word: String, other: Color) -> Color:
+	var attribute: Variant = NAMES.find_key(word.to_lower())
+	return COLORS[attribute] if attribute else other
+
+
 func charge(at: Vector3, attribute: int, strong: bool, time: float) -> void:
 	var color: Color = COLORS[attribute]
 	sounds.play("charge", 0.8 if strong else 1.1, -6)

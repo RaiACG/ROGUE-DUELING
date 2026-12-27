@@ -112,7 +112,6 @@ const NEWS_TOP := 96.0
 ## The height of the relics' row on an upright display.
 const RELIC_ROW := RelicBar.TILE + 17.0
 ## How much taller a question is that names the relic it comes from.
-const QUESTION_LETTERS := 17
 const STATS_DIMMED := 0.65 # the numbers on the table while a card stands in the spotlight
 ## Numbers on the table that change.
 const STAT_JUMP := 1.7
@@ -1106,26 +1105,6 @@ func _place_question() -> void:
 	_place_extra()
 
 
-func _sheet(title: String, size: Vector2, heading := 48.0) -> CutPanel:
-	close_question()
-	var sheet := CutPanel.new(Color(BLUE, 0.9), 18.0)
-	sheet.fill = Color(0.02, 0.03, 0.065, 0.96)
-	sheet.mouse_filter = Control.MOUSE_FILTER_STOP
-	sheet.size = size
-	var label := text_label(title, QUESTION_LETTERS)
-	# Before it has a place: from then on a label keeps the width that its words have on one line.
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.position = Vector2(14, 6)
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	label.size = Vector2(size.x - 28, heading)
-	sheet.add_child(label)
-	_question = sheet
-	_root.add_child(sheet)
-	_place_question()
-	return sheet
-
-
 ## Whether to activate a card now: why the game asks, and what each card would do.
 func ask_chain(ask: Dictionary) -> void:
 	close_question()
@@ -1141,62 +1120,30 @@ func ask_effects(options: Array) -> void:
 	ask_chain({"why": "", "whyFoe": false, "options": options, "cancel": true, "back": true})
 
 
-## A few plain answers under each other, or side by side when there are two.
+## A question with a few plain answers.
 func ask_buttons(ask: Dictionary) -> void:
 	_ask_again = ask_buttons.bind(ask)
-	var options: Array = ask.options
-	var pair := options.size() == 2
-	var width := minf(safe.size.x - 24, 430)
-	var rows := 1 if pair else options.size()
 	var asking := relic(ask.get("relic", ""))
 	if not asking and ask.get("card"):
 		asking = ask.card
-	var heading: String = "%s\n%s" % [asking.name, ask.title] if asking.get("name") else ask.title
-	# A long question has the lines it needs.
-	var words := look.default_font.get_multiline_string_size(heading, HORIZONTAL_ALIGNMENT_CENTER, width - 28, QUESTION_LETTERS)
-	var top := maxf(58.0, words.y + 30)
-	var height := minf(top + 16 + rows * 50, safe.size.y - 20)
-	var sheet := _sheet(heading, Vector2(width, height), top - 10)
-	var scroll := SoftList.new(Rect2(14, top, width - 28, height - top - 12))
-	var box: BoxContainer = HBoxContainer.new() if pair else VBoxContainer.new()
-	box.add_theme_constant_override("separation", 8)
-	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(box)
-	for i in options.size():
-		var button := CutButton.new(options[i].label, GOLD if i == 0 and pair else BLUE)
-		button.font_size = 14
-		button.custom_minimum_size = Vector2(0, 42)
-		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		button.pressed.connect(func() -> void: answered.emit([i]))
-		box.add_child(button)
-	sheet.add_child(scroll)
+	_open_sheet().ask_answers(ask, asking)
+	_place_question()
 
 
 ## Attack or Defense Position, shown as the card would lie.
 func ask_position(ask: Dictionary) -> void:
 	_ask_again = ask_position.bind(ask)
-	var options: Array = ask.options
-	var cell := 128.0
-	var sheet := _sheet(ask.title, Vector2(cell * options.size() + 32, 232))
-	for i in options.size():
-		var pos := int(options[i].pos)
-		var holder := Control.new()
-		holder.position = Vector2(16 + cell * i, 58)
-		holder.size = Vector2(cell, 164)
-		var picture := card_picture(int(options[i].code) if pos & Places.FACE_UP else 0)
-		picture.size = Vector2(82, 120)
-		picture.position = Vector2((cell - 82) / 2, 2)
-		picture.pivot_offset = picture.size / 2
-		if pos & Places.DEFENSE:
-			picture.rotation = PI / 2
-		holder.add_child(picture)
-		var label := text_label(options[i].label, 12)
-		label.size = Vector2(cell, 20)
-		label.position.y = 132
-		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		holder.add_child(label)
-		on_tap(holder, func() -> void: answered.emit([i]))
-		sheet.add_child(holder)
+	_open_sheet().ask_position(ask)
+	_place_question()
+
+
+func _open_sheet() -> QuestionSheet:
+	close_question()
+	var sheet := QuestionSheet.new(self, safe)
+	sheet.answered.connect(func(index: int) -> void: answered.emit([index]))
+	_question = sheet
+	_root.add_child(sheet)
+	return sheet
 
 
 func on_tap(control: Control, action: Callable) -> void:
