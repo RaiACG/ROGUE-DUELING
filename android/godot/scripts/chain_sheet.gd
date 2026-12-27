@@ -214,7 +214,7 @@ func _choose(index: int) -> void:
 	if option.what:
 		_add_chip(option.what, Rect2(left, top, room, CHIP_HEIGHT))
 		top += CHIP_HEIGHT + 6
-	_add_words(relic.text if relic else option.text, Rect2(left, top, room, PICTURE.y - top))
+	_detail.add_child(_hud.long_text(relic.text if relic else option.text, TEXT_SIZE, WORDS, Rect2(left, top, room, PICTURE.y - top)))
 
 
 # The effect in a few words, on a gold band.
@@ -231,17 +231,6 @@ func _add_chip(text: String, place: Rect2) -> void:
 	band.add_child(edge)
 	_line(band, text, 13, Rect2(10, 0, place.size.x - 14, place.size.y), Hud.GOLD.lightened(0.35))
 	_detail.add_child(band)
-
-
-# The effect's text, which scrolls when it is long.
-func _add_words(text: String, place: Rect2) -> void:
-	var list := SoftList.new(place)
-	var words := _hud.text_label(text, TEXT_SIZE, WORDS)
-	words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	words.add_theme_constant_override("line_spacing", CardReading.LINE_GAP)
-	words.custom_minimum_size.x = place.size.x
-	list.add_child(words)
-	_detail.add_child(list)
 
 
 # A name in the headline font, as large as its line allows.

@@ -1169,6 +1169,17 @@ func _open_sheet() -> QuestionSheet:
 	return sheet
 
 
+## A text that scrolls when it is longer than its place, and fades where more of it waits.
+func long_text(words: String, letters: int, color: Color, place: Rect2) -> SoftList:
+	var list := SoftList.new(place)
+	var label := text_label(words, letters, color)
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.add_theme_constant_override("line_spacing", CardReading.LINE_GAP)
+	label.custom_minimum_size.x = place.size.x
+	list.add_child(label)
+	return list
+
+
 func on_tap(control: Control, action: Callable) -> void:
 	control.gui_input.connect(func(event: InputEvent) -> void:
 		if not event is InputEventMouseButton or event.button_index != MOUSE_BUTTON_LEFT:

@@ -18,12 +18,17 @@ const LARGE_CELL := Vector2(128, 187)
 const COLUMNS := 3
 const WANTED := Vector2(66, 96)
 const TITLE_HEIGHT := 40.0
+## An upright display has the more room for the cards to choose from, up to so many side by side.
+const UPRIGHT_COLUMNS := 4
+const UPRIGHT_WANTED := Vector2(46, 67)
+const UPRIGHT_TITLE := 32.0
 const BUTTON := Vector2(132, 44)
 ## On the button that confirms, while the chosen cards do not suffice.
 const MORE := "CHOOSE MORE"
 const BADGE := 30.0
 const EDGE := 4.0
 const NAME_LETTERS := 20
+const TEXT_LETTERS := 13
 const LEAST_LETTERS := 14 # a long name shrinks to this before it is cut off
 const FILL := Color(0.02, 0.03, 0.065, 0.97)
 const WORDS := Color(1, 1, 1, 0.8)
@@ -107,10 +112,15 @@ func _build() -> void:
 	var room := _area.size.x - GAP * 2 - INSET * 2 + GAP
 	var cell := LARGE_CELL if count * (LARGE_CELL.x + GAP) <= room else CELL
 	var columns := clampi(int(room / (cell.x + GAP)), COLUMNS, maxi(count, COLUMNS))
+	var upright := _hud.safe.size.x < _hud.safe.size.y
+	var wanted := UPRIGHT_WANTED if upright else WANTED
+	var title_height := UPRIGHT_TITLE if upright else TITLE_HEIGHT
+	if upright:
+		columns = clampi(count, COLUMNS, UPRIGHT_COLUMNS)
 	# On a narrow display the cards are a little smaller.
 	cell *= minf(1.0, (room / columns - GAP) / cell.x)
 	var rows := ceili(count / float(columns))
-	var top := GAP + (WANTED.y + GAP if _ask.has("card") else 0.0) + TITLE_HEIGHT
+	var top := GAP + (wanted.y + GAP if _ask.has("card") else 0.0) + title_height
 	var foot := BUTTON.y + GAP * 2.5
 	# A whole row is always in sight.
 	cell *= minf(1.0, (_area.size.y - GAP * 3 - top - foot) / cell.y)
@@ -118,8 +128,8 @@ func _build() -> void:
 	size.x = clampf(columns * (cell.x + GAP) - GAP + INSET * 2, minf(BUTTON.x * 3, _area.size.x), _area.size.x)
 	size.y = minf(top + rows * (cell.y + GAP) + foot, _area.size.y - GAP * 2)
 	if _ask.has("card"):
-		_add_wanted(_ask.card)
-	_add_title(Rect2(INSET, top - TITLE_HEIGHT, size.x - INSET * 2, TITLE_HEIGHT))
+		_add_wanted(_ask.card, wanted)
+	_add_title(Rect2(INSET, top - title_height, size.x - INSET * 2, title_height))
 	_add_cards(Rect2(INSET, top, size.x - INSET * 2, size.y - top - foot), mini(columns, count), cell)
 	_add_buttons(size.y - BUTTON.y - GAP * 1.5)
 	position = _area.get_center() - size / 2
@@ -127,17 +137,17 @@ func _build() -> void:
 
 
 # The card the choice is for, and what it needs. A relic only borrows the picture of its card.
-func _add_wanted(card: Dictionary) -> void:
+func _add_wanted(card: Dictionary, room: Vector2) -> void:
 	var relic := _hud.relic(card.get("relic") if card.get("relic") else "")
 	var words := relic if relic else card
 	# A relic that acts by itself hangs on no card.
 	var code := int(card.code) if card.code else int(relic.get("art", 0))
 	var picture := _hud.card_picture(code)
 	picture.position = Vector2(INSET, GAP * 1.5)
-	picture.size = WANTED
+	picture.size = room
 	_hud.on_tap(picture, _hud.show_card.bind(code))
 	_content.add_child(picture)
-	var left := INSET + WANTED.x + GAP * 1.5
+	var left := INSET + room.x + GAP * 1.5
 	var width := size.x - left - INSET
 	var wide := _hud.headline.get_string_size(words.name, HORIZONTAL_ALIGNMENT_LEFT, -1, NAME_LETTERS).x
 	var title := _hud.text_label(words.name, maxi(int(NAME_LETTERS * minf(width / wide, 1.0)), LEAST_LETTERS))
@@ -146,14 +156,8 @@ func _add_wanted(card: Dictionary) -> void:
 	title.position = Vector2(left, GAP)
 	title.size = Vector2(width, NAME_LETTERS * 1.4)
 	_content.add_child(title)
-	var needs := RichTextLabel.new()
-	needs.text = words.text
-	needs.add_theme_font_size_override("normal_font_size", 13)
-	needs.add_theme_color_override("default_color", WORDS)
-	needs.position = Vector2(left, title.position.y + title.size.y + GAP / 2)
-	needs.size = Vector2(width, GAP * 1.5 + WANTED.y - needs.position.y)
-	needs.get_v_scroll_bar().modulate.a = 0
-	_content.add_child(needs)
+	var top := title.position.y + title.size.y + GAP / 2
+	_content.add_child(_hud.long_text(words.text, TEXT_LETTERS, WORDS, Rect2(left, top, width, GAP * 1.5 + room.y - top)))
 
 
 func _add_title(place: Rect2) -> void:
