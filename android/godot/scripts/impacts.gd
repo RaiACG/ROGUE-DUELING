@@ -188,7 +188,7 @@ func _wall(shader: Shader, sides: int, at: Vector3, color: Color, time: float) -
 
 
 ## Round drops fly up and fall back to the table.
-func drops(at: Vector3, color: Color, count: int, speed: float) -> void:
+func drops(at: Vector3, color: Color, count: int, speed: float, size := DROP) -> void:
 	var burst := GPUParticles3D.new()
 	burst.amount = Lavish.count(count)
 	burst.fixed_fps = Effects.PARTICLE_FPS
@@ -208,8 +208,8 @@ func drops(at: Vector3, color: Color, count: int, speed: float) -> void:
 	motion.scale_curve = _shrinking()
 	burst.process_material = motion
 	var drop := SphereMesh.new()
-	drop.radius = DROP
-	drop.height = DROP * 2
+	drop.radius = size
+	drop.height = size * 2
 	drop.radial_segments = 12
 	drop.rings = 6
 	var look := ShaderMaterial.new()
@@ -369,7 +369,7 @@ func warm_up(at: Vector3) -> void:
 	splash(at, Color(Color.BLACK, 0), tiny, tiny, Effects.WARM_TIME)
 	flames(at, Color(Color.BLACK, 0), Color.BLACK, tiny, tiny, Effects.WARM_TIME)
 	gale(at, Color(Color.BLACK, 0), Color.BLACK, tiny, tiny, Effects.WARM_TIME)
-	drops(at, Color.BLACK, 1, 0.0)
+	drops(at, Color.BLACK, 1, 0.0, tiny)
 	shock(at, tiny, Color.BLACK, Effects.WARM_TIME)
 	scorch(at, tiny, Color.BLACK, Effects.WARM_TIME)
 	spikes(at, tiny, Color.BLACK)

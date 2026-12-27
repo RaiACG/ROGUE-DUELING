@@ -6,11 +6,11 @@ render_mode unshaded, blend_premul_alpha, cull_disabled, depth_draw_never, depth
 
 uniform vec4 tint : source_color = vec4(1.0);
 uniform vec4 heart : source_color = vec4(1.0); // the colour of its middle
+uniform float inked = 0.34; // the share of spikes drawn in ink
 uniform float age = 0.0;
 uniform float seed = 0.0;
 
 const float SPIKES = 22.0;
-const float INKED = 0.34; // the share of spikes drawn in ink
 const float RING_WIDTH = 0.035;
 
 float hash(float n) {
@@ -40,7 +40,7 @@ void fragment() {
 	float run = 1.0 - pow(1.0 - age, 4.0);
 	float fade = 1.0 - smoothstep(0.5, 1.0, age);
 	float light = spike(turn, far, 0.0, run);
-	float ink = spike(turn, far, 1.0, run) * step(1.0 - INKED, hash(floor(turn * SPIKES + 0.5) + 21.0));
+	float ink = spike(turn, far, 1.0, run) * step(1.0 - inked, hash(floor(turn * SPIKES + 0.5) + 21.0));
 	float ring_far = abs(far - run * 0.9);
 	float ring = smoothstep(RING_WIDTH, RING_WIDTH * 0.3, ring_far) + exp(-ring_far * 16.0) * 0.35;
 	float glow = exp(-far * mix(8.0, 16.0, age)) * (1.0 - age);

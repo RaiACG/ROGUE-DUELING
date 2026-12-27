@@ -64,6 +64,8 @@ const ELEMENTS := {
 	64: [2.0, 5.0, 180.0, 4.0, 0.8, "spark_01"], # Divine: all of it
 }
 
+const INKED := 0.34 # the share of a blow's spikes that are drawn in ink
+
 static var _shards: ArrayMesh
 # The pictures of art/particles used so far: read from storage in the midst of a move they would hold it up.
 static var _sprites := {}
@@ -175,10 +177,11 @@ func blast(at: Vector3, size: float, color: Color, time := 0.6, white := 1.0) ->
 	node.rotation.x = -PI / 2
 
 
-## Drawn spikes burst out of the place where a blow lands, turned to the camera.
-func hit(at: Vector3, size: float, color: Color, heart: Color, time := 0.5) -> void:
+## Drawn spikes burst out of the place where a blow lands, turned to the camera; `inked` is how many of them are dark.
+func hit(at: Vector3, size: float, color: Color, heart: Color, time := 0.5, inked := INKED) -> void:
 	var node := shader_quad(HIT, Vector2.ONE * size, color, time)
 	node.material_override.set_shader_parameter("heart", heart)
+	node.material_override.set_shader_parameter("inked", inked)
 	node.material_override.set_shader_parameter("seed", randf() * 40.0)
 	node.position = at
 

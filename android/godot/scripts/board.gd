@@ -62,6 +62,8 @@ const ACE_OVERLAP := 0.14
 const ACE_FALL_TIME := 0.15
 const ACE_BLOW := 8.5
 const BLOW := 5.0
+## How long the spikes of light around an arriving monster last; no ink, which belongs to blows.
+const SUMMON_LIGHT_TIME := 0.5
 ## A Tribute or a material turns into light.
 const OFFERINGS: Array[String] = ["material", "tribute"]
 const ASCENT := 1.5
@@ -577,7 +579,7 @@ func _fall(event: Dictionary, card: Card3D, at: Vector3, color: Color, ace: bool
 	strikes.impacts.shock(at, 9.0 if ace else 4.5, light)
 	# First the blow alone, clear to see, then what the monster's kind and attribute do.
 	effects.after(Strikes.ANSWER_DELAY, _answer_summon.bind(event, at, color, light, ace))
-	effects.hit(at + Strikes.HIT_HEIGHT, ACE_BLOW if ace else BLOW, light, light.lightened(0.7))
+	effects.hit(at + Strikes.HIT_HEIGHT, ACE_BLOW if ace else BLOW, light, light.lightened(0.7), SUMMON_LIGHT_TIME, 0.0)
 	if ace:
 		# After its own scene a phantom would only hide the summon's light.
 		if not Director.shows_cut_ins():
