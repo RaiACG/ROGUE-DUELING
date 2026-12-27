@@ -30,7 +30,8 @@ const STRIP_TIME := 0.7
 const CARD_IN_PACK := 0.78 # a card's width inside the pack, as a share of the pack's
 const FLIGHT := 0.46
 const FLIGHT_STEP := 0.065
-const TURN_TIME := 0.13 # each half of a card's turn
+const TURN_TIME := 0.34
+const RARE_TURN_TIME := 0.46
 const TURN_STEP := 0.08
 ## A rare card waits a moment before it turns, in a light of its colour.
 const RARE_PAUSE := 0.32
@@ -48,7 +49,7 @@ var backdrop := Control.new()
 var _hud: Hud
 var _area: Rect2
 var _cells: Array[RunCell]
-var _backs: Array[TextureRect] = []
+var _backs: Array[TurningCard] = []
 var _pack := Control.new()
 var _strip: TextureRect
 var _rest: TextureRect
@@ -236,12 +237,7 @@ func _deal() -> void:
 	var mouth := _home - Vector2(0, _pack.size.y * (0.5 - SEAM)) if _packed else Vector2(_home.x, -_pack.size.y)
 	for i in _cells.size():
 		var cell := _cells[i]
-		var back := TextureRect.new()
-		back.texture = _hud.art.back
-		back.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		back.mouse_filter = MOUSE_FILTER_IGNORE
-		back.size = cell.size
-		back.pivot_offset = cell.size / 2
+		var back := TurningCard.new(_hud.art, cell.size)
 		var small := Vector2.ONE * _pack.size.x * CARD_IN_PACK / cell.size.x
 		back.scale = small
 		back.position = (_home if _packed else mouth) - cell.size / 2
@@ -280,25 +276,28 @@ func _turn_all() -> void:
 		else:
 			tween.tween_interval(RARE_PAUSE)
 			tween.tween_callback(_turn.bind(at, true))
-	tween.tween_interval(TURN_TIME * 2 + RARE_PAUSE)
+	tween.tween_interval(RARE_TURN_TIME + RARE_PAUSE)
 	tween.tween_callback(_leave)
 
 
 func _turn(at: int, rare: bool) -> void:
 	var cell := _cells[at]
-	var back := _backs[at]
+	var card := _backs[at]
 	heard.emit("card", 1.0 + at * 0.03, 0.0)
-	cell.scale = Vector2(0, 1)
-	var tween := _tween()
 	if rare:
 		heard.emit("ace", 1.0, -4.0)
-		_light_up(back, _color_of(cell))
-		back.move_to_front()
-	tween.tween_property(back, "scale", Vector2(0, RARE_SWELL if rare else 1.0), TURN_TIME).set_ease(Tween.EASE_IN)
+		_light_up(card, _color_of(cell))
+		card.move_to_front()
+	var cards := _hud.thumbs if cell.item.get("small") else _hud.art
+	var time := RARE_TURN_TIME if rare else TURN_TIME
+	var tween := _tween()
+	card.turn(tween, cards.texture(int(cell.item.id)), time).set_ease(Tween.EASE_IN_OUT)
+	if rare:
+		tween.parallel().tween_property(card, "scale", Vector2.ONE * RARE_SWELL, time).set_ease(Tween.EASE_OUT)
 	tween.tween_callback(func() -> void:
-		back.visible = false
+		card.visible = false
+		cell.scale = card.scale
 		cell.modulate.a = 1.0)
-	tween.tween_property(cell, "scale", Vector2.ONE * (RARE_SWELL if rare else 1.0), TURN_TIME).set_ease(Tween.EASE_OUT)
 	if rare:
 		tween.tween_property(cell, "scale", Vector2.ONE, 0.25).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 

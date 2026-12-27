@@ -86,6 +86,8 @@ const OVERFRAME_WINDOW := Rect2(0.08, 0.125, 0.84, 0.577)
 const WHOLE_WINDOW := Rect2(0, 0.06, 1, 0.686)
 const PLATE := Vector2(232, 62)
 const SMALL_PLATE := Vector2(190, 58)
+const ACTIVATION_TURN_TIME := 0.34
+const ACTIVATION_TURNED := 0.3 # the share of its turn that is over when it appears
 ## The seal behind an activated card, by the card's height.
 const ACTIVATION_SEAL := 1.35
 ## Its height on an upright display, as a share of it.
@@ -749,10 +751,9 @@ func activation(event: Dictionary, spot: Rect2, color: Color) -> void:
 	_activation.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var height := safe.size.y * ACTIVATION_TALL if tall else minf(safe.size.y * 0.42, 280.0)
 	var picture := large_card(int(event.code), height / Places.CARD.y)
-	picture.pivot_offset = picture.size / 2
-	picture.scale.x = 0.0
 	_activation.add_child(seal(picture.size / 2, height * ACTIVATION_SEAL, color, 6.0))
 	_activation.add_child(picture)
+	TurningCard.reveal(picture, art, int(event.code), ACTIVATION_TURN_TIME, ACTIVATION_TURNED)
 	var label := text_label(title if number == 1 else "CHAIN %d · %s" % [number, title], 15, color.lightened(0.35))
 	label.size = Vector2(picture.size.x, 40)
 	label.position.y = height * (1 + ACTIVATION_SEAL) / 2
@@ -773,7 +774,6 @@ func activation(event: Dictionary, spot: Rect2, color: Color) -> void:
 	var tween := _activation.create_tween().set_parallel()
 	tween.tween_property(_activation, "position:x", x, 0.22).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
 	tween.tween_property(_activation, "modulate:a", 1.0, 0.12)
-	tween.tween_property(picture, "scale:x", 1.0, 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 # What the activated card does, beside it at the top of the table; on an upright display, above it.
