@@ -11,7 +11,6 @@ uniform sampler2D star : source_color, repeat_disable, filter_linear_mipmap; // 
 const vec3 GREEN = vec3(0.12, 1.0, 0.42);
 const vec3 DEEP = vec3(0.0, 0.16, 0.2);
 const vec3 GOLD = vec3(1.0, 0.72, 0.2);
-const float STEPS = 16.0; // of half a turn in the picture
 const float STAR_ROOM = 1.05; // half the width of a step, by the star's size
 const float LOOSE_STAR = 0.115; // the size of a star before it finds its place
 const float TURNS = 2.6; // how often half around on the way
@@ -26,15 +25,6 @@ const float FLIGHT = 6.5; // how far the view flies
 float beyond_star(vec2 p, float radius) {
 	float angle = mod(atan(p.x, -p.y) + PI / 5.0, TAU / 5.0) - PI / 5.0;
 	return (length(p) * cos(angle) + abs(length(p) * sin(angle)) * POINTED) / radius - 1.0;
-}
-
-// The golden star at `p`, by its size, `turn` half turns around.
-vec4 gold_star(vec2 p, float turn) {
-	vec2 at = clamp(p / STAR_ROOM * 0.5 + 0.5, vec2(0.02), vec2(0.98));
-	float step_now = floor(fract(turn) * STEPS);
-	vec4 now = textureLod(star, vec2((step_now + at.x) / STEPS, at.y), 0.0);
-	vec4 next = textureLod(star, vec2((mod(step_now + 1.0, STEPS) + at.x) / STEPS, at.y), 0.0);
-	return mix(now, next, fract(fract(turn) * STEPS));
 }
 
 void fragment() {
@@ -75,7 +65,7 @@ void fragment() {
 		float beyond = beyond_star(spot, mix(LOOSE_STAR, lined_up, gather * gather));
 		vec3 outline = GREEN * glow(beyond, 0.03) * 0.7 + mix(GREEN, vec3(1.0), 0.6) * smoothstep(0.045, 0.02, abs(beyond)) * 2.2;
 		float there = smoothstep(0.0, 0.12, age) * (1.0 - outlined);
-		vec4 solid = gold_star((p - loose * (1.0 - gather)) / LOOSE_STAR, age * TURNS + i * 0.37);
+		vec4 solid = filmed(star, (p - loose * (1.0 - gather)) / LOOSE_STAR / STAR_ROOM * 0.5 + 0.5, age * TURNS + i * 0.37);
 		color += GOLD * exp(-max(beyond, 0.0) * 3.5) * 0.35 * there;
 		color = mix(color, unbent(solid.rgb), solid.a * there);
 		color += outline * outlined * 0.85;

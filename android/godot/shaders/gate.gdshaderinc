@@ -7,6 +7,7 @@ uniform vec2 centre = vec2(0.5); // where it opens
 uniform sampler2D haze : repeat_enable, filter_linear_mipmap; // cloudy noise that repeats
 
 const float FLASH = 0.86; // the age at which the light begins to take the whole display
+const float FILM_STEPS = 16.0;
 const float BEND = 1.25; // how fast highlights turn white
 
 float hash(float n) {
@@ -25,6 +26,15 @@ mat2 turned(float angle) {
 // The place from the middle of the display, by its shorter side: -1 to 1.
 vec2 gate_place(vec2 uv) {
 	return (uv - 0.5) * size / min(size.x, size.y) * 2.0;
+}
+
+// A thing that turns, from a picture of its steps side by side, softly from one to the next. `at` is a place on it, 0 to 1.
+vec4 filmed(sampler2D film, vec2 at, float turn) {
+	vec2 within = step(vec2(0.005), at) * step(at, vec2(0.995));
+	float along = fract(turn) * FILM_STEPS;
+	vec4 now = textureLod(film, vec2((floor(along) + at.x) / FILM_STEPS, at.y), 0.0);
+	vec4 next = textureLod(film, vec2((mod(floor(along) + 1.0, FILM_STEPS) + at.x) / FILM_STEPS, at.y), 0.0);
+	return mix(now, next, fract(along)) * within.x * within.y;
 }
 
 // How sharply light falls off around a line.

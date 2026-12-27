@@ -4,6 +4,8 @@ shader_type canvas_item;
 
 #include "res://shaders/gate.gdshaderinc"
 
+uniform sampler2D crystal : source_color, repeat_disable, filter_linear_mipmap; // it turns (tools/godot/pendulum_art.py)
+
 const vec3 BLUE = vec3(0.12, 0.42, 1.0);
 const vec3 RED = vec3(1.0, 0.16, 0.2);
 const vec3 GREEN = vec3(0.3, 1.0, 0.75);
@@ -12,6 +14,11 @@ const float CORD = 1.5;
 const float SWING = 0.52; // the widest angle
 const float SWINGS = 2.5; // half swings in the whole scene
 const int TRAIL = 9;
+const vec2 GEM_SIZE = vec2(0.43, 0.86); // of the picture with the crystal
+const vec3 CORD_GOLD = vec3(1.5, 1.0, 0.42);
+const float CORD_END = -0.32; // where it meets the crystal's cap
+const float GEM_LOW = 0.1; // how far its middle is below the end of the cord, as a share of that
+const float GEM_TURNS = 5.0; // how often from one side to the next
 const float COLUMN = 0.26; // half as wide as a column of light
 const vec2 RING_SPOT = vec2(0.0, -0.46);
 
@@ -85,20 +92,14 @@ void fragment() {
 		vec2 local = p - at;
 		vec2 own = vec2(dot(local, vec2(way.y, -way.x)), dot(local, way));
 		float shape = abs(own.x) / 0.15 + abs(own.y) / (own.y > 0.0 ? 0.42 : 0.2) - 1.0;
-		float body = smoothstep(0.05, -0.05, shape);
 		float fade = pow(1.0 - float(i) / float(TRAIL + 1), 2.0);
 		color += mix(GREEN, vec3(1.0), 0.3) * exp(-max(shape, 0.0) * 1.6) * fade * 0.3;
 		if (i == 0) {
-			// Its facets: a table in the middle, slanted sides, and an edge that catches the light.
-			float side = own.x / (0.15 * (1.0 - abs(own.y) / (own.y > 0.0 ? 0.42 : 0.2)) + 0.001);
-			float facet = side < -0.35 ? 0.75 : side < 0.35 ? 0.45 : 0.2;
-			facet += own.y < 0.0 ? 0.25 : 0.0;
-			float edges = smoothstep(0.06, 0.0, abs(abs(side) - 0.35)) + smoothstep(0.014, 0.004, abs(own.y));
-			vec3 gem = mix(vec3(0.0, 0.1, 0.22), vec3(0.1, 1.5, 1.05), facet * (0.7 + 0.9 * smoothstep(0.35, -0.2, own.y))) + vec3(0.6, 1.0, 0.9) * (edges * 0.35 + smoothstep(-0.07, 0.0, shape) * 0.9)
-					+ vec3(1.6) * exp(-length(own - vec2(-0.04, -0.05)) * 34.0);
-			color = mix(color, gem, body);
-			float cord = abs(own.x) + step(-0.08, own.y) * 9.0;
-			color += ring_tint * (smoothstep(0.008, 0.002, cord) + 0.15 * exp(-cord * 40.0)) * 0.9;
+			vec4 gem = filmed(crystal, own / GEM_SIZE + vec2(0.5, 0.5 - GEM_LOW), age * GEM_TURNS);
+			color = mix(color, unbent(gem.rgb), gem.a);
+			float cord = abs(own.x) + step(CORD_END, own.y) * 9.0;
+			color = mix(color, CORD_GOLD * (1.0 - cord * 60.0), smoothstep(0.009, 0.006, cord));
+			color += CORD_GOLD * 0.12 * exp(-cord * 40.0);
 		}
 	}
 	// Lights fall through the ring.

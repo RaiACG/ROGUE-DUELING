@@ -12,6 +12,8 @@ const DROPLET := preload("res://shaders/drop.gdshader")
 const SHOCK := preload("res://shaders/shock.gdshader")
 const SCORCH := preload("res://shaders/scorch.gdshader")
 const STONE := preload("res://shaders/rock.gdshader")
+const RUBBLE := preload("res://shaders/rubble.gdshader")
+const PIECES := preload("res://art/rubble/rubble.obj")
 const SMOKE := Color(0.12, 0.07, 0.24)
 ## How strongly a lamp lights up the haze of the picture "Max".
 const AIR_LIGHT := 2.5
@@ -27,8 +29,6 @@ const CROWN_SIDES := 176 # of what has a finer edge
 const DROP := 0.075
 const DROP_LIFE := 1.1
 const DROP_FALL := 15.0
-## The corners around each side of a block, clockwise from outside; corner 0 to 7 counts its x, y and z in bits.
-const STONE_SIDES := [[0, 1, 3, 2], [5, 4, 6, 7], [4, 0, 2, 6], [1, 5, 7, 3], [2, 3, 7, 6], [4, 5, 1, 0]]
 const SPIKES := 11
 const SPIKE_SIDES := 7
 const SPIKE_RINGS := 4
@@ -38,7 +38,9 @@ const SPIKE_REST := 0.55
 const SPIKE_SINK := 0.35
 const ROCK := Color(0.2, 0.15, 0.3)
 const DEBRIS_LIFE := 1.7
-const CHUNK_GLOW := 0.22
+const DEBRIS_SIZES := Vector2(0.7, 3.2) # by its usual size
+const DEBRIS_THICK := 0.4
+const DEBRIS_ROOM := 0.3 # around the blow, where it starts
 ## The box under the table's face that debris bounces on.
 const FLOOR := Vector3(16, 1, 16)
 ## The stones of the picture "Max" leave embers behind and raise dust that rolls out over the table.
@@ -261,7 +263,7 @@ func _spike(at: Vector3, way: Vector3, tall: float, color: Color, late: float) -
 	tween.tween_callback(node.queue_free)
 
 
-## Chunks of the table fly up, fall and bounce; their light goes out as they cool.
+## Pieces of the table fly up, fall and bounce; their light goes out as they cool.
 func debris(at: Vector3, color: Color, count: int, speed: float, size := 0.13) -> void:
 	var burst := GPUParticles3D.new()
 	burst.amount = Lavish.count(count)
@@ -269,17 +271,18 @@ func debris(at: Vector3, color: Color, count: int, speed: float, size := 0.13) -
 	burst.lifetime = DEBRIS_LIFE
 	burst.one_shot = true
 	burst.explosiveness = 0.95
-	burst.collision_base_size = size / 2
+	burst.collision_base_size = DEBRIS_THICK
 	var motion := ParticleProcessMaterial.new()
 	motion.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
-	motion.emission_sphere_radius = 0.5
+	motion.emission_sphere_radius = DEBRIS_ROOM
+	motion.emission_shape_offset = Vector3.UP * (DEBRIS_ROOM + size) # what starts within the table is stuck there
 	motion.direction = Vector3.UP
 	motion.spread = 62.0
 	motion.initial_velocity_min = speed * 0.25
 	motion.initial_velocity_max = speed
 	motion.gravity = Vector3(0, -21, 0)
-	motion.scale_min = 0.2
-	motion.scale_max = 1.6
+	motion.scale_min = size * DEBRIS_SIZES.x
+	motion.scale_max = size * DEBRIS_SIZES.y
 	motion.angle_max = 360.0
 	motion.particle_flag_rotate_y = true
 	motion.collision_mode = ParticleProcessMaterial.COLLISION_RIGID
@@ -287,39 +290,18 @@ func debris(at: Vector3, color: Color, count: int, speed: float, size := 0.13) -
 	motion.collision_friction = 0.25
 	motion.scale_curve = _shrinking()
 	burst.process_material = motion
-	var chunk := _broken_stone(size)
-	var rock := StandardMaterial3D.new()
-	rock.albedo_color = ROCK
-	rock.metallic = 0.4
-	rock.roughness = 0.4
-	rock.emission_enabled = true
-	rock.emission = color
-	rock.emission_energy_multiplier = CHUNK_GLOW
-	chunk.surface_set_material(0, rock)
-	burst.draw_pass_1 = chunk
+	var look := ShaderMaterial.new()
+	look.shader = RUBBLE
+	look.set_shader_parameter("tint", color)
+	burst.draw_pass_1 = PIECES
+	burst.material_override = look
 	burst.position = at
 	add_child(burst)
 	if Lavish.on:
 		_add_embers(burst, color)
 		_dust(at, color, speed * DUST_SHARE)
-	burst.create_tween().tween_property(rock, "emission_energy_multiplier", 0.0, DEBRIS_LIFE * 0.7)
+	burst.create_tween().tween_property(look, "shader_parameter/heat", 0.0, DEBRIS_LIFE * 0.7)
 	burst.finished.connect(burst.queue_free)
-
-
-# A block whose corners were knocked off at random, with flat sides.
-static func _broken_stone(size: float) -> ArrayMesh:
-	var corners: Array[Vector3] = []
-	for i in 8:
-		var corner := Vector3(i & 1, (i >> 1) & 1, i >> 2) - Vector3.ONE / 2
-		corners.append(corner * size * Vector3(randf_range(0.5, 1.5), randf_range(0.4, 1.3), randf_range(0.5, 1.4)))
-	var made := SurfaceTool.new()
-	made.begin(Mesh.PRIMITIVE_TRIANGLES)
-	made.set_smooth_group(-1)
-	for side: Array in STONE_SIDES:
-		for i: int in [0, 1, 2, 0, 2, 3]:
-			made.add_vertex(corners[side[i]])
-	made.generate_normals()
-	return made.commit()
 
 
 # Every stone of `stones` leaves a trail of glowing dots.

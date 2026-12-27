@@ -16,6 +16,7 @@ const GATES := {
 }
 const CARD := preload("res://shaders/gate_card.gdshader")
 const STAR := preload("res://art/gates/star.webp")
+const CRYSTAL := preload("res://art/gates/crystal.webp")
 const TIME := 1.7
 const OPEN_TIME := 0.24
 const FADE_TIME := 0.38
@@ -95,6 +96,8 @@ func _init(kind: int, level: int, arrows: int) -> void:
 	if kind == Bursts.SYNCHRO:
 		_look.set_shader_parameter("stars_shown", float(level))
 		_look.set_shader_parameter("star", STAR)
+	elif kind == Bursts.PENDULUM:
+		_look.set_shader_parameter("crystal", CRYSTAL)
 	elif kind == Bursts.LINK:
 		_look.set_shader_parameter("arrows", arrows)
 	_pane.material = _look
