@@ -23,7 +23,7 @@ const DECK_SHARE_WIDE := 0.5
 const DECK_SHARE_TALL := 0.31
 const TOOL_WIDTH := 104.0
 const TYPING_PAUSE := 0.25
-const LONGEST_TITLE := 28
+const LONGEST_TITLE := 48
 const HINT := "Tap a card to add it.\nTap it here to take it out.\nHold any card to read it or change its picture."
 ## The filters: [key in the search, heading and word when it is off].
 const FILTERS := [["kind", "CARD"], ["attribute", "ATTRIBUTE"], ["race", "TYPE"], ["level", "LEVEL"], ["order", "SORT"]]
@@ -219,8 +219,18 @@ func show_found(found: Dictionary) -> void:
 # The place is kept with the search, for when the page is built again.
 func _on_moved(first: int) -> void:
 	_wish.first = first
-	_place_line.text = "%d of %d" % [first + 1, _found] if _found else "No card found"
+	if not _found:
+		_place_line.text = "No card found"
+	elif first:
+		_place_line.text = "%s of %s" % [_grouped(first + 1), _grouped(_found)]
+	else:
+		_place_line.text = "%s cards" % _grouped(_found)
 	_load_pictures()
+
+
+# A number below a million with a comma between its thousands.
+static func _grouped(number: int) -> String:
+	return "%d,%03d" % [number / 1000.0, number % 1000] if number >= 1000 else str(number)
 
 
 # --- the lists ---
