@@ -151,7 +151,8 @@ var _scenes := Control.new()
 var _extra: Array = []
 var _extra_button: CutButton
 var _phases_open := false
-var _extra_sheet: CardSheet
+var _pile_sheet: CardSheet
+var _reads_extra := false # whether that sheet shows the Extra Deck
 var chain: ChainScene
 var _root := Control.new()
 var _plates: Array[LifePlate] = []
@@ -369,7 +370,7 @@ func artwork(code: int) -> AtlasTexture:
 func layout(area: Rect2) -> void:
 	var is_new := area != safe
 	safe = area
-	close_extra()
+	close_pile()
 	var tall := safe.size.y > safe.size.x
 	var plate := PLATE if safe.size.x > NARROW else SMALL_PLATE
 	_plates[0].size = plate
@@ -874,8 +875,8 @@ func show_card(code: int, tapped := Vector2.INF) -> void:
 	if info.is_empty():
 		return
 	var tall := safe.size.y > safe.size.x
-	var panel := CutPanel.new(Color(BLUE, 0.8), 14.0)
-	panel.size = Vector2(minf(safe.size.x - 90, 480), 168) if tall else Vector2(236, safe.size.y - PLATE.y - MARGIN * 3)
+	var beside := Vector2(CardPanel.WIDTH, safe.size.y - PLATE.y - MARGIN * 3)
+	var panel := CardPanel.new(self, info, CardPanel.LYING.min(safe.size) if tall else beside, tall)
 	panel.position = safe.position + Vector2(0, PLATE.y + 4 if tall else 0.0)
 	var room := panel.get_rect().grow_individual(0, 0, DETAIL_SIDE, DETAIL_ROOM)
 	var below := _plates[0].position.y - panel.size.y - MARGIN
@@ -886,22 +887,8 @@ func show_card(code: int, tapped := Vector2.INF) -> void:
 	elif room.has_point(tapped):
 		panel.position = Vector2(safe.end.x - panel.size.x, safe.position.y + PLATE.y + MARGIN)
 		panel.size.y = _extra_button.position.y - MARGIN - panel.position.y
-	var width := 104.0 if tall else 150.0
-	var picture := large_card(code, width)
-	picture.position = Vector2(8, 8) if tall else Vector2((panel.size.x - width) / 2, 10)
-	panel.add_child(picture)
-	var text := RichTextLabel.new()
-	text.bbcode_enabled = true
-	text.add_theme_font_size_override("normal_font_size", 12)
-	text.add_theme_font_size_override("bold_font_size", 16)
-	text.text = card_words(info)
-	var left := width + 16 if tall else 10.0
-	var top := 8.0 if tall else picture.size.y + 18
-	text.position = Vector2(left, top)
-	text.size = panel.size - Vector2(left + 8, top + 8)
-	panel.add_child(text)
 	_detail = panel
-	(_extra_sheet if _extra_sheet else _root).add_child(panel)
+	(_pile_sheet if _pile_sheet else _root).add_child(panel)
 	# Taps go to the last child: the panel must not take those meant for a button drawn over it.
 	for tool in _tools:
 		if is_instance_valid(tool):
@@ -1012,7 +999,7 @@ func offer_extra(codes: Array) -> void:
 	_extra = codes
 	_extra_button.text = "EXTRA  %d" % codes.size()
 	_show_extra_button()
-	if _extra_sheet and changed:
+	if _reads_extra and changed:
 		show_extra()
 
 
@@ -1034,21 +1021,28 @@ func _place_extra() -> void:
 
 
 func show_extra() -> void:
-	close_extra()
-	if _extra.is_empty():
+	show_pile("YOUR EXTRA DECK", _extra)
+	_reads_extra = true
+
+
+## The cards of a pile, to look through.
+func show_pile(title: String, codes: Array) -> void:
+	close_pile()
+	if codes.is_empty():
 		return
 	hide_card()
-	_extra_sheet = CardSheet.new(self, "YOUR EXTRA DECK  ·  %d" % _extra.size(), _extra, safe)
-	_extra_sheet.closed.connect(close_extra)
-	_extra_sheet.tapped.connect(show_card)
-	_over_all.add_child(_extra_sheet)
+	_pile_sheet = CardSheet.new(self, "%s  ·  %d" % [title, codes.size()], codes, safe)
+	_pile_sheet.closed.connect(close_pile)
+	_pile_sheet.tapped.connect(show_card)
+	_over_all.add_child(_pile_sheet)
 
 
-func close_extra() -> void:
-	if _extra_sheet:
+func close_pile() -> void:
+	_reads_extra = false
+	if _pile_sheet:
 		hide_card()
-		_extra_sheet.queue_free()
-		_extra_sheet = null
+		_pile_sheet.queue_free()
+		_pile_sheet = null
 
 
 func close_question() -> void:

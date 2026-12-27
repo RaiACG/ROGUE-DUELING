@@ -12,8 +12,8 @@ const SMALL_CELL := 70.0 # on an upright display
 const HEADING := 34.0
 const CLOSE := Vector2(96, 38)
 ## The room of the tapped card's text (Hud.show_card): beside the cards, or above them on an upright display.
-const TEXT_WIDTH := 236.0
-const TEXT_HEIGHT := 240.0
+const TEXT_WIDTH := CardPanel.WIDTH
+const TEXT_HEIGHT := CardPanel.LYING.y + 72.0
 
 
 func _init(hud: Hud, title: String, codes: Array, area: Rect2) -> void:

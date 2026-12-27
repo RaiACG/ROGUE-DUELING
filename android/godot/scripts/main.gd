@@ -6,7 +6,7 @@ const USABLE := Color(0.25, 0.75, 1.0, 1.0)
 const CHOOSABLE := Color(1.0, 0.78, 0.3, 1.0)
 const TAP_SLOP := 14.0
 const PILE_NAMES := {
-	Places.GRAVE: "Graveyard", Places.BANISHED: "Banished", Places.EXTRA: "Extra Deck", Places.DECK: "Deck",
+	Places.GRAVE: "Graveyard", Places.BANISHED: "Banished cards", Places.EXTRA: "Extra Deck", Places.DECK: "Deck",
 }
 const PHASE_ACTIONS := ["battle-phase", "main-2", "end-turn"]
 ## The space between the display's safe area and what is drawn over the table, and that to the display's own edges: enough
@@ -895,8 +895,8 @@ func _browse(place: Dictionary) -> void:
 		return
 	var side: Dictionary = _board.state.sides[int(place.p)]
 	var codes: Array = side.grave if int(place.l) == Places.GRAVE else side.banished
-	if codes:
-		_show_cards(PILE_NAMES[int(place.l)], codes.map(func(code: float) -> Dictionary: return {"code": code}))
+	var owner_name := "YOUR" if int(place.p) == 0 else "OPPONENT'S"
+	_hud.show_pile("%s %s" % [owner_name, PILE_NAMES[int(place.l)].to_upper()], codes)
 
 
 func _top_of(place: Dictionary) -> Vector2:
