@@ -703,7 +703,7 @@ func _enter_ace(event: Dictionary, card: Card3D, at: Vector3, color: Color) -> v
 	var time := ACE_TIME + (BURST_TIME if breaks_out else 0.0)
 	if breaks_out:
 		effects.after(MonsterReveal.BURST_DELAY, sounds.play.bind("burst"))
-	hud.reveal(event, color, time, gated)
+	hud.reveal(event, color, time, camera.unproject_position.bind(at + STAGE_HEIGHT), gated)
 	await _pause(time - ACE_OVERLAP)
 
 
