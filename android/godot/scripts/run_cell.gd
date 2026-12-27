@@ -44,6 +44,8 @@ const BESIDE_NAME := 32.0
 const BESIDE_MOST := 3 # lines: rows are alike, and calm
 const BESIDE_PRICE := Vector2(86, 24)
 const ROOM_FOR_TWO_LINES := 30.0
+const LEAST_LETTERS := 10
+const TAG_LETTERS := 11
 
 var item: Dictionary
 var _hud: Hud
@@ -214,14 +216,14 @@ func _build_pane() -> void:
 	var tags: Array = item.get("tags", [])
 	# What relics and packs do is for the closer look; their names have both lines.
 	var text := "" if item.kind in ["relic", "pack"] else str(item.get("text", ""))
-	var line: String = " · ".join(tags) if tags else text
+	var line: String = _joined(tags, size.x - 12) if tags else text
 	if item.has("unlock"):
 		line = item.unlock.text
 	var top := picture_height + 3
 	var name_height := foot - 5 if line.is_empty() else 24.0
 	_add_line(item.name, 14, Rect2(6, top, size.x - 12, name_height))
 	if line:
-		_add_line(line, 11, Rect2(6, top + 25, size.x - 12, foot - 30),
+		_add_line(line, TAG_LETTERS, Rect2(6, top + 25, size.x - 12, foot - 30),
 				Color(Hud.GOLD if tags or item.has("unlock") else Color.WHITE, 0.85))
 	if item.get("curses"):
 		var warn := CutPanel.new(Hud.RED, 6.0)
@@ -232,6 +234,14 @@ func _build_pane() -> void:
 		add_child(warn)
 		_add_line(" · ".join(item.curses.map(func(curse: Dictionary) -> String: return curse.name)), 11,
 				Rect2(warn.position + Vector2(4, 0), warn.size - Vector2(8, 0)), Color(1, 0.8, 0.8))
+
+
+# Two tags have a line each where both fit; otherwise all follow each other.
+func _joined(tags: Array, width: float) -> String:
+	var font := _hud.look.default_font
+	var fits := func(tag: String) -> bool:
+		return font.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, TAG_LETTERS).x <= width
+	return ("\n" if tags.size() == 2 and tags.all(fits) else " · ").join(tags)
 
 
 # How far the player is with a locked duelist's task, where it takes more than one step.
@@ -321,6 +331,10 @@ func _add_line(text: String, letters: int, place: Rect2, color := Color.WHITE) -
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	if place.size.y >= ROOM_FOR_TWO_LINES:
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	else:
+		# A long name is a little smaller before it is cut off.
+		var wide := _hud.look.default_font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, letters).x
+		label.add_theme_font_size_override("font_size", clampi(int(letters * place.size.x / maxf(wide, 1.0)), mini(LEAST_LETTERS, letters), letters))
 	label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	label.add_theme_constant_override("line_spacing", -3)
 	label.position = place.position
