@@ -37,8 +37,20 @@ DOWNLOADS = 12
 # The size of every English picture on the server; anything else is a scan of a Japanese card.
 ENGLISH_SIZE = (813, 1185)
 QUALITY = 84
-# What the server sends for a card without a picture: the card back. The game draws those itself.
-CARD_BACKS = (19438484,)
+# Cards the server has no picture of (for the first it sends the card back), with their scans on Yugipedia.
+WIKI_SCAN = "https://img.yugipedia.com/%s"
+WIKI_SCANS = {
+    19438484: "8/82/IliostheBlackSunDragon-VJMP-JP-UR.png",
+    100468002: "8/8e/MasterofHorizons-DULI-JP-VG.png",
+    101404069: "2/2d/BurnStreamofDestruction-PASO-JP-OP.png",
+}
+# Tournament prizes, only in the run's list of cards: the server has their English pictures under other numbers.
+PRIZE_CARDS = {
+    501000084: 662857,
+    501000085: 662853,
+    501000086: 662854,
+    501000087: 662855,
+}
 # Cards long out in English whose scan on the server became a Japanese one.
 REPLACED_SCANS = (95658967,)
 # Entries of the list that are wrong: two cards mixed up, and Greek letters spelled out.
@@ -130,6 +142,8 @@ def download(url, target):
 
 
 def picture(cache, code):
+    if code in WIKI_SCANS:
+        return download(WIKI_SCAN % WIKI_SCANS[code], cache / "wiki" / f"{code}.png")
     return download(PICTURE % code, cache / "cards" / f"{code}.jpg")
 
 
@@ -329,7 +343,7 @@ def write_pictures(cache, cards, listed):
     """An English picture for every card whose own is Japanese; returns how many."""
     by_name = {entry["name"]: entry for entry in listed.values()}
     recent = recent_cards() | {*REPLACED_SCANS}
-    cards = [c for c in cards if c["id"] in recent and c["id"] not in CARD_BACKS]
+    cards = [c for c in cards if c["id"] in recent]
     with ThreadPoolExecutor(DOWNLOADS) as pool:
         files = list(pool.map(lambda card: picture(cache, card["id"]), cards))
     PICTURES.mkdir(exist_ok=True)
@@ -357,6 +371,15 @@ def write_pictures(cache, cards, listed):
         image.save(PICTURES / f"{card['id']}.jpg", quality=QUALITY)
         count += 1
     return count
+
+
+def write_prize_cards(cache):
+    """The pictures of PRIZE_CARDS, in the size of all others; returns how many."""
+    for code, listed_as in PRIZE_CARDS.items():
+        with Image.open(picture(cache, listed_as)) as scan:
+            image = scan.convert("RGB").resize(ENGLISH_SIZE, Image.Resampling.LANCZOS)
+        image.save(PICTURES / f"{code}.jpg", quality=QUALITY)
+    return len(PRIZE_CARDS)
 
 
 def property_twin(cache, card, frame, listed):
@@ -405,7 +428,7 @@ def main():
         json.dumps(texts, ensure_ascii=False, indent=1) + "\n", encoding="utf8"
     )
     all_cards.translate(cards, texts)
-    count = write_pictures(cache, cards, listed)
+    count = write_pictures(cache, cards, listed) + write_prize_cards(cache)
     kept = set(json.loads(KEPT_ON_IOS.read_text("utf8")))
     kept |= {int(path.stem) for path in PICTURES.glob("*.jpg")}
     KEPT_ON_IOS.write_text(json.dumps(sorted(kept), indent=2) + "\n", encoding="utf8")
