@@ -295,7 +295,9 @@ func _add_stone(at: Vector3, size: float) -> void:
 	stone.height = size * 1.3
 	stone.radial_segments = FACETS
 	stone.rings = 4
-	_add_mesh(_table, stone, GEM, at)
+	var look: ShaderMaterial = _add_mesh(_table, stone, GEM, at).material_override
+	look.set_shader_parameter("film", _picture("stone"))
+	look.set_shader_parameter("size", size)
 	_place(_table, SanctumShapes.moulding([SanctumShapes.circle(size * 1.12, FACETS)], Vector2.ONE * size * 0.17), _gold, at)
 
 

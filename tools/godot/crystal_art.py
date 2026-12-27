@@ -15,8 +15,15 @@ from pathlib import Path
 import bpy  # first: it brings bmesh and mathutils along
 import bmesh
 import numpy as np
-from mathutils import Vector
-from PIL import Image
+from blender_studio import (
+    add_object,
+    bevel,
+    build_studio,
+    make_material,
+    prepare,
+    save_sheet,
+    shoot,
+)
 
 OUT = Path(__file__).resolve().parents[2] / "android/godot/art/sanctum/lantern.webp"
 STEPS = 32
@@ -24,7 +31,6 @@ COLUMNS = 16
 CELL = (128, 320)
 SPAN = 3.4  # how much of the world a cell shows from above to below
 TILT = math.radians(45)  # from how high the duel's camera looks at it
-DISTANCE = 10
 
 SIDES = 6
 # Each ring of the stone: radius, height and whether its corners lie between those of the others.
@@ -38,41 +44,13 @@ SETTING = [
 SETTING_SIDES = 36
 CLAW = [(0.23, 1.02), (0.27, 0.9), (0.29, 0.76), (0.335, 0.58)]
 CLAW_WIDTH = 0.02
-BEVEL = 0.01
 # Lights of the studio: place, size and power.
 PANELS = [
     *[((-4, -3, 3.5), (1.2, 4), 420), ((4.5, -1, 1), (0.6, 4), 160)],
     *[((1, 4, 2.5), (3, 1.5), 260), ((0, -2, -5), (2, 2), 60)],
 ]
 SKY = [(0.3, 0.01), (1.0, 0.5)]  # how bright the studio is, from below to above
-BOUNCES = 12
 MASK_SAMPLES = 16
-SHADES = 64  # fewer shades make the file smaller
-
-
-def make_material(name, **settings):
-    material = bpy.data.materials.new(name)
-    material.use_nodes = True
-    nodes = material.node_tree.nodes
-    surface = next(node for node in nodes if node.type == "BSDF_PRINCIPLED")
-    for setting, value in settings.items():
-        surface.inputs[setting.replace("_", " ")].default_value = value
-    return material
-
-
-def add_object(name, data, material, parent):
-    data.materials.append(material)
-    node = bpy.data.objects.new(name, data)
-    node.parent = parent
-    bpy.context.scene.collection.objects.link(node)
-    return node
-
-
-def bevel(node):
-    """Rounds the edges a little, so that they catch the light."""
-    modifier = node.modifiers.new("bevel", "BEVEL")
-    modifier.width = BEVEL
-    modifier.segments = 2
 
 
 def add_hull(name, rings, material, parent):
@@ -126,65 +104,12 @@ def add_claw(turn, way, material, parent):
     add_object("claw", curve, material, parent)
 
 
-def aim(node, place):
-    """Puts something at a place, looking at the crystal."""
-    node.location = place
-    node.rotation_euler = (-Vector(place)).to_track_quat("-Z", "Y").to_euler()
-    bpy.context.scene.collection.objects.link(node)
-
-
-def build_studio(scene):
-    for place, size, power in PANELS:
-        light = bpy.data.lights.new("panel", "AREA")
-        light.shape = "RECTANGLE"
-        light.size, light.size_y = size
-        light.energy = power
-        aim(bpy.data.objects.new("panel", light), place)
-    camera = bpy.data.cameras.new("camera")
-    camera.type = "ORTHO"
-    camera.ortho_scale = SPAN
-    scene.camera = bpy.data.objects.new("camera", camera)
-    aim(scene.camera, (0, -DISTANCE * math.cos(TILT), DISTANCE * math.sin(TILT)))
-    scene.world = bpy.data.worlds.new("studio")
-    scene.world.use_nodes = True
-    tree = scene.world.node_tree
-    way = tree.nodes.new("ShaderNodeTexCoord")
-    height = tree.nodes.new("ShaderNodeSeparateXYZ")
-    share = tree.nodes.new("ShaderNodeMapRange")
-    share.inputs["From Min"].default_value = -1
-    shades = tree.nodes.new("ShaderNodeValToRGB")
-    for stop, (at, bright) in zip(shades.color_ramp.elements, SKY):
-        stop.position = at
-        stop.color = (bright, bright, bright, 1)
-    sky = next(node for node in tree.nodes if node.type == "BACKGROUND")
-    tree.links.new(way.outputs["Generated"], height.inputs[0])
-    tree.links.new(height.outputs["Z"], share.inputs[0])
-    tree.links.new(share.outputs[0], shades.inputs[0])
-    tree.links.new(shades.outputs[0], sky.inputs[0])
-
-
-def prepare(scene, samples):
-    render = scene.render
-    render.engine = "CYCLES"
-    render.film_transparent = True
-    render.use_persistent_data = True
-    render.resolution_x, render.resolution_y = CELL
-    render.image_settings.color_mode = "RGBA"
-    scene.view_settings.view_transform = "Standard"
-    scene.cycles.samples = samples
-    scene.cycles.max_bounces = BOUNCES
-    scene.cycles.transmission_bounces = BOUNCES
-    scene.cycles.use_denoising = True
-
-
 def film(scene, crystal, folder):
     """Every step of a sixth of a turn, as shares of light and of the outline."""
     steps = []
     for step in range(STEPS):
         crystal.rotation_euler.z = math.tau / SIDES * step / STEPS
-        scene.render.filepath = f"{folder}/step.png"
-        bpy.ops.render.render(write_still=True)
-        steps.append(np.asarray(Image.open(scene.render.filepath), np.float32) / 255)
+        steps.append(shoot(scene, folder))
     return steps
 
 
@@ -205,8 +130,8 @@ def main():
     add_hull("heart", [(*ring, 0) for ring in HEART], glow, crystal)
     for way in (1, -1):
         add_setting(way, gold, crystal)
-    build_studio(scene)
-    prepare(scene, options.samples)
+    build_studio(scene, PANELS, SKY, SPAN, TILT)
+    prepare(scene, CELL, options.samples)
     with tempfile.TemporaryDirectory() as folder:
         lit = film(scene, crystal, folder)
         # Once more with nothing but the gold in white, to tell it from the glass.
@@ -217,17 +142,14 @@ def main():
             node.data.materials[0] = plain if is_gold else black
         scene.cycles.samples = MASK_SAMPLES
         masks = film(scene, crystal, folder)
-    rows = STEPS // COLUMNS
-    sheet = np.zeros((CELL[1] * rows, CELL[0] * COLUMNS, 4), np.float32)
-    for step, (light, mask) in enumerate(zip(lit, masks)):
-        row, column = divmod(step, COLUMNS)
-        top, left = row * CELL[1], column * CELL[0]
-        cell = sheet[top : top + CELL[1], left : left + CELL[0]]
+    cells = []
+    for light, mask in zip(lit, masks):
+        cell = np.zeros_like(light)
         cell[..., 0] = light[..., 0] * (1 - mask[..., 0])
         cell[..., 1] = light[..., 0] * mask[..., 0]
         cell[..., 3] = light[..., 3]
-    shades = np.round(sheet * (SHADES - 1)) / (SHADES - 1) * 255
-    Image.fromarray(shades.astype(np.uint8)).save(options.out, lossless=True)
+        cells.append(cell)
+    save_sheet(cells, COLUMNS, options.out)
 
 
 if __name__ == "__main__":
