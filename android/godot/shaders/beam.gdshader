@@ -13,7 +13,9 @@ void fragment() {
 	float beam = smoothstep(width, 0.0, x);
 	float core = smoothstep(width * 0.3, 0.0, x);
 	float streaks = 0.7 + 0.3 * sin(UV.x * 60.0 + TIME * 9.0) * sin(UV.y * 9.0 + TIME * 22.0);
+	// Its foot is round and soft where it stands on the table.
+	float foot = smoothstep(1.0, 0.86, UV.y + 0.06 * x * x);
 	float rise = smoothstep(0.0, 0.25, age + UV.y - 0.35);
 	ALBEDO = temper(tint.rgb, beam * 0.6 + core * core * 0.5) * 1.35;
-	ALPHA = clamp(beam * streaks * rise * pow(UV.y, 0.7) * (1.0 - age), 0.0, 1.0) * tint.a;
+	ALPHA = clamp(beam * streaks * rise * foot * pow(UV.y, 0.7) * (1.0 - age), 0.0, 1.0) * tint.a;
 }

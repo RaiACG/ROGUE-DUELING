@@ -17,6 +17,8 @@ const SMOKE_HEIGHT := 0.03
 const SHROUD_TIME := 0.6
 ## Half of it: thicker than a real card, so that it is seen on the table.
 const THICKNESS := 0.02
+## How large a card still is when the last of it turns into light.
+const ASCENDED_SIZE := 0.8
 ## The edge ends a little inside the faces, whose corners are round.
 const EDGE_SIZE := 0.985
 const WAKE_TIME := 0.5
@@ -42,6 +44,9 @@ var _awake := false
 # The light around an awake royal or full-frame card, or null.
 var _aura: MeshInstance3D
 var _shrouded := false
+# Its rim, and its shadow on the table or null.
+var _edge: MeshInstance3D
+var _shadow: MeshInstance3D
 # The smoke of a set card, or null.
 var _smoke: MeshInstance3D
 var _drift: Tween
@@ -86,15 +91,15 @@ func _init(art: CardArt, on_table := true) -> void:
 
 
 func _add_shadow() -> void:
-	var shadow := MeshInstance3D.new()
-	shadow.mesh = _shadow_quad
-	shadow.material_override = ShaderMaterial.new()
-	shadow.material_override.shader = SHADOW
-	shadow.material_override.set_shader_parameter("inner", Vector2.ONE / SHADOW_SCALE)
+	_shadow = MeshInstance3D.new()
+	_shadow.mesh = _shadow_quad
+	_shadow.material_override = ShaderMaterial.new()
+	_shadow.material_override.shader = SHADOW
+	_shadow.material_override.set_shader_parameter("inner", Vector2.ONE / SHADOW_SCALE)
 	# Under everything else that is see-through on the table.
-	shadow.material_override.render_priority = -1
-	shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(shadow)
+	_shadow.material_override.render_priority = -1
+	_shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_shadow)
 
 
 func _add_edge() -> void:
@@ -103,10 +108,10 @@ func _add_edge() -> void:
 		_edge_mesh.size = Vector3(Places.CARD.x * EDGE_SIZE, Places.CARD.y * EDGE_SIZE, THICKNESS * 1.96)
 		_edge_mesh.material = ShaderMaterial.new()
 		_edge_mesh.material.shader = EDGE
-	var edge := MeshInstance3D.new()
-	edge.mesh = _edge_mesh
-	edge.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(edge)
+	_edge = MeshInstance3D.new()
+	_edge.mesh = _edge_mesh
+	_edge.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_edge)
 
 
 func _side(turn: float) -> ShaderMaterial:
@@ -233,9 +238,17 @@ func lies() -> bool:
 ## Turns into light that rises to `up` and is gone: a Tribute or a material.
 func ascend(up: Vector3, time: float) -> void:
 	glow(Color.TRANSPARENT)
-	create_tween().tween_method(_set_flash, 0.0, 1.0, time * 0.6)
-	var thin := Transform3D(transform.basis.scaled_local(Vector3.ONE * 0.12), up)
-	travel(thin, time).tween_callback(queue_free)
+	_edge.visible = false
+	if _shadow:
+		_shadow.visible = false
+	create_tween().tween_method(_set_gone, 0.0, 1.0, time)
+	var small := Transform3D(transform.basis.scaled_local(Vector3.ONE * ASCENDED_SIZE), up)
+	travel(small, time).tween_callback(queue_free)
+
+
+func _set_gone(share: float) -> void:
+	_front.set_shader_parameter("gone", share)
+	_back.set_shader_parameter("gone", share)
 
 
 ## Moves to a transform in an arc of the given height; `rolls`: how often it turns over about its long side on the way.

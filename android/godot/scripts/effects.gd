@@ -31,12 +31,19 @@ const TRAIL_LIFE := 0.45
 ## The dots of a trail: small and in a thin line, or they hide the picture behind them.
 const TRAIL_DOT := 0.1
 const TRAIL_WIDTH := 0.2
-const WISP_DOT := 0.12
+const TRAIL_DOTS := 36
+## The ribbon of light a trail runs along: behind a card, and behind a wisp.
+const CARD_TAIL := 1.1
+const WISP_TAIL := 0.42
 ## While the lights are prepared: their size, and how long they stay.
 const UNSEEN := 0.01
 const WARM_TIME := 0.3
 ## Particles move this often a second: at the usual 30 what trails a fast card falls into clumps.
 const PARTICLE_FPS := 60
+## How the light of a dot falls off from its middle, and how much larger its glow makes it.
+const DOT_PLACES: PackedFloat32Array = [0.0, 0.14, 0.3, 0.6, 1.0]
+const DOT_LIGHT: Array[float] = [1.0, 0.9, 0.3, 0.07, 0.0]
+const DOT_GLOW := 2.0
 const COOLED := 0.9 # the light of a dot that has cooled
 const SPARK_SHAPE := Vector2(0.6, 3.6)
 ## How long the shards of a card fly, and how long those of the picture "Max" take to fall and lie still.
@@ -61,7 +68,7 @@ static var _sprites := {}
 ## A small additive quad that always faces the camera, for particles.
 static func spark_mesh(size: float, color: Color, picture := "") -> QuadMesh:
 	var mesh := QuadMesh.new()
-	mesh.size = Vector2.ONE * size
+	mesh.size = Vector2.ONE * (size if picture else size * DOT_GLOW)
 	var material := StandardMaterial3D.new()
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -92,7 +99,9 @@ static func _soft_dot() -> GradientTexture2D:
 		_dot.fill_from = Vector2(0.5, 0.5)
 		_dot.fill_to = Vector2(1.0, 0.5)
 		_dot.gradient = Gradient.new()
-		_dot.gradient.colors = PackedColorArray([Color.WHITE, Color(1, 1, 1, 0)])
+		# A small bright heart in a wide, faint glow: an even slope would look like a little ball.
+		_dot.gradient.offsets = DOT_PLACES
+		_dot.gradient.colors = PackedColorArray(DOT_LIGHT.map(func(light: float) -> Color: return Color(1, 1, 1, light)))
 	return _dot
 
 
@@ -101,6 +110,7 @@ static func _soft_dot() -> GradientTexture2D:
 func warm_up(at: Vector3, picture: Texture2D) -> void:
 	for shader: Shader in [
 		RING, BEAM, CIRCLE, SLASH, SPIRIT, VORTEX, STREAK, STREAM, SLAM, DOME, BLAST, SWORDS, HIT, NOVA, AimLine.SHADER,
+		LightTail.SHADER,
 	]:
 		shader_quad(shader, Vector2.ONE * UNSEEN, Color.BLACK, WARM_TIME).position = at
 	shatter(Transform3D(Basis.from_scale(Vector3.ONE * UNSEEN), at), picture, Color.BLACK)
@@ -308,9 +318,10 @@ static func _on_card(share: Vector2) -> Vector2:
 	return (share - Vector2(0.5, 0.5)) * Vector2(1, -1) * Places.CARD
 
 
-## Sparks that stream from a moving node until `time` is over.
-func trail(node: Node3D, color: Color, time: float, size := TRAIL_DOT) -> void:
-	var stream := emitter(Lavish.share(color), 90, TRAIL_LIFE, size)
+## A ribbon of light, `width` wide, and glitter that stream from a moving node until `time` is over.
+func trail(node: Node3D, color: Color, time: float, width := CARD_TAIL) -> void:
+	add_child(LightTail.new(node, width, color, time))
+	var stream := emitter(Lavish.share(color), TRAIL_DOTS, TRAIL_LIFE, TRAIL_DOT)
 	var motion: ParticleProcessMaterial = stream.process_material
 	motion.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
 	motion.emission_sphere_radius = TRAIL_WIDTH
@@ -330,7 +341,7 @@ func wisp(from: Vector3, to: Vector3, color: Color, time := 0.45) -> void:
 	var node := Node3D.new()
 	node.position = from
 	add_child(node)
-	trail(node, color, time, WISP_DOT)
+	trail(node, color, time, WISP_TAIL)
 	var tween := node.create_tween()
 	tween.tween_method(
 			func(t: float) -> void: node.position = from.lerp(to, t) + Vector3.UP * sin(t * PI) * 1.4, 0.0, 1.0, time)

@@ -64,8 +64,8 @@ const ACE_BLOW := 8.5
 const BLOW := 5.0
 ## A Tribute or a material turns into light.
 const OFFERINGS: Array[String] = ["material", "tribute"]
-const ASCENT := 2.4
-const ASCENT_TIME := 0.5
+const ASCENT := 1.5
+const ASCENT_TIME := 0.6
 const OFFERING_LIGHT := Color(0.75, 0.88, 1.0)
 ## How brightly a plain summon lights the table, and the chunks an ace throws up.
 const SUMMON_LAMP := 4.0

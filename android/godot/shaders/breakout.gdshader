@@ -9,7 +9,7 @@ uniform vec4 tint : source_color = vec4(0.6, 0.85, 1.0, 1.0);
 const float REACH = 0.012; // the light's width, as a share of the picture
 
 float shape(sampler2D picture, vec2 at) {
-	vec2 border = smoothstep(vec2(0.0), vec2(0.05), at) * smoothstep(vec2(1.0), vec2(0.95), at);
+	vec2 border = smoothstep(vec2(0.0), vec2(0.05, 0.14), at) * smoothstep(vec2(1.0), vec2(0.95), at);
 	return texture(picture, at).a * border.x * mix(border.y, 1.0, step(0.5, at.y));
 }
 

@@ -19,8 +19,9 @@ void fragment() {
 		vec2 ground = vec2(p.x / below, 1.0 / below) * 1.05 - vec2(0.0, 1.62);
 		vec2 around = ground / vec2(0.98, 0.72);
 		float drawn = smoothstep(0.0, 0.4, age);
-		float turn = atan(around.y, around.x) / TAU + 0.5;
-		float light = seal(around, 6.0, age * 1.6) * smoothstep(drawn, drawn - 0.06, turn);
+		// From its nearest point along both sides to its farthest.
+		float turn = 1.0 - abs(atan(around.x, around.y)) / PI;
+		float light = seal(around, 6.0, age * 1.6) * smoothstep(drawn * 1.1, drawn * 1.1 - 0.1, turn);
 		float stone = cloud(ground * 0.7) * 0.6 + cloud(ground * 2.1) * 0.4;
 		float seen = smoothstep(0.02, 0.4, below);
 		color += BLUE * (0.1 + 0.5 * exp(-abs(length(around) - 0.9) * 4.0) * drawn) * stone * seen;
