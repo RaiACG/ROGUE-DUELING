@@ -358,6 +358,7 @@ RULES.update(
         "courtly_welcome": (("level:high",), COMMON),
         "plain_truth": (("normal",), COMMON),
         "dogmatika_creed": (("set:326",), NARROW),
+        "patrons_masterwork": (("set:455", "set:454", "set:479"), NARROW),
     }
 )
 # Relics with a Deck theme that help any Deck.

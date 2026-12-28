@@ -13,6 +13,7 @@ const HAND = 5;
 // Without a first turn's Battle Phase, Twin Dawn waits for your second turn.
 const LAST_TURN = 3;
 const GEMINI_ELF = 69140098;
+const GEMINI_ELF_ATTACK = 1900;
 const ECCLESIA = 60303688; // Dogmatika Ecclesia, the Virtuous
 const PYTHON = `import sys,json
 sys.path.insert(0,'game')
@@ -42,9 +43,13 @@ const [scripts, passives] = JSON.parse(
   ),
 );
 const deck = Array(40).fill(GEMINI_ELF);
-// What the Creed of the Dogmatika looks for. It lies under the cards drawn first.
+const LITERA = 97434754; // Artmage Litera, a Spellcaster
+const GRAFLARE = 60946049; // Artmage Graflare, a Dragon
+const FINMEL = 34541940; // Artmage Finmel, a Warrior
+// What the relics of an archetype look for. It lies under the cards drawn first.
 const DECKS = {
   dogmatika_creed: [...Array(6).fill(ECCLESIA), ...deck.slice(6)],
+  patrons_masterwork: [...Array(6).fill(LITERA), ...deck.slice(6)],
 };
 let duel;
 
@@ -143,6 +148,42 @@ test("the Creed of the Dogmatika swaps a card for one of the archetype, which it
   );
   while (duel.pending.type !== M.SELECT_IDLECMD) duel.respond(duel.auto());
   expect(attack()).toBe(printed + 400);
+});
+
+test("the Patron's Masterwork finds a card, draws for three Types and strengthens by Type", () => {
+  const relic = "patrons_masterwork";
+  const [index] = offered(relic);
+  const before = count(0, L.HAND);
+  use(index);
+  expect(count(0, L.HAND)).toBe(before);
+  const held = duel.query(0, L.HAND).filter((card) => card?.code === LITERA);
+  expect(held).not.toEqual([]);
+
+  // A Spellcaster, a Dragon and a Warrior: Gemini Elf shares the first one's Type.
+  const summon = (code) =>
+    `Duel.SpecialSummon(Duel.CreateToken(0,${code}),0,0,0,false,false,POS_FACEUP_ATTACK)`;
+  const field = [LITERA, GRAFLARE, FINMEL, GEMINI_ELF].map(summon).join(" ");
+  duel.start(
+    DECKS[relic],
+    deck,
+    START_LP,
+    START_LP,
+    HAND,
+    7,
+    [],
+    [],
+    `${first(field)}\n${scripts[relic]}`,
+  );
+  while (duel.pending.type !== M.SELECT_IDLECMD) duel.respond(duel.auto());
+  const printed = (code) =>
+    json("all-cards.json").cards.find((card) => card.id === code).data.attack;
+  const attackOf = (code) =>
+    duel.query(0, L.MZONE).find((card) => card?.code === code).attack;
+  expect(attackOf(LITERA)).toBe(printed(LITERA) + 600);
+  expect(attackOf(GEMINI_ELF)).toBe(GEMINI_ELF_ATTACK);
+  const hand = count(0, L.HAND);
+  use(places(relic)[0]);
+  expect(count(0, L.HAND)).toBe(hand + 1);
 });
 
 test("Wheel of Fate empties one side of the field", () => {

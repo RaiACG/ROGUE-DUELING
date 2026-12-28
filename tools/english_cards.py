@@ -44,12 +44,15 @@ WIKI_SCANS = {
     100468002: "8/8e/MasterofHorizons-DULI-JP-VG.png",
     101404069: "2/2d/BurnStreamofDestruction-PASO-JP-OP.png",
 }
-# Tournament prizes, only in the run's list of cards: the server has their English pictures under other numbers.
-PRIZE_CARDS = {
+# Cards whose English pictures the server has under other numbers: tournament prizes, only in the run's list of cards, and
+# two cards mixed up (Theorealize and Artmage Academic Arcane Arts Acropolis).
+MOVED_SCANS = {
     501000084: 662857,
     501000085: 662853,
     501000086: 662854,
     501000087: 662855,
+    48739627: 74733322,
+    74733322: 48739627,
 }
 # Cards long out in English whose scan on the server became a Japanese one.
 REPLACED_SCANS = (95658967,)
@@ -373,13 +376,13 @@ def write_pictures(cache, cards, listed):
     return count
 
 
-def write_prize_cards(cache):
-    """The pictures of PRIZE_CARDS, in the size of all others; returns how many."""
-    for code, listed_as in PRIZE_CARDS.items():
+def write_moved_scans(cache):
+    """The pictures of MOVED_SCANS, in the size of all others; returns how many."""
+    for code, listed_as in MOVED_SCANS.items():
         with Image.open(picture(cache, listed_as)) as scan:
             image = scan.convert("RGB").resize(ENGLISH_SIZE, Image.Resampling.LANCZOS)
         image.save(PICTURES / f"{code}.jpg", quality=QUALITY)
-    return len(PRIZE_CARDS)
+    return len(MOVED_SCANS)
 
 
 def property_twin(cache, card, frame, listed):
@@ -428,7 +431,7 @@ def main():
         json.dumps(texts, ensure_ascii=False, indent=1) + "\n", encoding="utf8"
     )
     all_cards.translate(cards, texts)
-    count = write_pictures(cache, cards, listed) + write_prize_cards(cache)
+    count = write_pictures(cache, cards, listed) + write_moved_scans(cache)
     kept = set(json.loads(KEPT_ON_IOS.read_text("utf8")))
     kept |= {int(path.stem) for path in PICTURES.glob("*.jpg")}
     KEPT_ON_IOS.write_text(json.dumps(sorted(kept), indent=2) + "\n", encoding="utf8")

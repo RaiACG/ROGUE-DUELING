@@ -123,11 +123,11 @@ def test_the_resolve_is_never_offered():
     assert duelists_resolve.KEY in content.RETIRED_ARTIFACTS
 
 
-def test_the_dogmatika_creed_is_for_dogmatika_decks_only(own):
-    creed = "dogmatika_creed"
+@pytest.mark.parametrize("relic", relics_dec25.ARCHETYPES)
+def test_an_archetypes_relic_is_for_its_decks_only(own, relic):
     own_duelist.change({"cards": CARDS})
-    assert creed in own_duelist.relics(storage.profile())
-    assert relics_dec25.eligible(g.new_run(own), creed) is False
+    assert relic in own_duelist.relics(storage.profile())
+    assert relics_dec25.eligible(g.new_run(own), relic) is False
 
 
 def test_the_theme_holds_the_archetype_and_what_names_the_cards():
