@@ -82,6 +82,7 @@ static func keep(code: int) -> bool:
 		return false
 	var style: String = of(code).get("style", IN_FRAME)
 	remove(code)
+	CardMotion.forget(code) # it belonged to the picture before
 	_list[code] = {
 		"file": file, "outline": PickedPicture.keep_outline(file), "style": style, "at": FIRST_AT, "zoom": ZOOMS[0],
 		"wide": CardFacts.is_wide(code),
@@ -103,6 +104,7 @@ static func remove(code: int) -> void:
 		_figures.erase(code)
 		_behinds.erase(code)
 		_list.erase(code)
+		CardMotion.forget(code)
 		_save()
 
 

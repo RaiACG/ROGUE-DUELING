@@ -823,9 +823,24 @@ func _edit_picture(code: int, back: Callable) -> void:
 		var editor := PictureEditor.new(_hud, code, _safe.grow_side(SIDE_TOP, -TITLE_HEIGHT - MARGIN))
 		editor.tapped.connect(tapped.emit)
 		editor.pick_asked.connect(picture_asked.emit.bind(true))
+		editor.animate_asked.connect(_edit_motion.bind(code, _edit_picture.bind(code, back)))
 		editor.changed.connect(func() -> void:
 			_hud.renew_card(code)
 			_show(_build, false))
+		add_child(editor))
+
+
+## How the card's artwork moves.
+func _edit_motion(code: int, back: Callable) -> void:
+	_keep_picture = Callable()
+	_show(func() -> void:
+		_head("ANIMATE", BLUE, func() -> void:
+			_hud.renew_card(code)
+			back.call())
+		var editor := MotionEditor.new(_hud, code, _safe.grow_side(SIDE_TOP, -TITLE_HEIGHT - MARGIN))
+		editor.tapped.connect(tapped.emit)
+		editor.changed.connect(_hud.renew_card.bind(code))
+		editor.finished.connect(back)
 		add_child(editor))
 
 

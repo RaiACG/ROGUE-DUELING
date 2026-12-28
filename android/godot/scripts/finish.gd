@@ -108,6 +108,13 @@ static func choose_next(code: int) -> void:
 	_save()
 
 
+## A card whose movement the player drew has to be royal to show it.
+static func make_royal(code: int) -> void:
+	if of(code) != ROYAL:
+		_chosen[code] = ROYAL
+		_save()
+
+
 ## A finish for a card drawn flat, or null for a basic one.
 static func flat(code: int) -> ShaderMaterial:
 	if code == 0 or of(code) == BASIC or Settings.value("finishes") == OFF:
@@ -126,6 +133,17 @@ static func dress(look: ShaderMaterial, code: int) -> void:
 	look.set_shader_parameter("living", float(is_alive(code)))
 	if finish < ROYAL:
 		return
+	_dress_art(look, code, finish)
+
+
+## Shows a card's artwork alone, alive, whatever its finish and the settings are.
+static func show_art(look: ShaderMaterial, code: int) -> void:
+	look.set_shader_parameter("foil", 0.0)
+	look.set_shader_parameter("living", 1.0)
+	_dress_art(look, code, ROYAL)
+
+
+static func _dress_art(look: ShaderMaterial, code: int, finish: int) -> void:
 	var own := CardPictures.of(code)
 	var window := CardPictures.WIDE_WINDOW if CardFacts.is_wide(code) else CardPictures.WINDOW
 	if own:
@@ -137,19 +155,20 @@ static func dress(look: ShaderMaterial, code: int) -> void:
 	look.set_shader_parameter("framed", framed)
 	look.set_shader_parameter("phase", fmod(code * 0.37, 60.0))
 	_outline(look, code, own)
+	CardMotion.dress(look, code)
 
 
 static func _outline(look: ShaderMaterial, code: int, own: Dictionary) -> void:
 	var outline: Texture2D = null
 	var window := CUT_WINDOW
+	if own:
+		window = CardPictures.window(own)
 	if CardArt.has_figure(code):
 		outline = CardArt.figure(code)
-		if own:
-			window = CardPictures.window(own)
 	var behind: Texture2D = CardPictures.behind(code)
 	if not own and outline and ResourceLoader.exists(BEHIND % code):
 		behind = load(BEHIND % code)
-	var rigged := not own and behind != null and ResourceLoader.exists(PARTS % code)
+	var rigged := not own and not CardMotion.has(code) and behind != null and ResourceLoader.exists(PARTS % code)
 	look.set_shader_parameter("rigged", rigged)
 	if rigged:
 		look.set_shader_parameter("parts", load(PARTS % code))

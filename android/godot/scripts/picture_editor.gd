@@ -4,6 +4,7 @@ extends Control
 
 ## "photos" or "clipboard": where a new picture comes from.
 signal pick_asked(from: String)
+signal animate_asked
 signal tapped
 ## The card looks different now.
 signal changed
@@ -13,6 +14,7 @@ const BUTTON := 50.0
 const HINT_HEIGHT := 26.0
 const HINT := "Drag the picture to move it."
 const PREVIEW_SHARE := 0.45
+const ANIMATE := "ANIMATE"
 
 var _hud: Hud
 var _code: int
@@ -26,8 +28,7 @@ func _init(hud: Hud, code: int, area: Rect2) -> void:
 	_code = code
 	_entry = CardPictures.of(code)
 	mouse_filter = MOUSE_FILTER_IGNORE
-	var buttons := _buttons()
-	var rows := ceili(buttons.size() / 2.0)
+	var rows := _buttons().size() / 2 + _wide_buttons().size()
 	var foot := rows * (BUTTON + GAP) + HINT_HEIGHT
 	var tall := area.size.y > area.size.x
 	var room := area.grow_side(SIDE_BOTTOM, -foot)
@@ -36,7 +37,7 @@ func _init(hud: Hud, code: int, area: Rect2) -> void:
 		room = Rect2(area.position, area.size * Vector2(PREVIEW_SHARE, 1))
 		controls = Rect2(room.end.x, area.get_center().y - foot / 2, area.end.x - room.end.x, foot)
 	_add_card(room)
-	_add_controls(buttons, controls)
+	_add_controls(controls)
 
 
 func _add_card(room: Rect2) -> void:
@@ -108,7 +109,7 @@ func _keep() -> void:
 	changed.emit()
 
 
-# Every button as [label, what it does]; the last one is as wide as two.
+# The buttons in pairs, each as [label, what it does].
 func _buttons() -> Array:
 	var buttons := [["FROM PHOTOS", pick_asked.emit.bind("photos")], ["PASTE", pick_asked.emit.bind("clipboard")]]
 	if _entry:
@@ -118,25 +119,40 @@ func _buttons() -> Array:
 			["IN THE FRAME" if whole else "WHOLE CARD", _restyle.bind(CardPictures.IN_FRAME if whole else CardPictures.WHOLE)],
 			["ORIGINAL ART", _remove],
 		])
-	buttons.append(["FINISH:  %s" % Finish.NAMES[Finish.of(_code)], _refinish])
 	return buttons
 
 
-func _add_controls(buttons: Array, area: Rect2) -> void:
+# Those as wide as two, below the others.
+func _wide_buttons() -> Array:
+	var buttons := [["FINISH:  %s" % Finish.NAMES[Finish.of(_code)], _refinish]]
+	if not CardArt.is_overframe(_code):
+		buttons.push_front([ANIMATE, animate_asked.emit])
+	return buttons
+
+
+func _add_controls(area: Rect2) -> void:
 	var width := (area.size.x - GAP) / 2
-	for i in buttons.size():
-		var last := i == buttons.size() - 1
-		var room := Vector2(area.size.x if last else width, BUTTON)
-		var place := Rect2(area.position + Vector2(i % 2 * (width + GAP), i / 2 * (BUTTON + GAP) + HINT_HEIGHT), room)
-		var button := RunScreen.make_button({"label": buttons[i][0]}, Hud.BLUE, place, buttons[i][1])
-		button.pressed.connect(tapped.emit)
-		add_child(button)
+	var pairs := _buttons()
+	var top := area.position + Vector2(0, HINT_HEIGHT)
+	for i in pairs.size():
+		var place := top + Vector2(i % 2 * (width + GAP), i / 2 * (BUTTON + GAP))
+		_add_button(pairs[i], Rect2(place, Vector2(width, BUTTON)))
+	top.y += pairs.size() / 2 * (BUTTON + GAP)
+	for wide: Array in _wide_buttons():
+		_add_button(wide, Rect2(top, Vector2(area.size.x, BUTTON)))
+		top.y += BUTTON + GAP
 	if _entry:
 		var hint := _hud.text_label(HINT, 14, Color(1, 1, 1, 0.75))
 		hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		hint.position = area.position
 		hint.size = Vector2(area.size.x, HINT_HEIGHT)
 		add_child(hint)
+
+
+func _add_button(what: Array, place: Rect2) -> void:
+	var button := RunScreen.make_button({"label": what[0], "primary": what[0] == ANIMATE}, Hud.BLUE, place, what[1])
+	button.pressed.connect(tapped.emit)
+	add_child(button)
 
 
 func _zoom(way: int) -> void:

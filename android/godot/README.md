@@ -78,6 +78,9 @@ chip, to judge the animations in motion. It runs when either file changes, and i
 | `sounds.gd`, `autoplay.gd`                         | Sound effects and ambience; plays by itself                                     |
 | `task_row.gd`                                      | One goal of a roguelike page, with its reward and progress                      |
 | `look_editor.gd`                                   | The page that cuts the player's own duelist out of a picture                    |
+| `motion_editor.gd`                                 | The page where the player makes a card's artwork move with swipes               |
+| `motion_maker.gd`                                  | Turns those swipes into movement, and finds some by itself                      |
+| `card_motion.gd`                                   | Keeps the movement of each card and hands it to the card's shader               |
 | `figure.gd`                                        | A duelist without a background, standing in the light; where the face is        |
 | `own_look.gd`                                      | The player's own picture for their duelist of the roguelike                     |
 | `own_music.gd`, `music_page.gd`                    | The player's own songs in place of the game's music, and the page to add them   |

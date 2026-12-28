@@ -89,6 +89,7 @@ func _ready() -> void:
 	Profile.read()
 	DeckBook.read()
 	CardPictures.read()
+	CardMotion.read()
 	Finish.read()
 	_hud.art = _art
 	_board.art = _art

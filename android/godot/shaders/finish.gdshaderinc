@@ -17,6 +17,15 @@ uniform bool layered = false; // whether there is a `behind`
 uniform bool rigged = false;
 uniform sampler2D parts : source_color, filter_linear_mipmap, repeat_disable; // the layers, far to near
 uniform sampler2D film : filter_linear, repeat_disable; // where to look in each layer, step by step; blue: light on it
+// The movement a player drew (card_motion.gd): the way of its swing at the middle and a quarter of a swing later.
+uniform bool swung = false;
+uniform sampler2D swing : filter_linear, repeat_disable;
+uniform vec4 swing_window = vec4(0.0, 0.0, 1.0, 1.0); // the whole picture's place, as shares of the card
+uniform float swing_strength = 1.0;
+const int MOST_GLOWS = 8;
+uniform int glow_count = 0;
+uniform vec2 glows[MOST_GLOWS]; // places that shine, and how large, as shares of the picture
+uniform vec2 glow_size = vec2(0.05);
 // How far a small card on the field is awake: its artwork moves enough to see.
 uniform float awake = 0.0;
 uniform float phase = 0.0;
@@ -35,6 +44,12 @@ const float HEAD_ROOM = 0.6;
 const float BOLD = 2.4;
 // A soft outline has no seams: near and far parts pull on each other like cloth.
 const float SOFT = 4.0;
+
+const float SWING = 1.45; // how fast it swings
+const float GUST = 0.25; // how much stronger and weaker it gets by itself
+const float SWUNG_BODY = 0.5; // what is left of the common sway beside it
+const float SWING_BOLD = 1.3;
+const vec3 GLOW_WHITE = vec3(0.06); // what a shining place has besides its own colour
 
 const int LAYERS = 4;
 const float PART_COLUMNS = 2.0;
@@ -110,6 +125,26 @@ vec3 alight(vec3 color, vec2 place, float time, float amount) {
 	return color + color * strong * (smooth_noise(place * 6.0 + vec2(0.0, time * 1.4)) - 0.35) * 1.1 * amount;
 }
 
+// How far a place of the artwork has swung from where it lies in the picture.
+vec2 swing_at(vec2 place, float time) {
+	vec2 at = (art_window.xy + place * art_window.zw - swing_window.xy) / swing_window.zw;
+	vec4 way = textureLod(swing, at, 0.0);
+	return (way.xy * cos(time * SWING) + way.zw * sin(time * SWING)) * swing_window.zw / art_window.zw;
+}
+
+// Light that wells up at the places the player chose and moves along with them; `from`: a place of the picture.
+vec3 glowing(sampler2D card, vec2 from, vec3 color, float time) {
+	vec2 at = (art_window.xy + from * art_window.zw - swing_window.xy) / swing_window.zw;
+	vec3 light = vec3(0.0);
+	for (int i = 0; i < glow_count; i++) {
+		vec2 away = (at - glows[i]) * vec2(1.0, glow_size.y / glow_size.x) / vec2(glow_size.x);
+		vec3 own = textureLod(card, swing_window.xy + glows[i] * swing_window.zw, 2.0).rgb;
+		own = pow(own / max(max(own.r, max(own.g, own.b)), 0.05), vec3(1.8)) + GLOW_WHITE;
+		light += own * exp(-dot(away, away)) * (0.65 + 0.35 * sin(time * 2.2 + float(i) * 0.7));
+	}
+	return light * (0.45 + color * 0.6);
+}
+
 // How the monster is moved at a place of the artwork: it sways from its foot and breathes; hair and cloth at its rim wave
 // a little more.
 vec2 body_motion(vec2 place, vec2 lean, float time) {
@@ -118,7 +153,14 @@ vec2 body_motion(vec2 place, vec2 lean, float time) {
 	vec2 body = vec2(sin(time * 1.25 + place.y * 2.5) * SWAY * height, (sin(time * 1.7) - HEAD_ROOM * awake) * BREATH * (0.35 + height));
 	float rim = near * (1.0 - near) * 4.0;
 	body += vec2(sin(time * 2.1 + place.y * 11.0 + place.x * 5.0), cos(time * 1.8 + place.x * 9.0)) * WAVE * rim * height;
-	return body * mix(1.0, BOLD, awake) - lean * NEAR_SHIFT * 0.5 * (1.0 - 0.7 * awake);
+	body *= mix(1.0, BOLD, awake);
+	if (swung) {
+		float force = swing_strength * mix(1.0, SWING_BOLD, awake) * (1.0 + GUST * sin(time * 0.53));
+		// Looked up once more from where it came: what is seen here has moved here.
+		vec2 swing_here = swing_at(place - swing_at(place, time) * force, time) * force;
+		body = body * SWUNG_BODY - swing_here;
+	}
+	return body - lean * NEAR_SHIFT * 0.5 * (1.0 - 0.7 * awake);
 }
 
 vec3 film_at(int layer, float step_shown, vec2 place) {
@@ -178,6 +220,9 @@ vec3 living_art(sampler2D card, vec2 at, vec2 lean, float time) {
 		vec2 from = place + mix(scene, body, near);
 		shape = monster(from, 0.0);
 		color = alight(artwork(card, from), place, time, 1.0 - shape * 0.55);
+	}
+	if (glow_count > 0 && swung) {
+		color += glowing(card, place + body, color, time);
 	}
 	// The scene's own colour, as light for everything that glows in it.
 	vec3 light = mix(scene_tint(card), vec3(1.0), 0.25);
