@@ -20,9 +20,6 @@ const FLAT := preload("res://shaders/card_flat.gdshader")
 const CUT_WINDOW := Rect2(0.1218, 0.1899, 0.7565, 0.5139)
 ## Backgrounds continued behind the monsters (tools/godot/card_layers.py).
 const BEHIND := "res://art/behind/%d.webp"
-## Monsters in layers and how a skeleton moves them (tools/godot/card_parts.py, card_rig.py).
-const PARTS := "res://art/rigs/%d.webp"
-const FILM := "res://art/rigs/%d.exr"
 
 static var _chosen := {}
 # The rarities of legacy cards.
@@ -168,11 +165,6 @@ static func _outline(look: ShaderMaterial, code: int, own: Dictionary) -> void:
 	var behind: Texture2D = CardPictures.behind(code)
 	if not own and outline and ResourceLoader.exists(BEHIND % code):
 		behind = load(BEHIND % code)
-	var rigged := not own and not CardMotion.has(code) and behind != null and ResourceLoader.exists(PARTS % code)
-	look.set_shader_parameter("rigged", rigged)
-	if rigged:
-		look.set_shader_parameter("parts", load(PARTS % code))
-		look.set_shader_parameter("film", load(FILM % code))
 	look.set_shader_parameter("behind", behind)
 	look.set_shader_parameter("layered", behind != null)
 	look.set_shader_parameter("outlined", outline != null)

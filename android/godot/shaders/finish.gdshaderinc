@@ -13,10 +13,6 @@ uniform vec4 outline_window = vec4(0.1218, 0.1899, 0.7565, 0.5139);
 // The background where the monster hides it, in the outline's place; alpha: where that is.
 uniform sampler2D behind : source_color, filter_linear_mipmap, repeat_disable;
 uniform bool layered = false; // whether there is a `behind`
-// Some monsters come in layers that a skeleton moves (tools/godot/card_parts.py and card_rig.py).
-uniform bool rigged = false;
-uniform sampler2D parts : source_color, filter_linear_mipmap, repeat_disable; // the layers, far to near
-uniform sampler2D film : filter_linear, repeat_disable; // where to look in each layer, step by step; blue: light on it
 // The movement a player drew (card_motion.gd): the way of its swing at the middle and a quarter of a swing later.
 uniform bool swung = false;
 uniform sampler2D swing : filter_linear, repeat_disable;
@@ -50,20 +46,6 @@ const float GUST = 0.25; // how much stronger and weaker it gets by itself
 const float SWUNG_BODY = 0.5; // what is left of the common sway beside it
 const float SWING_BOLD = 1.3;
 const vec3 GLOW_WHITE = vec3(0.06); // what a shining place has besides its own colour
-
-const int LAYERS = 4;
-const float PART_COLUMNS = 2.0;
-const float PART_CRISP = -1.0; // keeps the layers sharp on small cards
-const vec2 FILM_CELLS = vec2(4.0, 48.0); // layers, steps
-const float FILM_CELL = 40.0; // its places
-const float LOOP = 6.5; // seconds
-const float RIG_BOLD = 1.35; // how much farther an awake card on the field moves
-const float DEPTHS[LAYERS] = {0.1, 0.5, 0.8, 1.3}; // how far each layer shifts as the card turns
-const vec2 SHADE_FROM = vec2(-0.012, -0.022);
-const vec3 SHADE = vec3(0.3, 0.5, 0.68); // what a near layer leaves of the colours behind it
-const float SHADE_BLUR = 3.5;
-const vec3 BREATH_LIGHT = vec3(0.55, 0.85, 1.0);
-
 vec3 rainbow(float at) {
 	return 0.5 + 0.5 * cos(TAU * (at + vec3(0.0, 0.33, 0.67)));
 }
@@ -163,33 +145,6 @@ vec2 body_motion(vec2 place, vec2 lean, float time) {
 	return body - lean * NEAR_SHIFT * 0.5 * (1.0 - 0.7 * awake);
 }
 
-vec3 film_at(int layer, float step_shown, vec2 place) {
-	vec2 cell = vec2(float(layer), mod(step_shown, FILM_CELLS.y));
-	return textureLod(film, (cell + clamp(place, 0.5 / FILM_CELL, 1.0 - 0.5 / FILM_CELL)) / FILM_CELLS, 0.0).rgb;
-}
-
-vec2 on_part(int layer, vec2 place) {
-	vec2 cell = vec2(float(layer % 2), float(layer / 2));
-	return (cell + clamp(place, 0.004, 0.996)) / PART_COLUMNS;
-}
-
-// Lays the layers of a rigged monster over `back`; the alpha tells where it is.
-vec4 rigged_monster(vec3 back, vec2 at, vec2 lean, float time) {
-	vec2 place = (art_window.xy + at * art_window.zw - outline_window.xy) / outline_window.zw;
-	float now = fract(time / LOOP) * FILM_CELLS.y;
-	vec4 seen = vec4(back, 0.0);
-	for (int i = 0; i < LAYERS; i++) {
-		vec3 moved = mix(film_at(i, floor(now), place), film_at(i, floor(now) + 1.0, place), fract(now));
-		vec2 from = place + moved.xy * mix(1.0, RIG_BOLD, awake) - lean * NEAR_SHIFT * 0.5 * DEPTHS[i];
-		float shade = textureLod(parts, on_part(i, from + SHADE_FROM), SHADE_BLUR).a;
-		seen.rgb *= mix(vec3(1.0), SHADE, shade * seen.a * 0.75);
-		vec4 part = texture(parts, on_part(i, from), PART_CRISP);
-		seen = mix(seen, vec4(part.rgb, 1.0), part.a);
-		seen.rgb += BREATH_LIGHT * moved.z * mix(0.35, 1.0, part.a) * (0.4 + part.rgb);
-	}
-	return seen;
-}
-
 // The artwork at `at` (0 to 1 in its window), alive. `lean`: how far the card is turned away, sideways and up.
 vec3 living_art(sampler2D card, vec2 at, vec2 lean, float time) {
 	vec2 place = 0.5 + (at - 0.5) * mix(MARGIN, AWAKE_MARGIN, awake);
@@ -207,14 +162,8 @@ vec3 living_art(sampler2D card, vec2 at, vec2 lean, float time) {
 		vec2 far = place + scene;
 		vec4 hidden = texture(behind, on_outline(far));
 		vec3 back = mix(artwork(card, far), hidden.rgb, hidden.a);
-		if (rigged) {
-			vec4 seen = rigged_monster(alight(back, place, time, 1.0), place, lean, time);
-			color = seen.rgb;
-			shape = seen.a;
-		} else {
-			shape = firm(texture(outline, on_outline(place + body)).a);
-			color = mix(alight(back, place, time, 1.0), alight(artwork(card, place + body), place, time, 0.45), shape);
-		}
+		shape = firm(texture(outline, on_outline(place + body)).a);
+		color = mix(alight(back, place, time, 1.0), alight(artwork(card, place + body), place, time, 0.45), shape);
 	} else {
 		// One picture for both: they pull on each other like cloth.
 		vec2 from = place + mix(scene, body, near);
@@ -230,7 +179,7 @@ vec3 living_art(sampler2D card, vec2 at, vec2 lean, float time) {
 	// Few pass before the monster, and none before its upper half, where its face is.
 	color += light * sparks(at - lean * 0.09, 1.0, time) * 0.7 * (1.0 - shape * smoothstep(0.85, 0.55, at.y));
 	// A light passes along the monster's edge.
-	if (outlined && !rigged) {
+	if (outlined) {
 		vec2 from = place + body;
 		float edge = shape * clamp(1.0 - monster(from + vec2(-0.012, 0.015), 3.5), 0.0, 1.0);
 		float pass = smoothstep(0.35, 0.0, abs(fract(time * 0.13) * 2.4 - 0.7 - place.x * 0.7 - height * 0.3));
