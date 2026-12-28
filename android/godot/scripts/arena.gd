@@ -1,16 +1,14 @@
 class_name Arena
 extends Node3D
-## Where the duel takes place. Every arena builds its own scene around the table (space_arena.gd, sanctum_arena.gd and
-## those that extend it) and answers to what happens in the duel.
+## Where the duel takes place. Every arena builds its own scene around the table (sanctum_arena.gd and those that
+## extend it) and answers to what happens in the duel.
 
 const NEAR_COLOR := Color(0.25, 0.6, 1.0)
 const FAR_COLOR := Color(1.0, 0.28, 0.3)
 const FLARE_FADE := 1.4
 
-## How much the zones look like glass that lies on the table; 0 where the table has its own.
-var zone_glass := 1.0
 ## The loop in res://sound that is heard here.
-var ambience := "ambience_space"
+var ambience: String
 ## The haze that blows stir up.
 var dust := Color(0.5, 0.36, 0.95)
 ## The polished side of the debris that blows break out of its table.
@@ -22,8 +20,6 @@ var _glare := 0.0
 
 static func create(kind: String) -> Arena:
 	match kind:
-		"space":
-			return SpaceArena.new()
 		"forge":
 			return ForgeArena.new()
 		"glacier":

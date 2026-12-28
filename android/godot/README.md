@@ -53,7 +53,7 @@ chip, to judge the animations in motion. It runs when either file changes, and i
 | `phase_banner.gd`, `flying_word.gd`                | The bands of turns and phases; CHAIN and RESOLVE letter by letter               |
 | `director.gd`                                      | Stages great moments: camera, hands, quiet, the stop of a blow                  |
 | `duel_camera.gd`                                   | Frames the field on any display; moves in; hand cards; shake                    |
-| `arena.gd`, `space_arena.gd`, `sanctum_arena.gd`   | What every arena can do; deep space; the Celestial Sanctum above the clouds     |
+| `arena.gd`, `sanctum_arena.gd`                     | What every arena can do; the Celestial Sanctum above the clouds                 |
 | `forge_arena.gd`, `glacier_arena.gd`               | The same board over a sea of lava, and over drifting ice below northern lights  |
 | `sanctum_shapes.gd`                                | The Sanctum's solid shapes: slabs, mouldings, towers                            |
 | `effects.gd`, `bursts.gd`, `strikes.gd`            | Shared effects; how each kind of card arrives; how each attribute attacks       |

@@ -235,8 +235,6 @@ func enter(new_arena: Arena) -> void:
 	strikes.impacts.dust = arena.dust
 	strikes.impacts.marble = arena.marble
 	sounds.surround(arena.ambience)
-	for zone: ShaderMaterial in _zones.values():
-		zone.set_shader_parameter("glass", arena.zone_glass)
 	for player in 2:
 		arena.wound(player, hud.life_lost(player))
 	if state:

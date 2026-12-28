@@ -37,12 +37,6 @@ PIECES = {
         "wind": 0.30,
         "bright": 1700,
     },
-    "ambience_space": {
-        "chords": ((0, 7, 14, 19), (-5, 7, 14, 17), (-2, 5, 12, 19), (-5, 2, 12, 16)),
-        "bells": (31, 36, 38, 43),
-        "wind": 0.18,
-        "bright": 1000,
-    },
     # Deep and dark, over the rumble of the volcanoes.
     "ambience_forge": {
         "chords": (

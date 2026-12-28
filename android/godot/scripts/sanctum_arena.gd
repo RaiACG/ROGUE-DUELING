@@ -113,7 +113,6 @@ var _age := 0.0
 
 
 func _init() -> void:
-	zone_glass = 0.0
 	ambience = "ambience_sanctum"
 
 
