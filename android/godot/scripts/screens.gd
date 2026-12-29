@@ -283,7 +283,7 @@ func loading() -> void:
 ## The title, waiting for a tap.
 func title() -> void:
 	_show(func() -> void:
-		_build_title("Tap to begin")
+		_build_title("Click to begin" if Desktop.is_on() else "Tap to begin")
 		var cover := Control.new()
 		cover.size = size
 		_hud.on_tap(cover, func() -> void:

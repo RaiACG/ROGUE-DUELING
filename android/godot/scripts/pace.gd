@@ -52,8 +52,9 @@ var measuring := false:
 var _level := FIRST
 var _picture := ""
 var _eased := 0
-# Computers and the test on the simulator draw as they are told.
-var _on_phone := OS.has_feature("mobile") and not Autoplay.is_on()
+var _on_desktop := Desktop.is_on()
+# Tests draw as they are told.
+var _adapts := (OS.has_feature("mobile") or _on_desktop) and not Autoplay.is_on()
 var _environment: Environment
 var _seen := 0
 var _late := 0
@@ -65,8 +66,9 @@ func _ready() -> void:
 	file.load(FILE)
 	_level = clampi(file.get_value(SECTION, "level", FIRST), 0, LEVELS.size() - 1)
 	_eased = clampi(file.get_value(SECTION, EASED, 0), 0, EASE.size() - 1)
-	if _on_phone:
-		get_viewport().scaling_3d_mode = Viewport.SCALING_3D_MODE_METALFX_SPATIAL
+	if _adapts:
+		get_viewport().scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if _on_desktop \
+				else Viewport.SCALING_3D_MODE_METALFX_SPATIAL
 	_apply()
 
 
@@ -110,8 +112,10 @@ func _apply() -> void:
 		return
 	var level: Array = HELD.get(_picture, LEVELS[_level])
 	var share: float = level[0] * (EASE[_eased] if HELD.has(_picture) else 1.0)
+	if _on_desktop:
+		share = minf(share / LEVELS[0][0], 1.0) # its graphics card has more to give
 	var view := get_viewport()
-	if _on_phone:
+	if _adapts:
 		# The pictures behind the menus are as sharp as the display.
 		view.scaling_3d_scale = share if measuring else 1.0
 	view.msaa_3d = level[1]
@@ -123,7 +127,7 @@ func _apply() -> void:
 
 
 func _process(delta: float) -> void:
-	if not measuring or not _on_phone:
+	if not measuring or not _adapts:
 		return
 	# The duel's speed setting and the pause of a hit stretch the time.
 	var time := delta / Engine.time_scale * FRAMES

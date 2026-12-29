@@ -1,10 +1,12 @@
 #!/bin/bash
-# Gathers what the iOS duel app is built from (tools/godot/ios/build_app.sh compiles it on a Mac). Linux or macOS; run
-# tools/build_android.py --sync-only first.
-#   GODOT=path/to/godot tools/godot/pack_app.sh OUTPUT_FOLDER
-# OUTPUT_FOLDER gets duel.pck (the Godot project) and web/ (the rules engine's page).
+# Gathers what the duel apps are built from: tools/godot/ios/build_app.sh compiles the one for iPhones on a Mac, and
+# tools/godot/pc/build_app.sh completes the one for PCs. Linux or macOS; run tools/build_android.py --sync-only first.
+#   GODOT=path/to/godot tools/godot/pack_app.sh OUTPUT_FOLDER [PROGRAM.exe]
+# OUTPUT_FOLDER gets web/ (the rules engine's page) and duel.pck (the Godot project), or with PROGRAM.exe the program for
+# Windows and its own .pck.
 set -euo pipefail
 out=$(mkdir -p "$1" && cd "$1" && pwd)
+program=${2:-}
 root=$(cd "$(dirname "$0")/../.." && pwd)
 client=$root/android/web
 
@@ -29,6 +31,11 @@ shipped=$root/android/godot/art/shipped
 rm -rf "$shipped"
 mkdir "$shipped"
 cp "$root"/assets/img/cards-english/*.jpg "$root"/assets/img/cards/190000*.jpg "$shipped/"
+cp "$root/android/res/drawable/icon.png" "$shipped/"
 
 "$GODOT" --headless --path "$root/android/godot" --import > /dev/null
-"$GODOT" --headless --path "$root/android/godot" --export-pack iOS "$out/duel.pck"
+if [ -n "$program" ]; then
+  "$GODOT" --headless --path "$root/android/godot" --export-release Windows "$out/$program"
+else
+  "$GODOT" --headless --path "$root/android/godot" --export-pack iOS "$out/duel.pck"
+fi

@@ -40,6 +40,7 @@ const COUNTERS_OUT := 0.86 # the numbers at a card's corners, from its middle to
 const MATERIALS_REACH := 20.0 # how near a tap must be to the number of Xyz materials
 
 var _link := DuelLink.new()
+var _desktop: Desktop # on a computer only
 var _art := CardArt.new()
 var _arena: Arena
 var _arena_kind := ""
@@ -113,11 +114,22 @@ func _ready() -> void:
 	_hud.relic_tapped.connect(_show_relic)
 	_hud.paused.connect(_pause)
 	_add_screens()
+	if Desktop.is_on():
+		_add_desktop()
 	get_window().size_changed.connect(_layout)
 	_layout()
 	_leave_table()
 	_open_loading()
 	Engine.max_fps = LOADING_FPS
+
+
+func _add_desktop() -> void:
+	_desktop = Desktop.new()
+	_desktop.picked.connect(_on_message)
+	_desktop.escaped.connect(func() -> void:
+		if _in_duel:
+			_pause())
+	add_child(_desktop)
 
 
 func _add_screens() -> void:
@@ -130,9 +142,15 @@ func _add_screens() -> void:
 	_screens.title_asked.connect(_open_title)
 	_screens.picture_asked.connect(func(from: String, cut_out: bool) -> void:
 		var outline := PickedPicture.outline_path() if cut_out else ""
-		_link.send({"t": "pick-picture", "from": from, "to": PickedPicture.path(), "outline": outline}))
+		if _desktop:
+			_desktop.pick_picture(from)
+		else:
+			_link.send({"t": "pick-picture", "from": from, "to": PickedPicture.path(), "outline": outline}))
 	_screens.music_asked.connect(func(piece: String) -> void:
-		_link.send({"t": "pick-music", "to": OwnMusic.target(piece)}))
+		if _desktop:
+			_desktop.pick_songs(OwnMusic.target(piece))
+		else:
+			_link.send({"t": "pick-music", "to": OwnMusic.target(piece)}))
 	_screens.music_changed.connect(_sounds.music.renew)
 	_screens.rematch_asked.connect(func() -> void: start(_last[0], _last[1]))
 	_screens.card_shown.connect(func(code: int) -> void:
@@ -202,8 +220,10 @@ func _set_speed() -> void:
 
 
 func _layout() -> void:
+	if Desktop.is_on():
+		Desktop.fit(get_window())
 	var view := get_viewport().get_visible_rect().size
-	var safe := Rect2(Vector2.ZERO, view)
+	var safe := Desktop.room_in(view) if Desktop.is_on() else Rect2(Vector2.ZERO, view)
 	if OS.has_feature("mobile"):
 		var scale_factor := get_window().content_scale_factor
 		var free := DisplayServer.get_display_safe_area()
@@ -386,7 +406,7 @@ func _on_message(message: Dictionary) -> void:
 		"ready":
 			if not _rehearsed:
 				await rehearsed
-			Engine.max_fps = Pace.FRAMES
+			Engine.max_fps = Desktop.FRAMES if Desktop.is_on() else Pace.FRAMES
 			_on_ready_message(message)
 		"error":
 			push_error(message.text)

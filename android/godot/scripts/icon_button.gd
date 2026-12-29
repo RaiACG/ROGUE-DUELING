@@ -10,6 +10,8 @@ var icon := ""
 func _init(symbol: String, color := Hud.BLUE) -> void:
 	super("", color)
 	icon = symbol
+	if symbol == "back":
+		add_to_group(Desktop.BACK)
 
 
 func _draw() -> void:

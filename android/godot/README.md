@@ -19,12 +19,17 @@ The iPhone app: `.github/workflows/ios-ipa.yml` with "duel_screen" on. It runs `
 `tools/godot/pack_app.sh` and, on a Mac, `tools/godot/ios/build_app.sh`; there a hidden web view
 (`tools/godot/ios/DuelEngine.mm`) runs the rules engine. `--autoplay` after `--` makes the app play by itself, for tests.
 
+The PC app (64-bit Windows, unzipped and played, with a save of its own): `.github/workflows/pc-app.yml`. It runs
+`tools/godot/pc/build_app.sh` and tries the result out on Windows; there a Node that comes with the app runs the rules
+engine (`tools/godot/pc/engine.mjs`). `--desktop` after `--` tries its layout out from the editor's program.
+
 `.github/workflows/film-duel.yml` films made-up moments of a duel (`tools/godot/film/film_duel.gd`) on a Mac with a graphics
 chip, to judge the animations in motion. It is started by hand, and its videos are the release `film-N`.
 
 | Script                                             | What it does                                                                    |
 | -------------------------------------------------- | ------------------------------------------------------------------------------- |
 | `main.gd`                                          | Connects everything; turns taps into answers                                    |
+| `desktop.gd`                                       | What a computer needs: window, rules engine, file dialogs, Escape and F11       |
 | `link.gd`                                          | The connection to the rules engine                                              |
 | `board.gd`                                         | Cards on the table; plays what happened, then matches the engine's board        |
 | `screens.gd`                                       | Title, the decks face to face, gallery, settings, pause, result                 |

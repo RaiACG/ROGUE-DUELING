@@ -4,7 +4,9 @@ Only push to GitHub when publishing a requested release. Always commit and push 
 
 Do not upload future releases to Google Drive. Android updates use the existing GitHub release channel; publish the webapp normally.
 
-The native Windows desktop version is permanently deprecated by the user. Never update, build, export, publish, or restore its installers, patcher or launchers. Remove native desktop-only source and artifacts when explicitly asked. Supported release targets are Android APK and the webapp only; the webapp remains supported in desktop browsers. Do not export Xcode/iOS projects. Preserve saves/profile.json and shared campaign code, assets, runtime data, and build dependencies used by Android or the webapp. Desktop progress migration is supported through the webapp Settings importer.
+ROGUE DUELING, the Godot app (`android/godot/`), is released for the iPhone and, by the user's decision of 2026-12-29, for PCs (`tools/godot/pc/`): a new app without an installer, with its own separate save. The next paragraph is about the old Windows version only.
+
+The old native Windows desktop version is permanently deprecated by the user. Never update, build, export, publish, or restore its installers, patcher or launchers. Remove native desktop-only source and artifacts when explicitly asked. Supported release targets are Android APK and the webapp only; the webapp remains supported in desktop browsers. Do not export Xcode/iOS projects. Preserve saves/profile.json and shared campaign code, assets, runtime data, and build dependencies used by Android or the webapp. Desktop progress migration is supported through the webapp Settings importer.
 
 Every release must verify the main-menu bottom-left version label against `VERSION` in both Android and web candidates. The label uses generated `replay-version.js`; `tools/build_android.py` refreshes it, so never hard-code a version in the UI. Keep this check in release verification.
 

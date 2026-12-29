@@ -1,0 +1,47 @@
+# Builds ROGUE DUELING for PCs (64-bit Windows) and tries it out on Windows. Started by hand only; "publish" makes it a
+# release, pc-N.
+name: Build the PC app
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        { type: boolean, default: false, description: Publish it for download }
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - run: pip install pillow && npm ci
+      - run: python tools/build_android.py --sync-only
+      - run: tools/godot/pc/build_app.sh packed
+      - run: cd packed && zip -qr ../ROGUE-DUELING-PC.zip ROGUE-DUELING
+      - uses: actions/upload-artifact@v4
+        with: { name: ROGUE-DUELING-PC, path: ROGUE-DUELING-PC.zip }
+  try:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: tools/godot/pc }
+      - uses: actions/download-artifact@v4
+        with: { name: ROGUE-DUELING-PC }
+      - run: tar -xf ROGUE-DUELING-PC.zip
+      - run: ROGUE-DUELING/engine/node.exe tools/godot/pc/try_engine.mjs ROGUE-DUELING
+      - run: tools/godot/pc/try_app.ps1 ROGUE-DUELING
+  publish:
+    if: ${{ inputs.publish }}
+    needs: try
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: ROGUE-DUELING-PC }
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "pc-${{ github.run_number }}" ROGUE-DUELING-PC.zip --repo "$GITHUB_REPOSITORY" --target "$GITHUB_REF_NAME" --notes "Built from $GITHUB_SHA. For 64-bit Windows; unzip it and start ROGUE-DUELING.exe." --title "ROGUE DUELING for PC ${{ github.run_number }}" --prerelease
