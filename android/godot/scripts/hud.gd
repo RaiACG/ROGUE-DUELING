@@ -289,19 +289,22 @@ static func window_uniform(code: int) -> Vector4:
 
 func card_picture(code: int, small := false) -> TextureRect:
 	var picture := TextureRect.new()
-	var cards := thumbs if small else art
-	picture.texture = cards.texture(code)
-	if not cards.is_ready(code):
-		# It lies face down until its scan is there.
-		picture.texture = cards.back
+	show_scan(picture, code, small)
 	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	follow(picture, code, false)
-	picture.set_meta("small", small)
 	if not small:
 		picture.material = Finish.flat(code)
 	return picture
+
+
+## Shows a card; it lies face down until its scan is there.
+func show_scan(picture: TextureRect, code: int, small := false) -> void:
+	var cards := thumbs if small else art
+	var scan := cards.texture(code) # asks for it where it is missing
+	picture.texture = scan if cards.is_ready(code) else cards.back
+	picture.set_meta("small", small)
+	follow(picture, code, false)
 
 
 ## A card shown large: its monster steps out of the frame when there is a clean cut-out of it.

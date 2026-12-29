@@ -53,6 +53,7 @@ var item: Dictionary
 var _hud: Hud
 var _color: Color
 var _stage: TextureRect
+var _card: TextureRect
 var _press := 0
 
 
@@ -133,6 +134,7 @@ func _build() -> void:
 			var picture := _hud.card_picture(int(item.id), item.get("small", false))
 			picture.size = Vector2(size.x, size.x * SHAPES.card)
 			add_child(picture)
+			_card = picture
 			if item.get("small") or item.get("badge"):
 				# Master Duel's rarity.
 				var rarity := Finish.rarity(int(item.id))
@@ -273,15 +275,26 @@ func _add_progress(foot: float) -> void:
 		_add_mark("%d / %d" % [item.unlock.value, item.unlock.target], Hud.GOLD, foot)
 
 
-## Shows a relic's picture, or lets go of it while the relic is far from the display.
+## The card whose large scan this shows, itself or as a relic's artwork; 0 for none.
+func scan() -> int:
+	if _card and not item.get("small"):
+		return int(item.id)
+	return int(item.get("art", 0)) if _stage else 0
+
+
+## Shows that scan, or lets go of it while the item is far from the display.
 func show_picture(on: bool) -> void:
-	if not _stage or not item.has("art"):
+	if not scan():
 		return
-	if on:
-		_hud.show_artwork(_stage, int(item.art))
+	var picture := _card if _card else _stage
+	if not on:
+		picture.remove_from_group(Hud.PICTURES)
+		picture.texture = _hud.art.back if _card else null
+	elif _card:
+		_hud.show_scan(_card, scan())
+		_hud.art.hurry(scan())
 	else:
-		_stage.remove_from_group(Hud.PICTURES)
-		_stage.texture = null
+		_hud.show_artwork(_stage, scan())
 
 
 ## The item's picture on a lit stage, where a duelist without a background stands in the light. A relic shows a card's

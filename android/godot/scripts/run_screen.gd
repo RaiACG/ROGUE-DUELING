@@ -71,6 +71,7 @@ const GLORY_HEART := Vector2(0.5, -0.12)
 const GLORY := 0.6
 const EMBERS := preload("res://shaders/embers.gdshader")
 const LINES_WIDTH := 460.0 # of a table of numbers
+const MOST_SCANS := 40 # that a page shows without regard to how far they are from the display
 const RELICS := "RELICS" # the host's button that shows the relics of the run
 
 var _hud: Hud
@@ -443,6 +444,8 @@ func _fill() -> void:
 	_content.mouse_filter = MOUSE_FILTER_PASS
 	_scroll.add_child(_content)
 	var sections: Array = _deck_sections() if _screen.page == "deck" else _screen.sections
+	if _search:
+		sections = sections.filter(func(section: Dictionary) -> bool: return not _items_of(section, _scroll.size.x).is_empty())
 	var top := 0.0
 	var row_top := 0.0
 	var shown := 0
@@ -469,21 +472,21 @@ func _fill() -> void:
 	_show_near()
 
 
-# Hundreds of relics would fill the memory with their pictures: on a page with `all` only those around the display have one.
+# Hundreds of scans would fill the phone's memory until it closes the app. So a page lets go of those of the page before,
+# and on a long one only the items around the display have theirs.
 func _show_near() -> void:
-	if not _screen.get("all"):
-		return
 	var top := _scroll.scroll_vertical - _scroll.size.y
 	var end := _scroll.scroll_vertical + _scroll.size.y * 2
-	var near := _content.get_children().filter(func(cell: Node) -> bool:
-		return cell is RunCell and cell.position.y < end and cell.position.y + cell.size.y > top)
-	if near == _near:
+	var cells := _content.get_children().filter(func(cell: Node) -> bool: return cell is RunCell and cell.scan())
+	var near := cells
+	if cells.size() > MOST_SCANS:
+		near = cells.filter(func(cell: RunCell) -> bool: return cell.position.y < end and cell.position.y + cell.size.y > top)
+	if near == _near and near:
 		return
 	_near = near
-	_hud.art.preload_cards(near.map(func(cell: RunCell) -> int: return int(cell.item.get("art", 0))))
-	for cell: Node in _content.get_children():
-		if cell is RunCell:
-			cell.show_picture(cell in near)
+	_hud.art.preload_cards(near.map(func(cell: RunCell) -> int: return cell.scan()))
+	for cell: RunCell in cells:
+		cell.show_picture(cell in near)
 
 
 # The share of their usual size at which all items are in sight, or 1 when even the smallest are too tall.
