@@ -10,9 +10,6 @@ on:
         description: Build the Godot duel screen test app instead of the game
         type: boolean
         default: false
-  push:
-    branches: [main]
-    paths: [.github/workflows/ios-ipa.yml]
 permissions:
   contents: write
 # Releases point at the branch, not the built commit: GitHub refuses the latter once a newer push changed this file.
