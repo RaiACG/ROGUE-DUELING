@@ -36,6 +36,8 @@ __pycache__/
 *.exe
 *.dll
 *.obj
+# Models of the Godot app, not compiled files.
+!/android/godot/art/**/*.obj
 *.o
 *.apk
 *.aab

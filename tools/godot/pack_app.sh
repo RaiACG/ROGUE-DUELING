@@ -34,6 +34,13 @@ cp "$root"/assets/img/cards-english/*.jpg "$root"/assets/img/cards/190000*.jpg "
 cp "$root/android/res/drawable/icon.png" "$shipped/"
 
 "$GODOT" --headless --path "$root/android/godot" --import > /dev/null
+# Godot packs scripts that cannot run, for example when a file they need is missing, and calls that a success. Once
+# everything is imported, a second look tells.
+broken=$("$GODOT" --headless --path "$root/android/godot" --import 2>&1 | grep -A 1 "SCRIPT ERROR" || true)
+if [ -n "$broken" ]; then
+  printf 'Some scripts of the app cannot run:\n%s\n' "$broken" >&2
+  exit 1
+fi
 if [ -n "$program" ]; then
   "$GODOT" --headless --path "$root/android/godot" --export-release Windows "$out/$program"
 else
