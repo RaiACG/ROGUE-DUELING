@@ -82,13 +82,13 @@ jobs:
       - name: Compile and package (unsigned)
         run: |
           tools/godot/ios/build_app.sh iphoneos godot/lib packed Payload/LegendsDuel.app
-          zip -qr Legends-Duel.ipa Payload
+          zip -qr ROGUE-DUELING.ipa Payload
       - uses: actions/upload-artifact@v4
-        with: { name: Legends-Duel-ipa, path: Legends-Duel.ipa }
+        with: { name: ROGUE-DUELING-ipa, path: ROGUE-DUELING.ipa }
       - name: Publish for download
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "ios-${{ github.run_number }}" Legends-Duel.ipa --repo "$GITHUB_REPOSITORY" --target "$GITHUB_REF_NAME" --notes "Built from $GITHUB_SHA" --title "ROGUE DUELING ${{ github.run_number }}" --prerelease
+        run: gh release create "ios-${{ github.run_number }}" ROGUE-DUELING.ipa --repo "$GITHUB_REPOSITORY" --target "$GITHUB_REF_NAME" --notes "Built from $GITHUB_SHA" --title "ROGUE DUELING ${{ github.run_number }}" --prerelease
   # Apart from the IPA, on a Mac with a graphics chip: the Intel ones draw too slowly to play.
   duel-simulator:
     needs: duel-pack

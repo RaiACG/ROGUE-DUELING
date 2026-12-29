@@ -18,7 +18,7 @@ roguelike campaign, free duels with more than 14,000 cards, and a duel field whe
 
 ## Get it
 
-Download `Legends-Duel.ipa` from the newest entry under [Releases](../../releases) and install it with SideStore or
+Download `ROGUE-DUELING.ipa` from the newest entry under [Releases](../../releases) and install it with SideStore or
 LiveContainer. It is laid out for iPhone Duo, inside and outside. The first start needs the internet: card
 pictures are downloaded once and then stay on the phone.
 

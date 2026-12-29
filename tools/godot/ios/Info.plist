@@ -2,8 +2,9 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!-- The iOS duel app's settings; build_app.sh adds the version, SDK and icons. -->
 <plist version="1.0"><dict>
+  <!-- The identifier keeps its first name: under another one the phone would lose the player's progress. -->
   <key>CFBundleIdentifier</key><string>com.raiacg.legendsduel</string>
-  <key>CFBundleName</key><string>Legends Duel</string>
+  <key>CFBundleName</key><string>ROGUE DUELING</string>
   <!-- Godot opens the .pck named like the executable. -->
   <key>CFBundleExecutable</key><string>LegendsDuel</string>
   <key>CFBundlePackageType</key><string>APPL</string>

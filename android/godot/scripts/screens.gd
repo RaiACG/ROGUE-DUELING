@@ -60,6 +60,8 @@ const FIRST_FOE := "dark-magician"
 const LOGO_SHARE := 0.7
 const LOGO_LETTERS := 5.6
 const MAX_LOGO := 128.0
+const FIRST_WORD := 0.46 # the size of "ROGUE" above, as a share of the logo's
+const FIRST_WORD_RISE := 0.8
 const VERSUS_TIME := 1.75
 const VERSUS_HELD := 0.92 # its age before everything turns white
 const FLASH_TIME := 0.16
@@ -300,18 +302,18 @@ func _build_title(line: String) -> void:
 	_add_foot_shade()
 	var middle := Vector2(_safe.get_center().x, _safe.position.y + _safe.size.y * LOGO_SHARE)
 	var letters := int(minf(_safe.size.x / LOGO_LETTERS, MAX_LOGO))
-	var logo := _hud.text_label("LEGENDS", letters)
+	var logo := _hud.text_label("DUELING", letters)
 	var gold := ShaderMaterial.new()
 	gold.shader = LOGO
 	logo.material = gold
-	var above := _hud.text_label("ROGUE DUELIST", int(letters * 0.26), Color(0.85, 0.92, 1.0))
+	var above := _hud.text_label("ROGUE", int(letters * FIRST_WORD), Color(0.85, 0.92, 1.0))
 	var letters_of := Hud.grand_font()
 	for label: Label in [logo, above]:
 		label.add_theme_font_override("font", letters_of)
 		add_child(label)
 		label.reset_size()
 		label.position = middle - label.size / 2
-	above.position.y -= letters * 0.72
+	above.position.y -= letters * FIRST_WORD_RISE
 	gold.set_shader_parameter("size", logo.size)
 	var hint := _hud.text_label(line, 20, Color(1, 1, 1, 0.92))
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
