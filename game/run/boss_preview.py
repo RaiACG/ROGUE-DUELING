@@ -77,6 +77,7 @@ def planned(run: Run):
         opponent == run["character"]
         or opponent in run.get("defeated_opponents", [])
         or opponent not in eligible_opponents(run_timeline.tier_round(run, rd), loop)
+        or not run_timeline.may_meet(run, opponent, rd)
     ):
         return None
     return plan

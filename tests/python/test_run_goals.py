@@ -86,6 +86,15 @@ def test_a_duelist_is_not_their_own_rival():
     assert "rival" not in run
 
 
+def test_a_rival_who_left_the_boss_duel_does_not_return(monkeypatch):
+    run = g.new_run(0)
+    profile = dict(rival=dict(duelist=str(KAIBA), round=BOSS_ROUND))
+    monkeypatch.setattr(run_timeline, "stop", lambda run, rd=None: dict(opponents=[2]))
+    rival.start(run, profile)
+    assert "rival" not in run
+    assert run_timeline.may_meet(run, 2, BOSS_ROUND)
+
+
 def test_trophies_count_each_boss_once():
     profile = dict(trophies=[])
     run = boss_run()

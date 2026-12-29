@@ -8,7 +8,7 @@ import rival
 import run_timeline
 from game_types import Run
 
-STEP = 5
+STEP = 4  # five times this is no more than there are bosses on the way
 # One for every STEP trophies, in this order.
 TITLES = (
     "Boss Hunter",

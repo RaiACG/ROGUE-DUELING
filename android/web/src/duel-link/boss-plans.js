@@ -27,7 +27,6 @@ const BOSSES = {
       94145021: 1, // Droll & Lock Bird
     },
   },
-  "rd-gx-55": { deck: "plan-supreme-king-evil-hero" },
   // Yusei Fudo
   "rd-5ds-01": {
     deck: "plan-yusei-stardust-synchron",

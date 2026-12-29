@@ -501,6 +501,14 @@ def stop(run: Run, rd=None):
     return t["stops"][d["index"]]
 
 
+def may_meet(run: Run, opponent, rd) -> bool:
+    """False when the duel stop of round rd names its opponents, and this one is not among them (any more)."""
+    import mod_hooks
+
+    named = stop(run, rd).get("opponents")
+    return named is None or opponent in map(mod_hooks._ref_id, named)
+
+
 def shop_open(run: Run) -> bool:
     """False when the duel ahead has no shop before it ("shop": false): only the deck and the opponent choice."""
     d = duel(run)

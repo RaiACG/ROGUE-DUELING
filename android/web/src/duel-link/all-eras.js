@@ -47,7 +47,7 @@ const ERAS = [
     name: "GX",
     keys: "rd-gx-",
     tiers: [1, 1, 2],
-    bosses: ["rd-gx-02", "rd-gx-09", "rd-gx-14", "rd-gx-55"],
+    bosses: ["rd-gx-02", "rd-gx-09", "rd-gx-14"],
   },
   {
     id: "synchro",
@@ -103,6 +103,8 @@ const CHAMPIONS = [
   "rd-vrains-05", // Varis
   "rd-vrains-65", // Bohman
 ];
+// Too strong for their own era: a run meets them only among the champions (user, 2026-12-29: "not that early in a run").
+const CHAMPIONS_ONLY = ["rd-gx-55"];
 // The packs a duelist starts with: two of the one that fits their decks best, one of the next best, one of the first
 // years, whose cards every deck can use.
 const FIRST_YEARS_PACK = "EN-MFC";
@@ -125,12 +127,14 @@ const mod = (id, name, files) => ({
 const eraOf = (key) => ERAS.find((era) => era.keys && key.startsWith(era.keys));
 
 // The run's routes. duelists: the keys of all downloaded duelists, of whom only those in CAST appear.
-function timelines(duelists) {
+export function timelines(duelists) {
   // Whom each era brings; the first years kept the game's own choice.
   const cast = (era) => {
     if (era.id === BASE_ERA) return { remove: duelists };
     if (era.id === LAST_ERA) return { opponents: CHAMPIONS };
-    return { opponents: CAST.filter((key) => key.startsWith(era.keys)) };
+    const appears = (key) =>
+      key.startsWith(era.keys) && !CHAMPIONS_ONLY.includes(key);
+    return { opponents: CAST.filter(appears) };
   };
   const bossDecks = ({ bosses }) =>
     bossDecksOf(bosses.filter((key) => duelists.includes(key)));

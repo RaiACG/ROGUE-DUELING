@@ -58,7 +58,7 @@ test("any other deck is left to the general CPU", async () => {
 });
 
 test("a boss stop names the decks of its own bosses", () => {
-  expect(bossDecksOf(["rd-gx-02", "rd-gx-55"])).toEqual({
-    "rd-gx-55": "boss-rd-gx-55",
+  expect(bossDecksOf(["rd-gx-02", "rd-5ds-02"])).toEqual({
+    "rd-5ds-02": "boss-rd-5ds-02",
   });
 });

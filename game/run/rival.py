@@ -57,6 +57,7 @@ def start(run: Run, profile) -> None:
         or type(rd) is not int
         or rd >= run_timeline.length(run)
         or not run_timeline.is_boss(run, rd)
+        or not run_timeline.may_meet(run, opponent, rd)
     ):
         return
     run["rival"] = dict(opponent=opponent, round=rd)
