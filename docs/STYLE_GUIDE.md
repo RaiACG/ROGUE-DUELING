@@ -132,4 +132,4 @@ From Clean Code, applied where it helps and never at the cost of section 1:
   not after a date or a session.
 - Data goes in JSON under `assets/data/`, not in long literals inside code.
 - One-off scripts, notes, screenshots and test output are not committed.
-- A new area or top-level folder is the user's decision; add it to this table and to `README.md`.
+- A new area or top-level folder is the user's decision; add it to this table and to `docs/DEVELOPING.md`.
