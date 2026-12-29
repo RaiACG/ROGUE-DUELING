@@ -1,6 +1,6 @@
-# YGO Legends
+# ROGUE DUELING
 
-**Duel, draft, and build a legend.** YGO Legends is a single-player Yu-Gi-Oh! game for the iPhone, with a full
+**Duel, draft, and build a legend.** ROGUE DUELING is a single-player Yu-Gi-Oh! game for the iPhone, with a full
 roguelike campaign, free duels with more than 14,000 cards, and a duel field where every summon is an event.
 
 ## The game
@@ -32,7 +32,7 @@ The table is drawn by Godot. The rules run on the Project Ignis engine, and the 
 
 ## Rights
 
-YGO Legends is an unofficial fan project, not made or endorsed by Konami. Yu-Gi-Oh! cards, characters, artwork and music
+ROGUE DUELING is an unofficial fan project, not made or endorsed by Konami. Yu-Gi-Oh! cards, characters, artwork and music
 belong to their respective owners. [assets/CREDITS.md](assets/CREDITS.md) names the people and sources behind the game.
 
 The game's own code and data are in the public domain under [CC0 1.0](LICENSE).

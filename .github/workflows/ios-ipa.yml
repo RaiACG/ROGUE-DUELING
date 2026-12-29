@@ -91,7 +91,7 @@ jobs:
       - name: Publish for download
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "ios-${{ github.run_number }}" Legends-Duel.ipa --repo "$GITHUB_REPOSITORY" --target "$GITHUB_REF_NAME" --notes "Built from $GITHUB_SHA" --title "YGO Legends ${{ github.run_number }}" --prerelease
+        run: gh release create "ios-${{ github.run_number }}" Legends-Duel.ipa --repo "$GITHUB_REPOSITORY" --target "$GITHUB_REF_NAME" --notes "Built from $GITHUB_SHA" --title "ROGUE DUELING ${{ github.run_number }}" --prerelease
   # Apart from the IPA, on a Mac with a graphics chip: the Intel ones draw too slowly to play.
   duel-simulator:
     needs: duel-pack

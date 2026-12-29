@@ -1,9 +1,8 @@
 # Films the duel screen on a Mac with a graphics chip (tools/godot/film/film_duel.gd), to judge the animations in motion.
-# Builds no app. Runs when the film's own files change, as only workflows of the main branch can be started by hand.
+# Builds no app. Started by hand only: time on a Mac may cost money.
 name: Film the duel screen
 on:
-  push:
-    paths: [.github/workflows/film-duel.yml, tools/godot/film/**]
+  workflow_dispatch:
 permissions:
   contents: write
 jobs:
