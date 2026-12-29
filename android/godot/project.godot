@@ -35,6 +35,7 @@ sensors/enable_gravity=true
 [rendering]
 
 renderer/rendering_method="forward_plus"
+rendering_device/pipeline_cache/save_chunk_size_mb.windows=0.5
 renderer/rendering_method.mobile="forward_plus"
 textures/vram_compression/import_etc2_astc=true
 anti_aliasing/quality/msaa_3d=2

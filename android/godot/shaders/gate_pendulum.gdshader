@@ -29,7 +29,7 @@ vec2 bob(float when) {
 
 void fragment() {
 	vec2 p = gate_place(UV);
-	float wide = max(size.x, size.y) / min(size.x, size.y);
+	float wide = min(max(size.x, size.y) / min(size.x, size.y), WIDEST);
 	float beside = size.x > size.y ? wide * 0.66 : 0.68;
 	// A night sky: banks of cloud, lit from both columns, thin out around the ring.
 	vec3 side_tint = mix(BLUE, RED, smoothstep(-0.8, 0.8, p.x));

@@ -19,6 +19,11 @@ const float DISC = 0.33;
 // Down an upright display: the upper duelist's head stays on it.
 const float NEAR_MIDDLE = 0.76;
 const float FAR_MIDDLE = 0.32;
+// On a very wide display the artworks stay whole and move together; beside them they go on, blurred.
+const float LARGEST = 1.1; // by the height
+const float WIDEST = 1.9;
+const float BLUR = 6.5;
+const float MELT = 0.2; // the share at each side of an artwork that passes over into the blur
 const float FEET = 0.88; // from here down a figure melts away
 const float SIDES = 0.42; // and from here to the sides
 
@@ -38,6 +43,9 @@ vec3 artwork(sampler2D picture, vec4 window, float cut, vec3 light, vec2 at) {
 	vec2 inside = clamp(at, vec2(0.01), vec2(0.99));
 	vec2 spot = window.xy + inside * window.zw;
 	vec4 color = texture(picture, spot);
+	vec2 mirrored = 1.0 - abs(1.0 - abs(mod(at, 2.0)));
+	vec3 around = textureLod(picture, window.xy + clamp(mirrored, 0.02, 0.98) * window.zw, BLUR).rgb * 0.55;
+	color.rgb = mix(color.rgb, around, smoothstep(size.x > size.y * WIDEST ? 0.5 - MELT : 0.49, 0.5, abs(at.x - 0.5)) * (1.0 - cut));
 	float shown = color.a * step(abs(spot.x - 0.5), 0.5) * step(abs(at.x - 0.5), 0.5) * step(abs(at.y - 0.5), 0.5);
 	shown *= smoothstep(1.0, FEET, at.y) * smoothstep(0.5, SIDES, abs(at.x - 0.5));
 	vec3 stage = backdrop(light, at - vec2(0.5, 0.42));
@@ -53,8 +61,8 @@ void fragment() {
 	float arrive = 1.0 - pow(1.0 - clamp(age / 0.2, 0.0, 1.0), 3.0);
 	float slide = (1.0 - arrive) * 0.9 + (1.0 - age) * 0.05;
 	// Each half shows its picture's middle, as wide as the longer side needs.
-	vec2 middle = tall ? vec2(0.5, side < 0.0 ? NEAR_MIDDLE : FAR_MIDDLE) : vec2(side < 0.0 ? 0.25 : 0.75, 0.5);
-	float reach = tall ? max(size.x, size.y * 0.6) : max(size.y, size.x * 0.6);
+	vec2 middle = tall ? vec2(0.5, side < 0.0 ? NEAR_MIDDLE : FAR_MIDDLE) : vec2(0.5 + (side < 0.0 ? -0.25 : 0.25) * min(1.0, WIDEST * size.y / size.x), 0.5);
+	float reach = tall ? max(size.x, size.y * 0.6) : max(size.y, min(size.x * 0.6, size.y * LARGEST));
 	vec2 at = (UV - middle) * size / reach;
 	vec2 push = tall ? vec2(0.0, slide) : vec2(-slide, 0.0);
 	vec3 art = side < 0.0 ? artwork(near, near_window, near_cut, BLUE, at - push + 0.5) : artwork(far, far_window, far_cut, RED, at + push + 0.5);

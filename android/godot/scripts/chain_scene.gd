@@ -17,6 +17,7 @@ const TALL := [
 	[Vector2(0.4, 0.66), 0.38, 0.1], [Vector2(0.7, 0.29), 0.25, -0.1],
 	[Vector2(0.24, 0.22), 0.2, 0.08], [Vector2(0.52, 0.1), 0.16, -0.08],
 ]
+const WIDEST := 1.6 # by its height; the cards stay together in the middle of a wider display
 const ENTER_TIME := 0.24
 const CHAIN_DELAY := 0.2
 const LOOK_TIME := 0.85
@@ -207,7 +208,7 @@ func _hang(code: int, number: int, place: Array, back: int) -> void:
 	card.glow(NUMBER_COLOR if back else POWER)
 	card.sink_glow(GLOW_DEPTH)
 	card.basis = Basis.from_euler(Vector3(0, place[2] * 1.6, place[2])).scaled(Vector3.ONE * view * place[1] / Places.CARD.y)
-	card.position = Vector3(share.x * view * size.x / size.y, -share.y * view, -0.5 * back)
+	card.position = Vector3(share.x * view * minf(size.x / size.y, WIDEST), -share.y * view, -0.5 * back)
 	var label := Label3D.new()
 	label.text = str(number)
 	label.font = _font

@@ -7,6 +7,8 @@ uniform vec2 centre = vec2(0.5); // where it opens
 uniform sampler2D haze : repeat_enable, filter_linear_mipmap; // cloudy noise that repeats
 
 const float FLASH = 0.86; // the age at which the light begins to take the whole display
+const float WIDEST = 1.9; // as in summon_gate.gd: what lies farther out on a very wide display is drawn together
+const float CALM = 1.3; // up to here nothing is
 const float FILM_STEPS = 16.0;
 const float BEND = 1.25; // how fast highlights turn white
 
@@ -25,7 +27,10 @@ mat2 turned(float angle) {
 
 // The place from the middle of the display, by its shorter side: -1 to 1.
 vec2 gate_place(vec2 uv) {
-	return (uv - 0.5) * size / min(size.x, size.y) * 2.0;
+	vec2 reach = size / min(size.x, size.y);
+	vec2 p = (uv - 0.5) * reach * 2.0;
+	vec2 squeeze = min(vec2(1.0), (WIDEST - CALM) / max(reach - CALM, vec2(0.001)));
+	return sign(p) * (min(abs(p), vec2(CALM)) + max(abs(p) - CALM, vec2(0.0)) * squeeze);
 }
 
 // A thing that turns, from a picture of its steps side by side, softly from one to the next. `at` is a place on it, 0 to 1.
@@ -65,6 +70,7 @@ vec4 gate_picture(vec3 color, vec2 uv, vec3 light) {
 	// Highlights bend towards white instead of being cut off.
 	color = 1.0 - exp(-color * BEND);
 	float far = length((uv - centre) * size / min(size.x, size.y));
-	float seen = smoothstep(open * 2.4, open * 2.4 - 0.35, far + 0.05 * cloud(uv * 2.0)) * step(0.001, open);
+	float whole = max(2.4, length(size) / min(size.x, size.y) + 0.5);
+	float seen = smoothstep(open * whole, open * whole - 0.35, far + 0.05 * cloud(uv * 2.0)) * step(0.001, open);
 	return vec4(color, seen);
 }

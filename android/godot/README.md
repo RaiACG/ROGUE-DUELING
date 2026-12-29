@@ -76,6 +76,7 @@ chip, to judge the animations in motion. It is started by hand, and its videos a
 | `living_card.gd`                                   | A card whose monster steps out of its frame                                     |
 | `screen_fx.gd`, `touch_glow.gd`                    | Ripples, cracks, speed lines and ink over all; light under the finger           |
 | `cut_panel.gd`, `cut_button.gd`, `life_plate.gd`   | Glass panels, buttons and Life Point plates                                     |
+| `hover.gd`                                         | On a computer: a card rises under the mouse                                     |
 | `text_field.gd`, `soft_list.gd`                    | Lines to write in; lists that melt away where they go on                        |
 | `icon_button.gd`                                   | Small buttons with a drawn symbol                                               |
 | `card_3d.gd`, `card_art.gd`                        | A card; its high-definition picture, downloaded once                            |

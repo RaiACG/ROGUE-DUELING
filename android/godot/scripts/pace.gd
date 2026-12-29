@@ -29,6 +29,10 @@ const HELD := {
 const EASE := [1.0, 0.88, 0.77, 0.68]
 const EASED := "eased"
 const LAVISH := "max"
+## On a computer, whose graphics card has more to give: "max" draws more points than the display has, which smooths every
+## edge, and the others more of the display's.
+const FINER := {"max": [1.25, Viewport.MSAA_4X, true, true]}
+const DESKTOP_GAIN := 1.0 / 0.77
 const FIRST := 1
 ## Frames a second: a steady 60, so that the graphics chip has time for more in each.
 const FRAMES := 60
@@ -111,9 +115,12 @@ func _apply() -> void:
 	if not is_inside_tree():
 		return
 	var level: Array = HELD.get(_picture, LEVELS[_level])
-	var share: float = level[0] * (EASE[_eased] if HELD.has(_picture) else 1.0)
+	var share: float = level[0]
 	if _on_desktop:
-		share = minf(share / LEVELS[0][0], 1.0) # its graphics card has more to give
+		level = FINER.get(_picture, level)
+		share = maxf(minf(share * DESKTOP_GAIN, 1.0), level[0])
+	if HELD.has(_picture):
+		share *= EASE[_eased]
 	var view := get_viewport()
 	if _adapts:
 		# The pictures behind the menus are as sharp as the display.

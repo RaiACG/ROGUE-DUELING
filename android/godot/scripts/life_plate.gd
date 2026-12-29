@@ -13,6 +13,9 @@ const NUMBER_SIZE := 29
 const SWELL := 0.3
 const HURT := Color(1.0, 0.25, 0.2)
 const HEALED := Color(0.35, 1.0, 0.55)
+## The bar on a computer, lit from above.
+const BAR := 5.0
+const FINE_BAR := 7.0
 const TITLE_SIZE := 12 # smaller for a name that would not fit
 
 var title := ""
@@ -139,7 +142,16 @@ func _text_room() -> Rect2:
 func _bar(share: float, color: Color) -> void:
 	var room := _text_room()
 	var width := room.size.x * clampf(share, 0, 1)
-	draw_rect(Rect2(room.end.x - width if mirrored else room.position.x, size.y - 11, width, 5), color)
+	var place := Rect2(room.end.x - width if mirrored else room.position.x, size.y - 11, width, BAR)
+	if not Desktop.is_on():
+		draw_rect(place, color)
+		return
+	place.size.y = FINE_BAR
+	var corners := PackedVector2Array([place.position, Vector2(place.end.x, place.position.y), place.end, Vector2(place.position.x, place.end.y)])
+	var above := color.lightened(0.45)
+	var below := Color(color.darkened(0.35), color.a)
+	if width > 0.0:
+		draw_polygon(corners, PackedColorArray([above, above, below, below]))
 
 
 func _draw() -> void:

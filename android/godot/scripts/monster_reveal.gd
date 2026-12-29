@@ -5,12 +5,15 @@ extends Control
 ## stands its NameTitle.
 
 const STAGE := preload("res://shaders/reveal.gdshader")
+const HERO := preload("res://shaders/hero.gdshader")
 ## Where the pane lies along the display's longer side.
 const EDGES_WIDE := Vector2(0.4, 0.95)
 const EDGES_TALL := Vector2(0.05, 0.6)
 ## The middle of the monster, as shares of the display.
 const MIDDLE_WIDE := Vector2(0.68, 0.48)
 const MIDDLE_TALL := Vector2(0.5, 0.36)
+## On a wider display than this, by its height, all of it stands in a stage of this shape in the middle.
+const WIDEST := 1.46
 ## The height of a monster or a card that stands there itself, as a share of the display's.
 const HERO_HEIGHT := 1.0
 const CARD_HEIGHT := 0.8
@@ -88,6 +91,9 @@ func play(event: Dictionary, time: float, home: Callable, at_once := false) -> v
 		# The opponent's scene is laid out the other way round.
 		middle.x = 1.0 - middle.x
 		edges = Vector2(1.0 - edges.y, 1.0 - edges.x)
+	var stage := minf(1.0, view.y * WIDEST / view.x) if not tall else 1.0
+	middle.x = 0.5 + (middle.x - 0.5) * stage
+	_look.set_shader_parameter("stage", stage)
 	_look.set_shader_parameter("size", view)
 	_storm.draw_as(get_window().size)
 	_storm.set_look("size", view)
@@ -110,8 +116,10 @@ func play(event: Dictionary, time: float, home: Callable, at_once := false) -> v
 			# The monster reaches out above its card.
 			picture.position.y += view.y * (1.0 - BURST_HEIGHT) * 0.12
 		_grow(tween, picture, time)
-	_title.fill(event, view.x * (TITLE_TALL if tall else TITLE_WIDE), NameTitle.BELOW if tall else NameTitle.BESIDE)
-	var margin := view.x * TITLE_MARGIN
+	var wide := view.x * stage
+	var side := (view.x - wide) / 2
+	_title.fill(event, wide * (TITLE_TALL if tall else TITLE_WIDE), NameTitle.BELOW if tall else NameTitle.BESIDE)
+	var margin := side + wide * TITLE_MARGIN
 	_title.position = Vector2(view.x - margin - _title.size.x if _foe else margin, view.y * TITLE_END - _title.size.y)
 	_scene.add_child(_title)
 	tween.tween_callback(_rest_table.bind(true)).set_delay(OPEN_TIME)
@@ -211,4 +219,7 @@ func _standing(code: int, view: Vector2) -> Control:
 	hero.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	hero.mouse_filter = MOUSE_FILTER_IGNORE
 	hero.size = Vector2.ONE * room * HERO_HEIGHT
+	if view.x > view.y * WIDEST:
+		hero.material = ShaderMaterial.new()
+		hero.material.shader = HERO
 	return hero

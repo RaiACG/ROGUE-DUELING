@@ -70,6 +70,7 @@ func _init(hud: Hud, what: Dictionary, width: float, color: Color) -> void:
 	_build()
 	if (item.get("locked") and not item.has("unlock")) or item.get("sold"):
 		modulate = FADED
+	Hover.lift(self, self)
 
 
 static func height_of(what: Dictionary, width: float) -> float:

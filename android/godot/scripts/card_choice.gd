@@ -14,6 +14,10 @@ const INSET := 16.0
 const CELL := Vector2(96, 140)
 ## A few cards are shown larger.
 const LARGE_CELL := Vector2(128, 187)
+## On a computer.
+const DESKTOP_CELL := Vector2(176, 257)
+const DESKTOP_WANTED := Vector2(104, 152)
+const DESKTOP_TEXT := 15
 ## The least cards side by side.
 const COLUMNS := 3
 const WANTED := Vector2(66, 96)
@@ -70,6 +74,9 @@ func fit(area: Rect2) -> void:
 static func _beside_text(area: Rect2) -> Rect2:
 	if area.size.y > area.size.x:
 		return area.grow_side(SIDE_TOP, -CardSheet.TEXT_HEIGHT)
+	if Hud.reads_outside(area):
+		# Between the plates of the two duelists.
+		return area.grow_individual(-Hud.PLATE.x - GAP, 0, -Hud.PLATE.x - GAP, 0)
 	return area.grow_individual(-CardSheet.TEXT_WIDTH - GAP, -Hud.PLATE.y - Hud.EXTRA_HEIGHT - GAP, 0, 0)
 
 
@@ -110,29 +117,37 @@ func _build() -> void:
 	_cells.clear()
 	var count: int = _ask.options.size()
 	var room := _area.size.x - GAP * 2 - INSET * 2 + GAP
-	var cell := LARGE_CELL if count * (LARGE_CELL.x + GAP) <= room else CELL
+	var fits := func(size_of_card: Vector2) -> bool: return count * (size_of_card.x + GAP) <= room
+	var cell := LARGE_CELL if fits.call(LARGE_CELL) else CELL
+	if Desktop.is_on():
+		cell = DESKTOP_CELL if fits.call(DESKTOP_CELL) else LARGE_CELL
 	var columns := clampi(int(room / (cell.x + GAP)), COLUMNS, maxi(count, COLUMNS))
 	var upright := _hud.safe.size.x < _hud.safe.size.y
 	var wanted := UPRIGHT_WANTED if upright else WANTED
+	if Desktop.is_on():
+		wanted = DESKTOP_WANTED
 	var title_height := UPRIGHT_TITLE if upright else TITLE_HEIGHT
 	if upright:
 		columns = clampi(count, COLUMNS, UPRIGHT_COLUMNS)
 	# On a narrow display the cards are a little smaller.
 	cell *= minf(1.0, (room / columns - GAP) / cell.x)
 	var rows := ceili(count / float(columns))
+	var area := _area
+	if rows == 1 and Hud.reads_outside(_hud.safe):
+		area.size.y -= _hud.hand_room() # the player's hand stays in sight
 	var top := GAP + (wanted.y + GAP if _ask.has("card") else 0.0) + title_height
 	var foot := BUTTON.y + GAP * 2.5
 	# A whole row is always in sight.
-	cell *= minf(1.0, (_area.size.y - GAP * 3 - top - foot) / cell.y)
+	cell *= minf(1.0, (area.size.y - GAP * 3 - top - foot) / cell.y)
 	# Room for the words above and the buttons below, however few cards there are.
 	size.x = clampf(columns * (cell.x + GAP) - GAP + INSET * 2, minf(BUTTON.x * 3, _area.size.x), _area.size.x)
-	size.y = minf(top + rows * (cell.y + GAP) + foot, _area.size.y - GAP * 2)
+	size.y = minf(top + rows * (cell.y + GAP) + foot, area.size.y - GAP * 2)
 	if _ask.has("card"):
 		_add_wanted(_ask.card, wanted)
 	_add_title(Rect2(INSET, top - title_height, size.x - INSET * 2, title_height))
 	_add_cards(Rect2(INSET, top, size.x - INSET * 2, size.y - top - foot), mini(columns, count), cell)
 	_add_buttons(size.y - BUTTON.y - GAP * 1.5)
-	position = _area.get_center() - size / 2
+	position = area.get_center() - size / 2
 	_refresh()
 
 
@@ -157,7 +172,7 @@ func _add_wanted(card: Dictionary, room: Vector2) -> void:
 	title.size = Vector2(width, NAME_LETTERS * 1.4)
 	_content.add_child(title)
 	var top := title.position.y + title.size.y + GAP / 2
-	_content.add_child(_hud.long_text(words.text, TEXT_LETTERS, WORDS, Rect2(left, top, width, GAP * 1.5 + room.y - top)))
+	_content.add_child(_hud.long_text(words.text, DESKTOP_TEXT if Desktop.is_on() else TEXT_LETTERS, WORDS, Rect2(left, top, width, GAP * 1.5 + room.y - top)))
 
 
 func _add_title(place: Rect2) -> void:
@@ -197,6 +212,7 @@ func _card(index: int, room: Vector2) -> Control:
 	if option.has("at"):
 		_hud.add_origin(picture, option.at, room)
 	holder.add_child(picture)
+	Hover.lift(holder, picture)
 	var mark := Control.new()
 	mark.name = "Mark"
 	mark.mouse_filter = MOUSE_FILTER_IGNORE
@@ -293,6 +309,10 @@ func _refresh() -> void:
 		mark.visible = number > 0
 		mark.get_node("Number").text = str(number)
 		picture.self_modulate = Color.WHITE if number else CLOSED if _ask.options[i].get("off") else UNCHOSEN
+	if not count and Desktop.is_on():
+		for i in _cells.size():
+			if not _ask.options[i].get("off"):
+				_cells[i].get_node("Picture").self_modulate = Color.WHITE
 	var ready := _is_ready()
 	_confirm.modulate.a = 1.0 if ready else FAINT
 	_confirm.primary = ready

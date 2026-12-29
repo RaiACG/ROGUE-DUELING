@@ -10,6 +10,9 @@ signal escaped
 
 ## Tries this out in the editor's program, where the engine is started by hand (tools/godot/duel_host.mjs).
 const TRY_OUT := "--desktop"
+## Closes the app again a moment after its start, as its window would (tools/godot/pc/try_app.ps1).
+const TRY_CLOSE := "--close"
+const CLOSE_AFTER := 5.0
 ## The room every page is laid out in: a larger window shows the same, larger and sharper.
 const ROOM := Vector2(960, 720)
 ## On a wider display pages and buttons stay in the middle, this many times as wide as high; pictures and the field fill it.
@@ -45,6 +48,9 @@ static func room_in(view: Vector2) -> Rect2:
 
 
 func _ready() -> void:
+	get_tree().auto_accept_quit = false
+	if TRY_CLOSE in OS.get_cmdline_user_args():
+		get_tree().create_timer(CLOSE_AFTER).timeout.connect(_close)
 	if not OS.has_feature("template"):
 		return
 	get_window().mode = Window.MODE_MAXIMIZED
@@ -52,6 +58,19 @@ func _ready() -> void:
 	# It ends by itself when the app does.
 	if OS.create_process(folder.path_join(ENGINE), [folder.path_join(ENGINE_START)]) < 0:
 		push_error("The rules engine did not start.")
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		_close()
+
+
+# Ends at once. The usual way out first finishes every picture still loading and clears the graphics card, which on some
+# computers never came to an end. Nothing is lost: all that is kept is written when it changes, and downloads under
+# another name until they are whole.
+func _close() -> void:
+	OS.kill(OS.get_process_id())
+	get_tree().quit() # where the system refuses that
 
 
 func _unhandled_key_input(event: InputEvent) -> void:

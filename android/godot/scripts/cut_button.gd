@@ -6,6 +6,7 @@ signal pressed
 
 const CORNER := 9.0
 const PRESS_TIME := 0.09
+const HOVER_TIME := 0.12
 const PRESSED_SCALE := 0.94
 const LIGHT_INK := Color(0.95, 0.98, 1.0)
 const DARK_INK := Color(0.17, 0.08, 0.01)
@@ -53,6 +54,9 @@ func _init(label := "", rim_color := Color(0.35, 0.75, 1.0, 0.9)) -> void:
 	super(rim_color, CORNER)
 	text = label
 	mouse_filter = MOUSE_FILTER_STOP
+	if Desktop.is_on():
+		mouse_entered.connect(_light_up.bind(1.0))
+		mouse_exited.connect(_light_up.bind(0.0))
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -63,6 +67,10 @@ func _gui_input(event: InputEvent) -> void:
 		if held and not _down and Rect2(Vector2.ZERO, size).has_point(event.position):
 			pressed.emit()
 		accept_event()
+
+
+func _light_up(strength: float) -> void:
+	create_tween().tween_property(_look, "shader_parameter/hover", strength, HOVER_TIME)
 
 
 func _react() -> void:

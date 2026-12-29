@@ -794,12 +794,28 @@ func _clear_question() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion and not event.button_mask and Desktop.is_on():
+		_hover(event.position)
 	if not (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT):
 		return
 	if event.pressed:
 		_press = event.position
 	elif _press.distance_to(event.position) < TAP_SLOP:
 		_tap(event.position)
+
+
+# The hand's card under a computer's mouse rises, unless the player is busy with one already.
+func _hover(point: Vector2) -> void:
+	if not _in_duel or _choosing or not _hud.is_idle():
+		return
+	var hand := _board.hands()[0]
+	if _camera.lifted >= 0 and _camera.lifted < hand.size():
+		var outline := _camera.outline(hand[_camera.lifted].global_transform, Places.CARD)
+		# It stays up while the mouse is where its foot was before it rose.
+		if Geometry2D.is_point_in_polygon(point, outline) or point.y > outline[2].y and point.x > outline[0].x and point.x < outline[1].x:
+			return
+	var place := _place_at(point)
+	_lift(int(place.s) if place and int(place.l) == Places.HAND else -1)
 
 
 ## The place under a point: a hand card first, then the field.

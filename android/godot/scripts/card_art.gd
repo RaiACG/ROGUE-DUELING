@@ -3,7 +3,8 @@ extends Node
 ## Card pictures: the high-definition scans, downloaded once and kept in user://cards. Until one arrives a card shows
 ## the placeholder. Over-Frame cards (artwork that breaks out of its frame) come with the app, and so do cards whose scan is
 ## missing or Japanese (tools/godot/pack_app.sh). `changed` tells the cards on screen that a picture is ready. The player's
-## own artworks (card_pictures.gd) replace all others. A `small` one keeps small pictures, for lists of very many cards.
+## own artworks (card_pictures.gd) replace all others. One `for_lists` of very many cards keeps small pictures on the phone;
+## a computer's display shows the difference, and its memory has room for the scans.
 
 signal changed(code: int)
 
@@ -46,6 +47,7 @@ var looks := {}
 var _source := SOURCE
 var _folder := FOLDER
 var _size := CARD_SIZE
+var _for_lists := false
 var _textures := {}
 ## The large pictures of the monsters in the duel, by file; null until they are read.
 var _monsters := {}
@@ -56,8 +58,9 @@ var _loading: Array[int] = []
 var _tasks: Array[int] = []
 
 
-func _init(small := false) -> void:
-	if small:
+func _init(for_lists := false) -> void:
+	_for_lists = for_lists
+	if for_lists and not Desktop.is_on():
 		_source = SMALL_SOURCE
 		_folder = SMALL_FOLDER
 		_size = SMALL_SIZE
@@ -162,7 +165,7 @@ func preload_cards(codes: Array) -> void:
 	_queue = _queue.filter(func(code: int) -> bool: return code in wanted)
 	for code: int in wanted:
 		texture(code)
-	if _size != SMALL_SIZE:
+	if not _for_lists:
 		_ready_monsters(wanted)
 
 
@@ -243,7 +246,7 @@ func _download(code: int, path: String) -> void:
 
 # Under another name until it is whole: the app may be closed at any moment.
 func _keep(scan: PackedByteArray, path: String) -> void:
-	var fresh := path + ".new"
+	var fresh := path + (".list.new" if _for_lists else ".new") # both kinds may fetch the same scan
 	var file := FileAccess.open(fresh, FileAccess.WRITE)
 	if file and file.store_buffer(scan):
 		file.close()
@@ -260,8 +263,8 @@ func _decode(code: int, path: String, own: Dictionary) -> void:
 		if image.get_size() != _size:
 			image.resize(_size.x, _size.y, Image.INTERPOLATE_LANCZOS)
 		if own:
-			image = CardPictures.compose(own, image, _size == SMALL_SIZE)
-			if _size != SMALL_SIZE:
+			image = CardPictures.compose(own, image, _for_lists)
+			if not _for_lists:
 				monster = CardPictures.cut_out(own)
 				background = CardPictures.continue_behind(monster) if monster else null
 		image.generate_mipmaps()
@@ -278,7 +281,7 @@ func _show(code: int, image: Image, overframe: bool, own: Dictionary, monster: I
 	var current := overframe == is_overframe(code) and own == CardPictures.of(code)
 	if image and _textures.has(code) and current:
 		_textures[code] = ImageTexture.create_from_image(image)
-		if own and _size != SMALL_SIZE:
+		if own and not _for_lists:
 			CardPictures.take_layers(code, monster, background)
 		_loading.erase(code)
 		changed.emit(code)

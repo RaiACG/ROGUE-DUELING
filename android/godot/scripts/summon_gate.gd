@@ -39,6 +39,7 @@ const SCALE_NARROW := 0.34 # the same on an upright display, of its width
 const SCALE_SIZE := 0.62 # of a material's
 const NUMBER_SIZE := 0.14 # of the shorter side
 const SCALE_COLORS := [Color(0.35, 0.65, 1.0), Color(1.0, 0.35, 0.38)]
+const WIDEST := 1.9 # the part of a very wide display, by its height, in which the cards stand; as in gate.gdshaderinc
 const WARM_TIME := 0.3
 const HAZE_SIZE := 512
 
@@ -200,10 +201,14 @@ func _add_number(side: int, scale_number: int) -> void:
 	_numbers.append(number)
 
 
+func _room() -> Vector2:
+	return Vector2(minf(size.x, maxf(size.y, 1.0) * WIDEST), size.y)
+
+
 # A scale hangs in its column and its number below it.
 func _place_scale(side: int, age: float) -> void:
 	var card := _cards[side]
-	var column := size.x * (SCALE_COLUMN if size.x > size.y else SCALE_NARROW) * (-1.0 if side == 0 else 1.0)
+	var column := _room().x * (SCALE_COLUMN if size.x > size.y else SCALE_NARROW) * (-1.0 if side == 0 else 1.0)
 	var there := smoothstep(APPEAR, APPEAR + 0.14, age)
 	var middle := Vector2(size.x / 2 + column, size.y * (0.44 + 0.08 * (1.0 - there)))
 	card.position = middle - card.size / 2
@@ -233,7 +238,7 @@ func _place_card(number: int, age: float) -> void:
 	flown *= flown
 	# Two stand beside each other, more of them in a circle.
 	var turn: float = PI + TAU * share + _gate[2] * TAU * flown + 0.12 * age
-	var away := START_RADIUS * size * 0.62 * (1.0 - flown) * lerpf(1.7, 1.0, there)
+	var away := START_RADIUS * _room() * 0.62 * (1.0 - flown) * lerpf(1.7, 1.0, there)
 	card.position = size / 2 + Vector2(cos(turn), sin(turn)) * away - card.size / 2
 	card.scale = Vector2.ONE * lerpf(1.0, 0.06, flown) * lerpf(0.86, 1.0, 1.0 / maxf(_cards.size() - 1, 1))
 	# It leans as it is drawn in.

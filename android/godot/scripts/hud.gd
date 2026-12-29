@@ -911,7 +911,9 @@ func show_card(code: int, tapped := Vector2.INF) -> void:
 	var beside := Vector2(CardPanel.WIDTH, safe.size.y - PLATE.y - MARGIN * 3)
 	var spot := safe.position + Vector2(0, PLATE.y + 4 if tall else 0.0)
 	var room := Rect2(spot, beside).grow_individual(0, 0, DETAIL_SIDE, DETAIL_ROOM)
-	if not tall and room.has_point(tapped):
+	if reads_outside(safe):
+		spot.x -= CardPanel.WIDTH + MARGIN
+	elif not tall and room.has_point(tapped):
 		spot = Vector2(safe.end.x - beside.x, safe.position.y + PLATE.y + MARGIN)
 		beside.y = _extra_button.position.y - MARGIN - spot.y
 	var panel := CardPanel.new(self, info, CardPanel.LYING.min(safe.size) if tall else beside, tall)
@@ -929,6 +931,11 @@ func show_card(code: int, tapped := Vector2.INF) -> void:
 			tool.move_to_front()
 
 
+## Whether a card's text has room at the left of the page: a computer's display may be much wider than the page.
+static func reads_outside(area: Rect2) -> bool:
+	return Desktop.is_on() and area.position.x > CardPanel.WIDTH + MARGIN * 2
+
+
 func hide_card() -> void:
 	_detail_code = 0
 	if _detail:
@@ -941,6 +948,11 @@ func covers(point: Vector2) -> bool:
 
 
 # --- what the player can do ---
+
+
+## Whether no card is being read and none offers what it can do.
+func is_idle() -> bool:
+	return not _detail and _tools.is_empty() and not _question
 
 
 func clear_tools() -> void:

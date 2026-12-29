@@ -18,6 +18,7 @@ const LINE := 26.0
 const FILTER_HEIGHT := 40.0
 const CARD_WIDTH := 72.0
 const WIDE_SCALE := 1.2
+const DESKTOP_SCALE := 1.6
 ## The share the deck takes, beside the search or below it.
 const DECK_SHARE_WIDE := 0.5
 const DECK_SHARE_TALL := 0.31
@@ -263,7 +264,7 @@ func _fill(list: SoftList, items: Array) -> void:
 
 
 func _card_width() -> float:
-	return CARD_WIDTH * (1.0 if _area.size.x < Hud.NARROW else WIDE_SCALE)
+	return CARD_WIDTH * (1.0 if _area.size.x < Hud.NARROW else (DESKTOP_SCALE if Desktop.is_on() else WIDE_SCALE))
 
 
 func _cell(item: Dictionary, width: float) -> RunCell:

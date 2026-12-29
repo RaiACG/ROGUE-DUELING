@@ -25,6 +25,7 @@ func _init(rim_color := Color(0.35, 0.75, 1.0, 0.75), corner := 10.0) -> void:
 	_look.shader = GLASS
 	_look.set_shader_parameter("cut", corner)
 	_look.set_shader_parameter("phase", randf())
+	_look.set_shader_parameter("fine", float(Desktop.is_on()))
 	_glass.material = _look
 	_glass.show_behind_parent = true
 	_glass.mouse_filter = MOUSE_FILTER_IGNORE
