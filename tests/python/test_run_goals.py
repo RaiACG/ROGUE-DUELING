@@ -102,10 +102,11 @@ def test_trophies_of_earlier_runs():
     assert trophies.of(profile) == [str(KAIBA)]
 
 
-def test_every_trophy_relic_exists_and_is_new():
-    starting = {character.get("starting_relic") for character in content.CHARACTERS}
-    assert set(trophies.RELICS) <= set(content.ARTIFACTS)
-    assert starting.isdisjoint(trophies.RELICS)
+def test_every_few_trophies_give_a_title():
+    profile = dict(trophies=[str(at) for at in range(trophies.STEP * 2 - 1)])
+    assert trophies.titles(profile) == trophies.TITLES[:1]
+    profile["trophies"].append("last")
+    assert trophies.titles(profile) == trophies.TITLES[:2]
 
 
 def test_the_warning_names_the_boss():

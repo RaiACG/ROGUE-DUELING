@@ -1,11 +1,6 @@
 // The roguelike's records (user, 2026-12-26): what the player reached, the trophies of the bosses they beat
 // (game/run/trophies.py), and the cards their Decks played most.
-import {
-  cardItem,
-  figureItem,
-  personItem,
-  relicItem,
-} from "./campaign-items.js";
+import { cardItem, figureItem, personItem } from "./campaign-items.js";
 
 const MOST_PLAYED = 12;
 const NONE = "–"; // stands for a number there is not yet
@@ -42,7 +37,7 @@ function numbers({ history, profile }) {
 }
 
 function trophySections({ content, trophies }) {
-  const { bosses, relics, count } = trophies;
+  const { bosses, titles, count } = trophies;
   if (!bosses.length) return [];
   const beaten = bosses.filter((boss) => boss.beaten);
   const open = bosses.filter((boss) => !boss.beaten);
@@ -50,13 +45,13 @@ function trophySections({ content, trophies }) {
     rows.map(({ id }) => personItem(content, id, more));
   return [
     {
-      title: "Trophy relics  ·  for your own duelist",
-      items: relics.map(({ id, needs }) =>
-        relicItem(content, id, {
-          locked: count < needs,
-          tags: [`${needs} trophies`],
-        }),
-      ),
+      title: "Trophy titles  ·  for your own duelist",
+      tasks: titles.map(({ name, needs }) => ({
+        text: `Beat ${needs} different bosses`,
+        reward: `Title: ${name}`,
+        value: Math.min(count, needs),
+        target: needs,
+      })),
     },
     {
       title: `Trophy wall  ·  ${beaten.length} of ${bosses.length}`,

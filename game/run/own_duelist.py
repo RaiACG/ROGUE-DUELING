@@ -2,27 +2,29 @@
 starting relic as well").
 
 It is a duelist like the others, added with the later eras (android/web/src/duel-link/own-duelist.js). The player keeps
-several builds of it; each has a name, up to six of all cards, a starting relic and a look. A run with it starts with
-those cards, always in the first Deck, and with the boosters that fit them best. It grows with the runs it wins: its own
-relic (duelists_resolve.py), and what its goals give (own_goals.py).
+several builds of it; each has a name, up to ten of all cards (three copies of one at most), a starting relic and a
+look. A run with it starts with those cards, always in the first Deck, and with the boosters that fit them best. It
+grows with the runs it wins: its own relic (duelists_resolve.py), and what its goals give (own_goals.py).
 
 The profile's "own_duelist": {"builds": [{"name", "cards", "relic", "look": another duelist's picture or one of the
 player's own}], "active": the build in use, "wins", "goals", "title"}.
 """
 
+from collections import Counter
+
 import duelists_resolve
 import own_goals
-import relics_dec25
 import storage
 import trophies
 from game_types import Rng, Run
 
 KEY = "own-duelist"
-CARDS = 6
+CARDS = 10
 MOST_BUILDS = 8
 NAME = "My Duelist"
 LONGEST_NAME = 18
 RANDOM_RELIC = "random"
+WHEN_ACQUIRED = "When you acquire this relic"
 # Sets of the first years with cards that any Deck can use.
 FIRST_YEARS_PACKS = ("EN-MFC", "EN-DCR", "EN-LON", "EN-DR1")
 
@@ -53,31 +55,29 @@ def slots(own) -> int:
     return CARDS + len(own_goals.reached(own, own_goals.SLOT))
 
 
-def relics(profile):
-    """The relics to start with: those other duelists start with, and those the trophies and goals gave."""
+def relics():
+    """The relics to start with: all but the fused ones, the shadow ones and those that give something when they are
+    acquired (user, 2026-12-29)."""
     import content
     import cursed_relics
+    import relic_fusions
 
-    found = {
-        *trophies.relics(profile),
-        *relics_dec25.ARCHETYPES,
-        *(goal.reward for goal in own_goals.reached(of(profile), own_goals.RELIC)),
-    }
-    for character in content.CHARACTERS:
-        loadouts = [
-            character,
-            character.get("alternate") or {},
-            *(character.get("extra_loadouts") or []),
-        ]
-        found |= {loadout.get("starting_relic") for loadout in loadouts}
-    return (found & set(content.ARTIFACTS)) - {
-        *cursed_relics.approved(),
+    left_out = {
         *content.RETIRED_ARTIFACTS,
+        *cursed_relics.approved(),
+        *relic_fusions.KEYS,
+    }
+    return {
+        key
+        for key, (_name, _price, text) in content.ARTIFACTS.items()
+        if key not in left_out and WHEN_ACQUIRED not in text
     }
 
 
-def titles(own):
-    return [goal.reward for goal in own_goals.reached(own, own_goals.TITLE)]
+def titles(profile):
+    """The titles earned, by trophies and by goals."""
+    goals = own_goals.reached(of(profile), own_goals.TITLE)
+    return [*trophies.titles(profile), *(goal.reward for goal in goals)]
 
 
 # --- the player's choices ---
@@ -88,13 +88,17 @@ def _is_photo(look) -> bool:
 
 
 def _checked_cards(cards, most: int):
+    import campaign as g
     import legacy_cards
 
     cards = [int(cid) for cid in cards]
-    if len(cards) > most or len(set(cards)) != len(cards):
-        raise ValueError(f"Choose up to {most} different cards.")
+    if len(cards) > most:
+        raise ValueError(f"Choose up to {most} cards.")
     if not all(legacy_cards.is_real(cid) for cid in cards):
         raise ValueError("That card cannot be chosen.")
+    copies = Counter(g.limit_identity(cid) for cid in cards if cid in g.BY_ID)
+    if any(count > g.MAX_COPIES for count in copies.values()):
+        raise ValueError(f"Choose up to {g.MAX_COPIES} copies of a card.")
     return cards
 
 
@@ -112,7 +116,7 @@ def _change_build(profile, value) -> None:
     if "cards" in value:
         changed["cards"] = _checked_cards(value["cards"], slots(of(profile)))
     if "relic" in value:
-        if value["relic"] not in {RANDOM_RELIC, *relics(profile)}:
+        if value["relic"] not in {RANDOM_RELIC, *relics()}:
             raise ValueError("That relic cannot be your starting relic.")
         changed["relic"] = value["relic"]
     if "name" in value:
@@ -156,7 +160,7 @@ def change(value) -> None:
     elif "delete" in value:
         _delete_build(own)
     elif "title" in value:
-        if value["title"] not in titles(own):
+        if value["title"] not in titles(profile):
             raise ValueError("Reach the goal to earn this title.")
         own["title"] = value["title"]
     else:
@@ -236,14 +240,14 @@ def start(run: Run, profile) -> None:
     run["own_build"] = dict(
         name=chosen.get("name") or NAME,
         look=chosen.get("look"),
-        title=worn_title(own),
+        title=worn_title(profile),
     )
 
 
-def worn_title(own) -> str:
+def worn_title(profile) -> str:
     """The title the player chose, or the last one earned."""
-    earned = titles(own)
-    chosen = own.get("title")
+    earned = titles(profile)
+    chosen = of(profile).get("title")
     return chosen if chosen in earned else (earned or [""])[-1]
 
 
@@ -261,6 +265,7 @@ def loop_begun() -> None:
 
 def view(profile):
     """What the pages show besides the builds; None without the duelist."""
+    import campaign as g
     import content
 
     if not any(is_own(character) for character in content.CHARACTERS):
@@ -269,9 +274,11 @@ def view(profile):
     wins = own.get("wins", 0)
     return dict(
         slots=slots(own),
-        relics=sorted(relics(profile)),
+        mostCopies=g.MAX_COPIES,
+        relics=sorted(relics()),
         goals=own_goals.view(own),
-        title=worn_title(own),
+        title=worn_title(profile),
+        titles=titles(profile),
         mostBuilds=MOST_BUILDS,
         resolve=dict(
             wins=wins,

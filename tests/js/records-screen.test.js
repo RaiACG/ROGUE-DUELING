@@ -12,7 +12,6 @@ const state = {
       { name: "Yami Yugi", sprite: "dm01.png" },
       { name: "Kaiba", sprite: "dm02.png" },
     ],
-    artifacts: { sword: ["Demonic Sword", 100, ""] },
   },
   profile: { runs: 3, wins: 1, character_levels: { 0: 2, 1: -1 } },
   history: [{ deck: [5, 5, 6], loop: 1 }, { deck: [5] }],
@@ -21,21 +20,21 @@ const state = {
       { id: 0, beaten: true },
       { id: 1, beaten: false },
     ],
-    relics: [{ id: "sword", needs: 5 }],
+    titles: [{ name: "Boss Hunter", needs: 5 }],
     count: 1,
   },
 };
 
 test("numbers, trophies, levels and the most played cards", () => {
   const { sections } = recordsScreen(state);
-  const [runs, relics, wall, levels, cards] = sections;
+  const [runs, titles, wall, levels, cards] = sections;
   expect(runs.items).toContainEqual({
     kind: "figure",
     name: "Furthest loop",
     value: "2",
   });
   expect(wall.title).toContain("1 of 2");
-  expect(relics.items[0].locked).toBe(true);
+  expect(titles.tasks[0]).toMatchObject({ value: 1, target: 5 });
   expect(wall.items.at(-1)).toMatchObject({ name: "Kaiba", locked: true });
   expect(levels.items).toHaveLength(1);
   expect(cards.items).toMatchObject([{ id: 5, owned: 2 }]);

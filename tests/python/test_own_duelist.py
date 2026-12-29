@@ -4,11 +4,12 @@ player's choice, in several builds, and what it earns."""
 import campaign as g
 import campaign_expansion  # noqa: F401  (adds new_run and the run rules to campaign)
 import content
+import cursed_relics
 import duelists_resolve
 import own_duelist
-import own_goals
 import passives
 import pytest
+import relic_fusions
 import relics_dec25
 import storage
 
@@ -38,17 +39,23 @@ def test_cards_come_first(own):
         g.new_run(own)
 
 
-def test_six_different_cards_at_most(own):
+def test_ten_cards_and_three_copies_at_most(own):
     many = [card["id"] for card in g.CARDS[: own_duelist.CARDS + 1]]
-    for cards in (many, [CARDS[0]] * 2, [1]):
+    for cards in (many, [CARDS[0]] * (g.MAX_COPIES + 1), [1]):
         with pytest.raises(ValueError):
             own_duelist.change({"cards": cards})
+    copies = [CARDS[0]] * g.MAX_COPIES + many[: own_duelist.CARDS - g.MAX_COPIES]
+    own_duelist.change({"cards": copies})
+    assert g.new_run(own)["guaranteed"] == copies
 
 
-def test_only_relics_that_duelists_start_with(own):
-    cursed = next(key for key in content.ARTIFACTS if key.startswith("cursed_"))
-    with pytest.raises(ValueError):
-        own_duelist.change({"relic": cursed})
+def test_every_relic_but_fused_shadow_and_gift_ones(own):
+    own_duelist.change({"relic": "dark_lotus"})
+    shadow = cursed_relics.approved()[0]
+    fused = next(iter(relic_fusions.KEYS))
+    for relic in (shadow, fused, "ankh", duelists_resolve.KEY):
+        with pytest.raises(ValueError):
+            own_duelist.change({"relic": relic})
 
 
 def test_a_look_is_a_duelists_or_the_players_own(own):
@@ -82,7 +89,7 @@ def test_a_run_keeps_its_name_when_the_build_changes(own):
     assert run["own_build"]["name"] == "Mage"
 
 
-def test_goals_give_slots_relics_and_titles(own):
+def test_goals_give_slots_and_titles(own):
     profile = storage.profile()
     mine = own_duelist.of(profile)
     assert own_duelist.slots(mine) == own_duelist.CARDS
@@ -95,15 +102,11 @@ def test_goals_give_slots_relics_and_titles(own):
     )
     own_duelist.run_won(profile, run)
     assert own_duelist.slots(mine) == own_duelist.CARDS + 2
-    assert "stopped_hourglass" in own_duelist.relics(profile)
-    assert own_duelist.titles(mine) == ["The Faithful", "The Legend"]
-    assert own_duelist.worn_title(mine) == "The Legend"
-
-
-def test_every_reward_exists():
-    for goal in own_goals.GOALS:
-        if goal.kind == own_goals.RELIC:
-            assert goal.reward in content.ARTIFACTS
+    assert own_duelist.titles(profile) == ["The Trapless", "The Faithful", "The Legend"]
+    assert own_duelist.worn_title(profile) == "The Legend"
+    storage.write(storage.ROOT / "profile.json", profile)
+    own_duelist.change({"title": "The Faithful"})
+    assert own_duelist.worn_title(storage.profile()) == "The Faithful"
 
 
 def test_the_resolve_grows_with_wins(own):
@@ -126,7 +129,7 @@ def test_the_resolve_is_never_offered():
 @pytest.mark.parametrize("relic", relics_dec25.ARCHETYPES)
 def test_an_archetypes_relic_is_for_its_decks_only(own, relic):
     own_duelist.change({"cards": CARDS})
-    assert relic in own_duelist.relics(storage.profile())
+    assert relic in own_duelist.relics()
     assert relics_dec25.eligible(g.new_run(own), relic) is False
 
 

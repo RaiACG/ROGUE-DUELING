@@ -99,32 +99,27 @@ function ownScreen(state, { choice }) {
 }
 
 function cardsScreen(state, { order }) {
-  const { slots } = state.ownDuelist;
+  const { slots, mostCopies } = state.ownDuelist;
   const cards = cardsOf(state);
   const full = cards.length >= slots;
+  const copiesOf = (id) => cards.filter((own) => own === id).length;
   const choose = (chosen, verb) => ({ send: change({ cards: chosen }), verb });
   return {
     title: "YOUR CARDS",
-    note: `Choose up to ${slots} cards from the whole game. Every run with this build starts with them.`,
+    note: `Choose up to ${slots} cards from the whole game, ${mostCopies} copies of one at most. Every run with this build starts with them.`,
     find: "order-find",
     text: order.find,
     sections: [
       {
         title: `YOUR CHOICE  ·  ${cards.length} OF ${slots}`,
-        items: cards.map((id) =>
-          cardItem(
-            id,
-            choose(
-              cards.filter((own) => own !== id),
-              "TAKE BACK",
-            ),
-          ),
+        items: cards.map((id, at) =>
+          cardItem(id, choose(cards.toSpliced(at, 1), "TAKE BACK")),
         ),
       },
       ...foundSections(state.finder, order, (id) =>
         cardItem(id, {
-          owned: Number(cards.includes(id)),
-          ...(full || cards.includes(id)
+          owned: copiesOf(id),
+          ...(full || copiesOf(id) >= mostCopies
             ? {}
             : choose([...cards, id], "CHOOSE")),
         }),
@@ -135,24 +130,36 @@ function cardsScreen(state, { order }) {
   };
 }
 
-const relicScreen = (state) => ({
-  title: "STARTING RELIC",
-  note: "Scroll through all of them and tap one to read what it does. Trophies and goals unlock more.",
-  search: true,
-  all: true,
-  sections: [
-    {
-      items: [RANDOM_RELIC, ...state.ownDuelist.relics].map((key) =>
-        relicChoice(state.content, key, {
-          chosen: key === relicOf(state),
-          send: change({ relic: key }),
-          verb: "START WITH IT",
-        }),
-      ),
-    },
-  ],
-  back: show("own"),
-});
+// The relics from A to Z, a section for each letter: the page's button leads from one to the next.
+function relicScreen(state) {
+  const { content, ownDuelist } = state;
+  const nameOfRelic = (key) => content.artifacts[key][0];
+  const sorted = ownDuelist.relics.toSorted((a, b) =>
+    nameOfRelic(a).localeCompare(nameOfRelic(b)),
+  );
+  const letters = Map.groupBy(sorted, (key) =>
+    nameOfRelic(key)[0].toUpperCase(),
+  );
+  const choices = (keys) =>
+    keys.map((key) =>
+      relicChoice(content, key, {
+        chosen: key === relicOf(state),
+        send: change({ relic: key }),
+        verb: "START WITH IT",
+      }),
+    );
+  return {
+    title: "STARTING RELIC",
+    note: "Scroll through all of them and tap one to read what it does.",
+    search: true,
+    all: true,
+    sections: [
+      { items: choices([RANDOM_RELIC]) },
+      ...[...letters].map(([title, keys]) => ({ title, items: choices(keys) })),
+    ],
+    back: show("own"),
+  };
+}
 
 // Everybody a run can meet or be played with, each picture once.
 function lookScreen({ content, profile }) {
@@ -246,15 +253,11 @@ function buildsScreen({ content, profile, ownDuelist }) {
 // What each goal gives, as the player reads it.
 const REWARDS = {
   slot: () => "One more first card",
-  relic: (content, key) => `Relic: ${content.artifacts[key]?.[0] ?? key}`,
-  title: (_content, title) => `Title: ${title}`,
+  title: (title) => `Title: ${title}`,
 };
 
-function goalsScreen({ content, ownDuelist }) {
-  const { goals, resolve, title } = ownDuelist;
-  const earned = goals.filter(
-    ({ kind, value, target }) => kind === "title" && value >= target,
-  );
+function goalsScreen({ ownDuelist }) {
+  const { goals, resolve, title, titles } = ownDuelist;
   return {
     title: "GOALS",
     note: "Only runs played as your own duelist count.",
@@ -264,19 +267,19 @@ function goalsScreen({ content, ownDuelist }) {
         title: `Goals  ·  ${goals.filter(({ value, target }) => value >= target).length} of ${goals.length}`,
         tasks: goals.map(({ text, kind, reward, value, target }) => ({
           text,
-          reward: REWARDS[kind](content, reward),
+          reward: REWARDS[kind](reward),
           value,
           target,
         })),
       },
-      ...(earned.length
+      ...(titles.length
         ? [
             {
               title: "Your titles  ·  tap one to wear it",
-              items: earned.map(({ reward }) =>
-                wordItem(reward, {
-                  chosen: reward === title,
-                  send: change({ title: reward }),
+              items: titles.map((name) =>
+                wordItem(name, {
+                  chosen: name === title,
+                  send: change({ title: name }),
                 }),
               ),
             },

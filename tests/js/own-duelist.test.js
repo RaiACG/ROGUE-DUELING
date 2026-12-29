@@ -18,16 +18,23 @@ const state = (own) => ({
     ],
     playable: [0, 1],
     pictures: "user://duelists/",
-    artifacts: { duelists_resolve: ["Duelist's Resolve", 0, ""] },
+    artifacts: {
+      duelists_resolve: ["Duelist's Resolve", 0, ""],
+      eye: ["Millennium Eye", 100, ""],
+      almighty: ["Almighty", 90, ""],
+      buckler: ["Millennium Shield", 60, ""],
+    },
   },
   profile: { own_duelist: { active: 0, builds: [own ?? {}] } },
   ownDuelist: {
     slots: 6,
-    relics: [],
+    mostCopies: 3,
+    relics: ["almighty", "buckler", "eye"],
     goals: [
       { text: "Win", kind: "title", reward: "The Swift", value: 1, target: 1 },
     ],
     title: "The Swift",
+    titles: ["The Swift"],
     mostBuilds: 8,
     resolve: { wins: 1, steps: [{ text: "Swap", needs: 0 }] },
   },
@@ -56,8 +63,20 @@ test("no seventh card", () => {
     ownPage("own-cards", state({ cards }), chosen).sections[1].items.filter(
       ({ send }) => send,
     ).length;
-  expect(found([1, 2])).toBe(5);
+  expect(found([1, 2])).toBe(7);
   expect(found([1, 2, 3, 4, 5, 6])).toBe(0);
+});
+
+test("three copies of a card, taken back one by one", () => {
+  const sections = (cards) =>
+    ownPage("own-cards", state({ cards }), chosen).sections;
+  const [own, found] = sections([1, 1, 2]);
+  expect(found.items[0]).toMatchObject({
+    owned: 2,
+    send: ["own-duelist", { cards: [1, 1, 2, 1] }],
+  });
+  expect(own.items[0].send[1]).toEqual({ cards: [1, 2] });
+  expect(sections([1, 1, 1])[1].items[0].send).toBeUndefined();
 });
 
 test("the look is a duelist's, a downloaded one's or the player's picture", () => {
@@ -69,6 +88,17 @@ test("the look is a duelist's, a downloaded one's or the player's picture", () =
   expect(look("dm01.png")).toBe("dm01.png");
   expect(look("rd-gx/1.webp")).toBe("user://duelists/rd-gx/1.webp");
   expect(look("user://looks/1.jpg")).toBe("user://looks/1.jpg");
+});
+
+test("the relics stand from A to Z", () => {
+  const { sections } = ownPage("own-relic", state(), chosen);
+  expect(
+    sections.map(({ title, items }) => [title, items.map(({ id }) => id)]),
+  ).toEqual([
+    [undefined, ["random"]],
+    ["A", ["almighty"]],
+    ["M", ["eye", "buckler"]],
+  ]);
 });
 
 test("a name of the build, and a page for each part", () => {

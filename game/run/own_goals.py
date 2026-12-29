@@ -1,9 +1,10 @@
-"""Goals for the player's own duelist (own_duelist.py): each one reached gives a place for one more first card, a relic to
-start with, or a title (user, 2026-12-26).
+"""Goals for the player's own duelist (own_duelist.py): each one reached gives a place for one more first card or a
+title (user, 2026-12-26).
 
 The profile's own_duelist["goals"] is {goal id: how far the player is}. What counts within one run is in run["own_goals"].
 """
 
+from collections import Counter
 from typing import NamedTuple
 
 import rival
@@ -12,15 +13,15 @@ from game_types import Run
 
 SWIFT_TURNS = 5
 TYPE_TRAP = 0x4
-SLOT, RELIC, TITLE = "slot", "relic", "title"
+SLOT, TITLE = "slot", "title"
 
 
 class Goal(NamedTuple):
     id: str
     text: str
     target: int
-    kind: str  # of the reward: SLOT, RELIC or TITLE
-    reward: str = ""  # the relic's key or the title
+    kind: str  # of the reward: SLOT or TITLE
+    reward: str = ""  # the title
 
 
 GOALS = (
@@ -30,17 +31,17 @@ GOALS = (
         "no_traps",
         "Win a run without a Trap in your Deck",
         1,
-        RELIC,
-        "stopped_hourglass",
+        TITLE,
+        "The Trapless",
     ),
     Goal(
         "untouched",
         "Beat 3 bosses in a row in one run without losing LP",
         3,
-        RELIC,
-        "border_toll",
+        TITLE,
+        "The Untouched",
     ),
-    Goal("further", "Begin a second loop", 1, RELIC, "collectors_pride"),
+    Goal("further", "Begin a second loop", 1, TITLE, "The Endless"),
     Goal(
         "faithful",
         "Win a run with all your first cards in your Deck",
@@ -111,7 +112,7 @@ def run_won(own, run: Run) -> None:
     if not run.get("own_goals", {}).get("traps", True):
         _advance(own, "no_traps")
     deck = [run["pool"][at] for at in run["selected"]]
-    if set(run.get("guaranteed") or [None]) <= set(deck):
+    if Counter(run.get("guaranteed") or [None]) <= Counter(deck):
         _advance(own, "faithful")
 
 

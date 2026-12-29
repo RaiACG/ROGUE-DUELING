@@ -1,5 +1,5 @@
 """The trophy wall (user, 2026-12-26): the first win against each boss puts their trophy up, and every few trophies give the
-player's own duelist (own_duelist.py) one more relic to start with.
+player's own duelist (own_duelist.py) one more title.
 
 The profile's "trophies" is a list of bosses (rival.identity), the first one beaten first.
 """
@@ -9,13 +9,13 @@ import run_timeline
 from game_types import Run
 
 STEP = 5
-# One for every STEP trophies, in this order: relics no duelist starts with.
-RELICS = (
-    "guardian_angel",
-    "heart_of_the_cards",
-    "rod_of_command",
-    "stolen_soul",
-    "fallen_star",
+# One for every STEP trophies, in this order.
+TITLES = (
+    "Boss Hunter",
+    "Boss Breaker",
+    "Giant Slayer",
+    "Champion of Bosses",
+    "King of Games",
 )
 
 
@@ -52,9 +52,9 @@ def beat(profile, run: Run) -> None:
         won.append(who)
 
 
-def relics(profile):
-    """The relics the trophies gave so far."""
-    return RELICS[: len(of(profile)) // STEP]
+def titles(profile):
+    """The titles the trophies gave so far."""
+    return TITLES[: len(of(profile)) // STEP]
 
 
 def bosses():
@@ -77,14 +77,14 @@ def bosses():
 
 
 def view(profile):
-    """What the records page shows: which bosses there are, who was beaten, and the relics with the trophies they take."""
+    """What the records page shows: which bosses there are, who was beaten, and the titles with the trophies they take."""
     won = of(profile)
     every = bosses()
     others = [i for i in map(rival.number, won) if i is not None and i not in every]
     return dict(
         bosses=[dict(id=i, beaten=rival.identity(i) in won) for i in [*every, *others]],
-        relics=[
-            dict(id=key, needs=STEP * at) for at, key in enumerate(RELICS, start=1)
+        titles=[
+            dict(name=name, needs=STEP * at) for at, name in enumerate(TITLES, start=1)
         ],
         count=len(won),
     )
