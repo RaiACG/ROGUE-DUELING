@@ -1,7 +1,7 @@
 # ROGUE DUELING
 
-**Duel, draft, and build a legend.** ROGUE DUELING is a single-player Yu-Gi-Oh! game for the iPhone, with a full
-roguelike campaign, free duels with more than 14,000 cards, and a duel field where every summon is an event.
+**Duel, draft, and build a legend.** ROGUE DUELING is a single-player Yu-Gi-Oh! game for the iPhone and the PC, with
+a full roguelike campaign, free duels with more than 14,000 cards, and a duel field where every summon is an event.
 
 ## The game
 
@@ -18,16 +18,20 @@ roguelike campaign, free duels with more than 14,000 cards, and a duel field whe
 
 ## Get it
 
-Download `ROGUE-DUELING.ipa` from the newest entry under [Releases](../../releases) and install it with SideStore or
-LiveContainer. It is laid out for iPhone Duo, inside and outside. The first start needs the internet: card
-pictures are downloaded once and then stay on the phone.
+- **iPhone:** download `ROGUE-DUELING.ipa` from the newest "ios" entry under [Releases](../../releases) and install it
+  with SideStore or LiveContainer. It is laid out for iPhone Duo, inside and outside.
+- **PC (64-bit Windows):** download `ROGUE-DUELING-PC.zip` from the newest "pc" entry, unzip it and start
+  `ROGUE-DUELING.exe`. It fits every display, ultrawide ones too. Esc goes back, F11 switches to full screen.
+
+Each keeps a save of its own. The first start needs the internet: card pictures are downloaded once and then stay on
+the device.
 
 ## Behind the scenes
 
 The table is drawn by Godot. The rules run on the Project Ignis engine, and the campaign is written in Python.
 
 - [docs/DEVELOPING.md](docs/DEVELOPING.md): the folder map, and how to run, test and build everything
-- [android/godot/README.md](android/godot/README.md): the iPhone app, script by script
+- [android/godot/README.md](android/godot/README.md): the app for iPhone and PC, script by script
 - [docs/modding/README.md](docs/modding/README.md): making mods for the campaign
 
 ## Rights
