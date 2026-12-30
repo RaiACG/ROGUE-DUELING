@@ -20,6 +20,8 @@ const vec3 VIOLET = vec3(0.3, 0.06, 0.55);
 const vec3 BOLT = vec3(1.0, 0.78, 0.85);
 const float MONSTER_SIZE = 1.28; // of the display's shorter side
 const vec2 MONSTER_LIFT = vec2(0.0, 0.1);
+const float WIDE_VIEW = 1.5; // on a wider display, by its height, there is room for all of it
+const float WHOLE_MONSTER = 1.0;
 const float SOFT = 2.5; // level of detail: smoke has no grain
 const float EMBERS = 13.0; // to the display's shorter side
 
@@ -52,7 +54,8 @@ void fragment() {
 	float glow = exp(-far * 3.2);
 	color += FLAME * glow * (0.25 + 0.6 * lit) + mix(VIOLET, FLAME, lit) * smoothstep(0.25, 0.8, beams) * exp(-far * 1.3) * (0.25 + lit);
 	// The monster: a shadow with a burning edge at first, then itself.
-	vec2 inside = (at + MONSTER_LIFT) / MONSTER_SIZE + 0.5;
+	bool wide = size.x > size.y * WIDE_VIEW;
+	vec2 inside = (wide ? at / WHOLE_MONSTER : (at + MONSTER_LIFT) / MONSTER_SIZE) + 0.5;
 	if (has_monster > 0.5 && inside == clamp(inside, vec2(0.0), vec2(1.0))) {
 		vec4 beast = texture(monster, window.xy + inside * window.zw);
 		vec2 border = abs(inside - 0.5) * 2.0;

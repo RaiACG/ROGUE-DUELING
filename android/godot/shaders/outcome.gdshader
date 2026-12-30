@@ -23,6 +23,14 @@ const float SHADE = 0.34; // how far the dark reaches over the artwork, as a sha
 const float BLADE = 5.0; // half the width of the metal edge, in points
 const float DUST_CELL = 58.0;
 const float RAYS = 9.0;
+// On a very wide display all is laid out in its middle, where its buttons are (Desktop.WIDEST), and the artwork passes
+// over into a blur beyond it.
+const float WIDEST = 2.0; // by the height, as below
+const float LARGEST = 1.12;
+const float WHOLE = 0.97; // there the artwork is seen whole, farther from the blade
+const float WHOLE_MIDDLE = 0.82;
+const float BLUR = 6.5;
+const float MELT = 0.2; // the share of the artwork that passes over
 const vec3 INK = vec3(0.012, 0.014, 0.03);
 
 vec2 random(vec2 p) {
@@ -55,32 +63,41 @@ float cracks(vec2 p) {
 void fragment() {
 	bool tall = size.y > size.x;
 	vec2 at = UV * size;
+	vec2 stage = vec2(tall ? size.x : min(size.x, size.y * WIDEST), size.y);
+	bool wide = size.x > stage.x;
+	vec2 place = 0.5 + (UV - 0.5) * size / stage;
 	// The pane's edge: the page before it is ink, where words and buttons stand.
-	float edge = tall ? (EDGE_TALL - UV.y - (UV.x - 0.5) * SLANT) * size.y : (UV.x - EDGE_WIDE + (UV.y - 0.5) * SLANT) * size.x;
+	float edge = tall ? (EDGE_TALL - UV.y - (UV.x - 0.5) * SLANT) * size.y : (place.x - EDGE_WIDE + (UV.y - 0.5) * SLANT) * stage.x;
 	edge -= (1.0 - open) * max(size.x, size.y);
 	// The artwork fills the pane.
-	vec2 middle = tall ? vec2(0.5, mix(CARD_MIDDLE, FIGURE_MIDDLE, cut)) : vec2(0.74, 0.5);
-	float reach = tall ? max(size.x, size.y * 0.62) : max(size.y, size.x * 0.72);
-	vec2 on_art = (UV - middle) * size / reach / (1.04 + 0.03 * sin(TIME * 0.35)) + 0.5;
+	vec2 middle = tall ? vec2(0.5, mix(CARD_MIDDLE, FIGURE_MIDDLE, cut)) : vec2(wide ? WHOLE_MIDDLE : 0.74, 0.5);
+	float reach = tall ? max(size.x, size.y * 0.62) : max(size.y, min(size.x * 0.72, size.y * LARGEST));
+	reach = wide ? size.y * WHOLE : reach;
+	vec2 on_art = (place - middle) * stage / reach / (1.04 + 0.03 * sin(TIME * 0.35)) + 0.5;
 	vec2 spot = window.xy + clamp(on_art, vec2(0.004), vec2(0.996)) * window.zw;
 	vec4 art = texture(picture, spot);
+	if (wide) {
+		vec2 mirrored = 1.0 - abs(1.0 - abs(mod(on_art, 2.0)));
+		vec3 around = textureLod(picture, window.xy + clamp(mirrored, 0.02, 0.98) * window.zw, BLUR).rgb * 0.6;
+		art.rgb = mix(art.rgb, around, smoothstep(0.5 - MELT, 0.5, abs(on_art.x - 0.5)) * (1.0 - cut));
+	}
 	float inside = step(abs(spot.x - 0.5), 0.5) * step(abs(on_art.x - 0.5), 0.5) * step(abs(on_art.y - 0.5), 0.5);
-	vec2 from = (UV - middle) * size / size.y;
-	vec3 stage = tint.rgb * (0.65 * exp(-dot(from, from) * 2.6) + 0.08);
-	vec3 color = mix(art.rgb, mix(stage, art.rgb, art.a * inside), cut);
+	vec2 from = (place - middle) * stage / size.y;
+	vec3 ground = tint.rgb * (0.65 * exp(-dot(from, from) * 2.6) + 0.08);
+	vec3 color = mix(art.rgb, mix(ground, art.rgb, art.a * inside), cut);
 	float grey = dot(color, vec3(0.3, 0.59, 0.11));
 	color = mix(color, mix(vec3(0.03, 0.04, 0.09), vec3(0.62, 0.68, 0.85), grey), lost * 0.82);
 	color += (tint.rgb * 0.5 + vec3(0.4)) * speed_lines(from) * (1.0 - lost) * 0.35;
 	float crack = cracks(from * 2.6 + 4.0) * lost * smoothstep(0.1, 0.9, length(from) + 0.25);
 	color += crack * vec3(0.35, 0.42, 0.6);
 	// The dark flows in from the edge like smoke.
-	float reached = edge / (SHADE * max(size.x, size.y));
+	float reached = edge / (SHADE * max(stage.x, stage.y));
 	float smoke = clouds(vec3(at / size.y * 3.2, TIME * 0.09)) * 0.7 + clouds(vec3(at / size.y * 8.0, TIME * 0.16)) * 0.3;
 	color *= mix(1.0, smoothstep(0.0, 1.0, reached + (smoke - 0.5) * 1.1), smoothstep(1.4, 0.7, reached));
 	color += tint.rgb * exp(-max(reached, 0.0) * 5.5) * smoke * 0.4;
 	color *= 1.0 - 0.35 * smoothstep(0.35, 0.95, length((UV - 0.5) * vec2(1.0, 0.9)));
 	// The page: ink with the light of the words' colour.
-	vec2 words = (UV - (tall ? vec2(0.5, 0.53) : vec2(0.24, 0.3))) * size / size.y;
+	vec2 words = (place - (tall ? vec2(0.5, 0.53) : vec2(0.24, 0.3))) * stage / size.y;
 	float turn = atan(words.y, words.x) / TAU;
 	float rays = pow(0.5 + 0.5 * sin(turn * TAU * RAYS + TIME * 0.12) * sin(turn * TAU * (RAYS - 4.0) - TIME * 0.07), 2.0);
 	float halo = exp(-dot(words, words) * 5.0);

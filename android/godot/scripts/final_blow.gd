@@ -5,6 +5,7 @@ extends Control
 
 const WORDS := "FINAL BLOW   ·   "
 const WIDTH := 0.055 # of the display's longer side
+const LONGEST := 1.46 # by the shorter one: a longer display makes it no wider
 const LETTERS := 0.5 # of that width, as everything below
 const MIDDLE := 0.42 # of the words
 const LINE := 0.86
@@ -48,7 +49,7 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-	var wide := maxf(size.x, size.y) * WIDTH
+	var wide := minf(maxf(size.x, size.y), minf(size.x, size.y) * LONGEST) * WIDTH
 	_draw_side(wide * (_shown - 1.0), PI / 2, wide)
 	_draw_side(size.x - wide * (_shown - 1.0), -PI / 2, wide)
 

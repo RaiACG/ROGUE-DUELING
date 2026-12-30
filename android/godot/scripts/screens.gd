@@ -56,6 +56,9 @@ const DECK_BUTTON := Vector2(124, 46)
 const SHORT_DECK_BUTTON := Vector2(74, 46)
 const PASTED_TITLE := "Shared Deck"
 const FIRST_FOE := "dark-magician"
+## On a wider display than this, by its height, the monster behind the title is seen whole: so much larger than it is high.
+const WIDE_VIEW := 1.5
+const WHOLE_MONSTER := 1.12
 ## Where the logo stands (share of the height), how many of its letters fill the display and how large they may be.
 const LOGO_SHARE := 0.7
 const LOGO_LETTERS := 5.6
@@ -294,7 +297,7 @@ func title() -> void:
 
 ## Where the monster stands behind the title: in the middle, larger than the display.
 static func title_spot(view: Vector2) -> Rect2:
-	var side := maxf(view.x * 1.05, view.y * 0.95)
+	var side := maxf(view.x * 1.05, view.y * 0.95) if view.x < view.y * WIDE_VIEW else view.y * WHOLE_MONSTER
 	return Rect2(Vector2(view.x - side, (view.y - side) * 0.3) / Vector2(2, 1), Vector2.ONE * side)
 
 

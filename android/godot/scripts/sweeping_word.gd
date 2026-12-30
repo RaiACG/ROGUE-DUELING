@@ -3,6 +3,7 @@ extends Label
 ## Words of polished metal, larger than life, that shoot across the display, slow down in its middle and shoot out again: DIRECT ATTACK.
 
 const LETTERS := 0.115 # of the display's width
+const WIDEST := 1.46 # a wider display, by its height, makes them no larger
 const FILL := 0.84 # the most of that width that the words take
 const REFERENCE := 100
 const PLACE := 0.52 # of their middle, as a share of its height
@@ -19,7 +20,7 @@ func play(hud: Hud, words: String, color: Color, side: float) -> void:
 	var view := get_parent_control().size
 	var font := Hud.grand_font()
 	var wide := font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, REFERENCE).x / REFERENCE
-	var letters := int(view.x * minf(LETTERS, FILL / wide))
+	var letters := int(minf(view.x, view.y * WIDEST) * minf(LETTERS, FILL / wide))
 	text = words
 	mouse_filter = MOUSE_FILTER_IGNORE
 	add_theme_font_override("font", font)
