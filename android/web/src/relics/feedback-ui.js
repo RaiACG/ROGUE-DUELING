@@ -23,37 +23,6 @@ export const ritualScarCount = (run) =>
   (run?.ritual_scar_count || 0) + liveRitualSummons;
 // Name Changer's archetypes (one per copy): monsters count as them for archetype relics, as in the duel (Nistua,
 // 2026-11-26: Harpie Lady Sisters' Nest showed no boost on Name Changer "Harpie" monsters).
-// Relic Seal (user, Discord 2026-11-26): below Challenge Level 2 it negates half of your relics, rounded up; from Level 2 on,
-// all of them. The same pick as approved_relics.seal_pick: relic indices ordered by an FNV-1a hash of the run start, loop,
-// round and index, so the screen marks exactly the relics the Duel negates.
-// FNV-1a hash of a text, as used by seal_pick in Python; the two must stay the same
-function sealHash(text) {
-  let hash = 0x811c9dc5;
-  for (let i = 0; i < text.length; i++)
-    hash = Math.imul(hash ^ text.charCodeAt(i), 0x01000193) >>> 0;
-  return hash;
-}
-// Indices of the relics Relic Seal negates this duel.
-export function sealPick(run) {
-  const count = (run?.artifacts || []).length,
-    all = [...Array(count).keys()];
-  if ((run?.challenge_level || 0) >= 2) return all;
-  const start = Math.trunc(Number(run?.started_at) || 0);
-  return all
-    .map((i) => [
-      sealHash(`seal:${start}:${run.loop || 0}:${run.round || 0}:${i}`),
-      i,
-    ])
-    .sort((a, b) => a[0] - b[0] || a[1] - b[1])
-    .slice(0, Math.ceil(count / 2))
-    .map((pair) => pair[1])
-    .sort((a, b) => a - b);
-}
-// The run's relics that are not negated by Relic Seal.
-export function unsealedArtifacts(run) {
-  const sealed = new Set(sealPick(run));
-  return (run?.artifacts || []).filter((_, i) => !sealed.has(i));
-}
 // Archetype ids chosen with Name Changer, one per copy owned
 export const nameChanges = (run) =>
   new Set(
@@ -192,8 +161,8 @@ export function statOrder(indices, pool, lookup, run, info, stat) {
 }
 // Everything deckStats reads from the run besides the card, for the deck editors' cached orders (Onre64, Discord
 // 2026-11-27: sorted by ATK, the Collection showed 4000 … 1400 and then 3700, 3400 …). The caches keyed only the number
-// of relics and misprints, so swapping a relic, Magic Mirror's copy, DNA Rewrite's Type, Name Changer's archetype, the
-// Relic Seal pick (it changes every Duel), Ritual Scar's count or a misprint's values left the order on the old stats
+// of relics and misprints, so swapping a relic, Magic Mirror's copy, DNA Rewrite's Type, Name Changer's archetype,
+// Ritual Scar's count or a misprint's values left the order on the old stats
 // while the tiles showed the new ones. A short string; the misprints' fingerprint is worked out once per card_mods object.
 const modPrints = new WeakMap();
 // Short fingerprint (count and hash) of the misprint data, for cache keys
@@ -318,15 +287,9 @@ export function misprintBadges(card, run, index) {
 
 // Boss curses in the deck editor (Nori, Discord 2026-11-20): when the next duel is a boss whose curses are already known
 // (boss_preview.py keeps them in run.next_boss, the ones the boss screen shows), the curses that change your monsters'
-// ATK/DEF or seal your relics count in the shown stats, so a deck can be built against that boss. Solo only: Tag offers
+// ATK/DEF count in the shown stats, so a deck can be built against that boss. Solo only: Tag offers
 // several bosses. Not during the duel itself, where LVL 6 already lists the boss's curse with the permanent ones.
-export const STAT_CURSES = [
-  "frailty",
-  "hunger",
-  "brittle",
-  "mirror_stats",
-  "relic_seal",
-];
+export const STAT_CURSES = ["frailty", "hunger", "brittle", "mirror_stats"];
 // The next boss's known curses that change shown stats, or [] when they do not apply (see above).
 export function bossStatCurses(run) {
   const plan = run?.next_boss,
@@ -375,9 +338,7 @@ export function deckStats(card, run, index, info) {
       ...bossStatCurses(run),
     ],
     curses = (key) => sticky.filter((curse) => curse === key).length;
-  const usable = curses("relic_seal")
-      ? unsealedArtifacts(run)
-      : run.artifacts || [],
+  const usable = run.artifacts || [],
     swords = withCopycat(run, usable).filter(
       (key) =>
         key === "sword_and_shield" ||

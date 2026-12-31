@@ -566,18 +566,12 @@ dialog:has(> .relic-card) > .modal-head {
     transparent
   );
 }
-/* Status line (negated relics are dimmed), price, effect text (benefit, drawback) and extra notes. */
+/* Status line, price, effect text (benefit, drawback) and extra notes. */
 .relic-card-status {
   font-size: 11px;
   line-height: 1.3;
   letter-spacing: 0.12em;
   color: color-mix(in srgb, #ffffff 70%, #fff);
-}
-.relic-card.negated .relic-card-status {
-  color: #ff9aa5;
-}
-.relic-card.negated .relic-card-art > .relic-artwork {
-  filter: grayscale(1) brightness(0.7);
 }
 .relic-card-price {
   display: inline-flex;
@@ -705,9 +699,6 @@ dialog:has(.relic-ledger) {
   box-shadow:
     0 0 0 2px var(--ui-accent),
     0 0 10px rgba(var(--ui-accent-rgb), 0.4);
-}
-.relic-icon-grid > button.negated > .relic-artwork {
-  filter: grayscale(1) brightness(0.7);
 }
 .relic-icon-grid > button > .relic-artwork {
   width: 100%;

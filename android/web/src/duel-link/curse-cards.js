@@ -1,7 +1,6 @@
 // The card whose artwork stands for each boss curse on the Godot screens, as relic-cards.js does for relics. None of these
 // shows a relic too.
 export const CURSE_CARDS = {
-  relic_seal: 17874674, // Seal of Wickedness
   frailty: 55713623, // Shrink
   tax: 47233801, // Dark Snake Syndrome
   mercy: 53239672, // Spirit Barrier

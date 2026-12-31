@@ -1442,41 +1442,6 @@ def mirror_view(run: Run):
     )
 
 
-def _seal_hash(text):
-    """32-bit FNV-1a hash; feedback-ui.js sealPick must compute the same value."""
-    h = 0x811C9DC5
-    for b in text.encode("utf8"):
-        h = ((h ^ b) * 0x01000193) & 0xFFFFFFFF
-    return h
-
-
-RELIC_SEAL_ALL_LEVEL = 2  # from this Challenge Level, Relic Seal seals every relic
-
-
-def seal_pick(run: Run):
-    """Relic Seal (user, Discord 2026-11-26): below Challenge Level 2 it seals half of the relics, rounded up; from Level 2 on,
-    all of them. The half is the same all Duel long and the client works it out the same way (feedback-ui.js sealPick):
-    relic indices ordered by an FNV-1a hash of the run start, loop, round and index. Returns indices into artifacts.
-    """
-    relic_count = len(run.get("artifacts", []))
-    if run.get("challenge_level", 0) >= RELIC_SEAL_ALL_LEVEL:
-        return list(range(relic_count))
-    start = int(run.get("started_at") or 0)
-    order = sorted(
-        range(relic_count),
-        key=lambda i: (
-            _seal_hash(f"seal:{start}:{run.get('loop', 0)}:{run.get('round', 0)}:{i}"),
-            i,
-        ),
-    )
-    return sorted(order[: (relic_count + 1) // 2])
-
-
-def sealed_relics(run: Run):
-    """Indices of the relics Relic Seal negates in this Duel (none without the curse)."""
-    return seal_pick(run) if "relic_seal" in run.get("curses", []) else []
-
-
 def duel_run(run: Run):
     """A duel-only view; never remove owned relics from the saved campaign."""
     if run.get("challenge_level") == -1:
@@ -1489,29 +1454,4 @@ def duel_run(run: Run):
             duel_modifications=[],
             relics_suppressed=True,
         )
-    # Already a duel view: sealing it again would negate half of the kept half (flag e6e28a56, Dec 23: passives.script
-    # passed its sealed run to ai_modifiers, so the client's stat forecasts left out relics the core still applied).
-    if "relic_seal" not in run.get("curses", []) or run.get("relics_sealed"):
-        return run
-    relics = run.get("artifacts", [])
-    sealed = set(sealed_relics(run))
-    if len(sealed) < len(relics):
-        kept = [key for i, key in enumerate(relics) if i not in sealed]
-        # Copycat Mirror (relics_dec10_b) keeps its copy like Magic Mirror.
-        return dict(
-            run,
-            relics_sealed=True,
-            artifacts=kept,
-            mirror_copy=(
-                run.get("mirror_copy")
-                if {"magic_mirror", "copycat_mirror"} & set(kept)
-                else None
-            ),
-        )
-    return dict(
-        run,
-        artifacts=[],
-        mirror_copy=None,
-        duel_modifications=[],
-        relics_suppressed=True,
-    )
+    return run

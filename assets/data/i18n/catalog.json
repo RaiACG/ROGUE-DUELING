@@ -15523,7 +15523,7 @@
  },
  {
   "group": "relic",
-  "en": "If curses are active, 1 random curse is disabled until the end of the Duel. \"Relic Seal\" stops this.",
+  "en": "If curses are active, 1 random curse is disabled until the end of the Duel.",
   "kind": "exact",
   "ctx": "relic effect (protection_charm)"
  },

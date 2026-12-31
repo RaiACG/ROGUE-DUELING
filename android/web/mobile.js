@@ -171,7 +171,6 @@ import {
 import {
   setLiveRitualSummons,
   ritualScarCount,
-  unsealedArtifacts,
 } from "./src/relics/feedback-ui.js";
 import {
   frameLevelName,
@@ -4003,10 +4002,7 @@ function activeEffects(live, player, loc) {
   try {
     const smart = smartContext(engine, player, L),
       target = { ...live, controller: player, location: loc },
-      negated = player === 0 && relicNegated(),
-      computed = negated
-        ? { relics: [], curses: [] }
-        : smart.statSources(target, player),
+      computed = smart.statSources(target, player),
       base = card(live.code);
     // Mod relics' and curses' Lua stat effects on a field monster, as the core applies them (engine.js relicStats; a modder's
     // request, 2026-12-14: a Lua relic's +400 ATK showed no icon). Asked only here, when the window is drawn.
@@ -4019,7 +4015,7 @@ function activeEffects(live, player, loc) {
     // monster and replaces the table's (smart_policy.statSources): game relics the table leaves out are credited too.
     const relics = mergeStatSources(
         computed.relics,
-        negated ? [] : fromLua.filter((x) => !cursed(x)),
+        fromLua.filter((x) => !cursed(x)),
         { replace: true },
       ),
       curses = mergeStatSources(
@@ -4126,10 +4122,7 @@ function summonedStats(live, seq) {
               .filter(
                 (x) =>
                   x.key.startsWith("curse:") ||
-                  (!relicNegated() &&
-                    !relicTableKinds().has(
-                      content.artifactInfo[x.key]?.effect,
-                    )),
+                  !relicTableKinds().has(content.artifactInfo[x.key]?.effect),
               )
           : [],
       last = (f) => lua.reduce((y, x) => x[f] ?? y, null),
@@ -11657,8 +11650,7 @@ function drawPendingAttack() {
 // Your hand size limit, as the Duel sets it (relic_hand_limit and hand_limiter in approved_relic_effects.py): Starving
 // Library 3, each Deep Pockets +3, Divine Archive +2, Mass Grave and Empty-Hand Pact -2, Crowded Crypt -4, then each
 // Hand Limiter curse -2 (-3 from LVL 2); none on turn 1 when the opponent goes first. Tag duels keep the rule's 6.
-// Relic Seal turns the relics off for the Duel, so their limits too (flag 466202c7, 2026-11-08). A face-up Infinite Cards
-// on either field removes every limit, the relics' and curses' too (player_rule in approved_relic_effects.py).
+// A face-up Infinite Cards on either field removes every limit, the relics' and curses' too (player_rule in approved_relic_effects.py).
 function handSizeLimit(board) {
   if (
     board.players.some((player) =>
@@ -11672,12 +11664,7 @@ function handSizeLimit(board) {
   const run = state.run;
   if (snapshot?.tag || !run) return 6;
   if (run.first_player === 1 && board.turn === 1) return 99;
-  const usable =
-    run.challenge_level === -1
-      ? []
-      : run.curses?.includes("relic_seal")
-        ? unsealedArtifacts(run)
-        : run.artifacts || [];
+  const usable = run.challenge_level === -1 ? [] : run.artifacts || [];
   // Copies of a relic that count; a Magic Mirror or Copycat Mirror copying it adds one.
   const copies = (key) =>
     usable.filter((x) => x === key).length +
@@ -20646,19 +20633,6 @@ async function inspectPack(pid, filter = "") {
   }
 }
 
-// With an id: that relic has no copy left working under Relic Seal. Without: every relic is negated (Level 2+, or one relic).
-function relicNegated(id) {
-  if (screen !== "duel" || !state.run?.curses?.includes("relic_seal"))
-    return false;
-  const left = unsealedArtifacts(state.run);
-  return id == null ? !left.length : !left.includes(id);
-}
-// True in a duel when Relic Seal is active and only some relics are negated.
-const relicSealPartial = () =>
-  screen === "duel" &&
-  !!state.run?.curses?.includes("relic_seal") &&
-  !relicNegated();
-
 // Once-per-Duel relics (user 2026-11-24, after Hoshigan on Discord: Boss Monster gave no sign): the first time one acts
 // in a Duel its art shows big over the board (like a relic's own prompt) and its relic bar icon greys out until the Duel
 // ends. Per engine.presentationDuel, since solo play reuses one MobileDuel.
@@ -20711,8 +20685,8 @@ function relicIndicatorMarkup() {
   const usable = relicsUsableNow();
   return `<div class="active-relic-strip" aria-label="Run relics">${ownedRelics()
     .map((id) => {
-      const live = usable.has(id) && !relicNegated(id) && !relicUsed(id);
-      return `<button data-do="relic-detail" data-relic="${id}" class="${relicNegated(id) ? "negated" : ""}${relicUsed(id) ? " used" : ""}${live ? " usable" : ""}"${live ? ' title="Can be activated now"' : ""} aria-label="${esc(content.artifacts[id]?.[0])}: ${relicNegated(id) ? "Negated this duel. " : ""}${relicUsed(id) ? "Used this duel. " : ""}${live ? `${esc(tr("Can be activated now"))}. ` : ""}${esc(content.artifacts[id]?.[2])}">${relicArtwork(relicImage(content.artifactInfo[id].art))}${relicCountBadge(id)}${live ? '<span class="relic-usable-badge" aria-hidden="true"></span>' : ""}</button>`;
+      const live = usable.has(id) && !relicUsed(id);
+      return `<button data-do="relic-detail" data-relic="${id}" class="${relicUsed(id) ? " used" : ""}${live ? " usable" : ""}"${live ? ' title="Can be activated now"' : ""} aria-label="${esc(content.artifacts[id]?.[0])}: ${relicUsed(id) ? "Used this duel. " : ""}${live ? `${esc(tr("Can be activated now"))}. ` : ""}${esc(content.artifacts[id]?.[2])}">${relicArtwork(relicImage(content.artifactInfo[id].art))}${relicCountBadge(id)}${live ? '<span class="relic-usable-badge" aria-hidden="true"></span>' : ""}</button>`;
     })
     .join("")}</div>`;
 }
@@ -20778,8 +20752,6 @@ function ownedRelicCard(id, allowSell = true) {
     coins = Math.floor((content.artifacts[id]?.[1] || 0) / 2);
   return relicCard(content, id, {
     count: relicCopies(id),
-    negated: relicNegated(id),
-    status: relicNegated(id) ? "NEGATED THIS DUEL" : "",
     extra:
       fusionMaterialMarkup(id) +
       (id === "cursed_ominous_clock" ? clockStatus() : "") +
@@ -20809,10 +20781,10 @@ function relicLedgerMarkup(
             curseDescription(content, key, run.challenge_level),
           )
         : [],
-    intro: `Permanent run relics · ${relicNegated() ? "Relic Seal negates all duel effects until this duel ends." : relicSealPartial() ? "Relic Seal negates half of your relics until this duel ends." : "Effects apply when their listed conditions are met."}`,
+    intro:
+      "Permanent run relics · Effects apply when their listed conditions are met.",
     cards: (id) => ownedRelicCard(id, allowSell),
     counts: relicCopies,
-    negated: relicNegated(),
     level: state.run ? (run.challenge_level ?? 0) : null,
     pick,
   });
@@ -20839,7 +20811,7 @@ function liveCardDetails(code) {
       const available =
         attacking && engine.pending.attacks?.some((x) => x.sequence === i);
       rows.push(
-        `<p class="live-stats">${player ? "Opponent" : "Your"} zone ${i + 1}: ATK ${statText(monster.attack)} (${signedStatText(delta)}) · DEF ${statText(monster.defense)} (${signedStatText(defenseDelta)}) versus printed stats.${monster.position & 12 ? " <span>Defense Position.</span>" : ""}${attacking ? (available ? " <span>Attack available.</span>" : " <span>Cannot declare an attack right now.</span>") : ""}${engine.battleProtected?.[1 - player] ? " <span>Opposing monsters and LP are protected by Waboku this turn.</span>" : ""}${player === 0 && relicNegated() ? " <span>Relic bonuses and penalties are negated.</span>" : ""}</p>`,
+        `<p class="live-stats">${player ? "Opponent" : "Your"} zone ${i + 1}: ATK ${statText(monster.attack)} (${signedStatText(delta)}) · DEF ${statText(monster.defense)} (${signedStatText(defenseDelta)}) versus printed stats.${monster.position & 12 ? " <span>Defense Position.</span>" : ""}${attacking ? (available ? " <span>Attack available.</span>" : " <span>Cannot declare an attack right now.</span>") : ""}${engine.battleProtected?.[1 - player] ? " <span>Opposing monsters and LP are protected by Waboku this turn.</span>" : ""}</p>`,
       );
     });
   return rows.join("");
@@ -23260,7 +23232,7 @@ installMouseDetails(
         a = content.artifacts[key];
       if (!a) return null;
       const enemy = !!el.dataset.enemyRelic;
-      return `<h3>${enemy ? "Opponent relic: " : ""}${esc(a[0])}</h3>${!enemy && relicNegated(key) ? "<p>Negated this duel.</p>" : ""}<p>${esc(a[2])}</p>`;
+      return `<h3>${enemy ? "Opponent relic: " : ""}${esc(a[0])}</h3><p>${esc(a[2])}</p>`;
     }
 
     if (el.dataset.curse) {

@@ -402,7 +402,7 @@ Conditions (`when`) are `{"k": "<condition>", ...}`. Every condition also takes 
   Graveyard.
 - `in_hand` (`card`): that card is in the CPU's own hand (never the opponent's). With `keep` and `"not": true` it holds
   cards back while another card waits to be played: `{"keep": true, "when": [{"k": "in_hand", "card": 201100006,
-  "not": true}]}` keeps a monster in the hand while card 201100006, which needs an empty field, is still there.
+"not": true}]}` keeps a monster in the hand while card 201100006, which needs an empty field, is still there.
 - `their_chain`: the card or effect the CPU would answer (the last link of the Chain) is the opponent's. For a card that
   negates "a card effect that targets it" with no word on whose: without this condition it also negates the CPU's own
   Equip Spells and other effects.
@@ -1214,7 +1214,7 @@ Curses come with boss duels. A mod adds curses to the same pool, changes the gam
       ]
     }
   },
-  "remove": ["relic_seal"]
+  "remove": ["time_limit"]
 }
 ```
 
@@ -1737,7 +1737,7 @@ A level can also change which curses bosses bring:
       "curses": {
         "add": ["heavy_chains"],
         "remove": ["frailty"],
-        "forced": ["relic_seal"]
+        "forced": ["time_limit"]
       }
     }
   }
@@ -2280,19 +2280,29 @@ see the normal summon. In the Mod Maker: Looks & sound › Summon animations.
   the game's.
 
   ```js
-  api.winAnimation({ id: "blight", play: async (stage, ctx) => {
-    for (const [i, card] of ctx.cards.entries()) {
-      const img = ctx.image(card.picture);
-      img.style.cssText = `position:absolute;left:${10 + i * 16}%;top:30%;width:14%`;
-      stage.append(img);
-      ctx.animate(img, [{ opacity: 0, transform: "scale(.6)" }, { opacity: 1, transform: "none" }],
-        { duration: 500, delay: i * 150 });
-    }
-    await ctx.wait(1500 + ctx.cards.length * 150);
-    ctx.showResult();
-    await ctx.wait(1500);
-  } });
+  api.winAnimation({
+    id: "blight",
+    play: async (stage, ctx) => {
+      for (const [i, card] of ctx.cards.entries()) {
+        const img = ctx.image(card.picture);
+        img.style.cssText = `position:absolute;left:${10 + i * 16}%;top:30%;width:14%`;
+        stage.append(img);
+        ctx.animate(
+          img,
+          [
+            { opacity: 0, transform: "scale(.6)" },
+            { opacity: 1, transform: "none" },
+          ],
+          { duration: 500, delay: i * 150 },
+        );
+      }
+      await ctx.wait(1500 + ctx.cards.length * 150);
+      ctx.showResult();
+      await ctx.wait(1500);
+    },
+  });
   ```
+
 - `code/deck-builder.js`: the deck builder screen ("Build your deck").
   `export default function (db) {...}` runs once at start and gets only `db`, nothing else of the game:
   - `db.addButton({id, label, title, onClick(ctx)})`: a button in the filter row.

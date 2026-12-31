@@ -253,7 +253,7 @@ def install(artifact) -> None:
         "protection_charm",
         "Protection Charm",
         120,
-        'If curses are active, 1 random curse is disabled until the end of the Duel. "Relic Seal" stops this.',
+        "If curses are active, 1 random curse is disabled until the end of the Duel.",
         "Hallowed Life Barrier",
         "protection_charm",
         0,

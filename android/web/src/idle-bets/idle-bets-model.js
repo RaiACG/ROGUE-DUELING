@@ -2807,7 +2807,6 @@ export const MOD_COPIES = 3;
 export const copies = (list, key) =>
   (list || []).filter((entry) => entry === key).length;
 export const CURSE_ONCE = new Set([
-  "relic_seal",
   "mirror_stats",
   "effect_reverser",
   "shield_breaker",

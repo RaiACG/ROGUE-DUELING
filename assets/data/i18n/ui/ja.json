@@ -1365,7 +1365,7 @@
  "IN PROGRESS": "進行中",
  "IT’S TIME TO DUEL": "デュエルの時間だ",
  "If a monster you control attacks a Defense Position monster, inflict piercing battle damage.": "自分フィールドのモンスターが守備表示モンスターを攻撃した場合、その守備力を攻撃力が超えた分だけ相手に戦闘ダメージを与える。",
- "If curses are active, 1 random curse is disabled until the end of the Duel. \"Relic Seal\" stops this.": "呪いが有効な場合、ランダムな呪い１つをデュエル終了時まで無効にする。「レリック封印」がある場合は適用されない。",
+ "If curses are active, 1 random curse is disabled until the end of the Duel.": "呪いが有効な場合、ランダムな呪い１つをデュエル終了時まで無効にする。",
  "If this card is destroyed by a card effect, Special Summon this card during your next Standby Phase. If you Special Summon this card successfully in this way, destroy all Spell and Trap Cards on the field.": "①：このカードがカードの効果で破壊された場合、次の自分スタンバイフェイズにこのカードを特殊召喚する。この方法で特殊召喚に成功した場合、フィールドの魔法・罠カードを全て破壊する。",
  "If this card is sent from the field to the Graveyard: Each player adds 1 Level 3 or lower Normal Monster from their Deck to their hand. Each player who didn't add a monster to their hand must reveal their Deck to their opponent.": "①：このカードがフィールドから墓地へ送られた場合に発動する。お互いのプレイヤーはデッキからレベル３以下の通常モンスター１体を手札に加える。手札に加えなかったプレイヤーは、自身のデッキを相手に見せなければならない。",
  "If you disconnect, reopen Ultimate Collector to reconnect automatically. Each match has a shared five-minute disconnect allowance that does not refill when you reconnect. Disconnects under 15 seconds are free. Exhausting the allowance sends your duelist to the Shadow Realm. Each turn has a 180-second decision timer that pauses during disconnects.": "切断した場合は、アルティメット・コレクターを開き直すと自動で再接続します。各対戦には共有の5分間の切断猶予があり、再接続しても回復しません。15秒未満の切断はカウントされません。猶予を使い切ると、あなたのデュエリストは闇の世界へ送られます。各ターンには180秒の思考時間があり、切断中は停止します。",

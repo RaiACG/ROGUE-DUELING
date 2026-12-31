@@ -1640,11 +1640,7 @@ def install(g) -> None:
         challenge_levels.suppress(run)
         # Every curse active in this duel, for the run card; finish_duel clears run['curses'] before the timeline is written.
         # Protection Charm lifts one curse for this duel only; persistent curses return with the next one.
-        if (
-            ar.has(run, "protection_charm")
-            and run["curses"]
-            and "relic_seal" not in run["curses"]
-        ):
+        if ar.has(run, "protection_charm") and run["curses"]:
             run["charmed_curse"] = random.Random(
                 f"{run.get('started_at')}:{run.get('loop', 0)}:{run['round']}"
             ).choice(run["curses"])
@@ -1652,11 +1648,7 @@ def install(g) -> None:
         else:
             run.pop("charmed_curse", None)
         # Royal Guard (fused relic, user 2026-12-11) lifts 2 more, the same way.
-        if (
-            ar.has(run, "royal_guard")
-            and run["curses"]
-            and "relic_seal" not in run["curses"]
-        ):
+        if ar.has(run, "royal_guard") and run["curses"]:
             run["guarded_curses"] = random.Random(
                 f"{run.get('started_at')}:{run.get('loop', 0)}:{run['round']}:royal"
             ).sample(run["curses"], min(2, len(run["curses"])))

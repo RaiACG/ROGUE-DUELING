@@ -96,24 +96,17 @@ export function pureChaosMarkup(id) {
     : "";
 }
 // status: a short line under the name. price: markup for a price. extra: more markup under the text. action: a button.
-// An <article class="relic-card" data-relic-card=id> for one relic. `negated` adds the "negated" class; `content` is the game
+// An <article class="relic-card" data-relic-card=id> for one relic. `content` is the game
 // data (content.artifacts[id] = [name, price, text], content.artifactInfo[id].art = picture).
 export function relicCard(
   content,
   id,
-  {
-    count = 1,
-    status = "",
-    price = "",
-    extra = "",
-    action = "",
-    negated = false,
-  } = {},
+  { count = 1, status = "", price = "", extra = "", action = "" } = {},
 ) {
   const [name, , text = ""] = content.artifacts[id] || [id],
     info = content.artifactInfo?.[id] || {},
     kind = relicKind(content, id);
-  return `<article class="relic-card ${kind}${negated ? " negated" : ""}" data-relic-card="${esc(id)}"><div class="relic-card-art">${relicArtwork(relicImage(info.art))}${relicBadge(info, count)}</div><h3>${esc(name)}</h3>${status ? `<b class="relic-card-status">${status}</b>` : ""}${price ? `<span class="relic-card-price">${price}</span>` : ""}<div class="relic-card-text">${kind === "cursed" ? cursedMarkup(id, text, info.parts) : `<p>${esc(text)}</p>`}</div>${pureChaosMarkup(id)}${extra}${fusionHint(content, id)}${action}</article>`;
+  return `<article class="relic-card ${kind}" data-relic-card="${esc(id)}"><div class="relic-card-art">${relicArtwork(relicImage(info.art))}${relicBadge(info, count)}</div><h3>${esc(name)}</h3>${status ? `<b class="relic-card-status">${status}</b>` : ""}${price ? `<span class="relic-card-price">${price}</span>` : ""}<div class="relic-card-text">${kind === "cursed" ? cursedMarkup(id, text, info.parts) : `<p>${esc(text)}</p>`}</div>${pureChaosMarkup(id)}${extra}${fusionHint(content, id)}${action}</article>`;
 }
 // Challenge Level 6 curses stay for the whole run, so the Relics window lists them after the relics between duels
 // (user request, 2026-11-11), marked as curses so they are not taken for bought relics. In a duel the Curses window
@@ -183,7 +176,6 @@ export function relicLedger(
     intro = "",
     cards,
     counts = () => 1,
-    negated = false,
     curses = [],
     level = null,
     pick: want = null,
@@ -198,7 +190,7 @@ export function relicLedger(
   // Only the picked relic's card shows; the others are rendered hidden for the click handler below to swap.
   const hide = (markup, id) =>
     markup.replace("<article ", id === pick ? "<article " : "<article hidden ");
-  return `<div class="relic-ledger">${intro ? `<p>${intro}</p>` : ""}${level == null ? "" : challengeLevelStrip(level)}${ids.length >= LEDGER_TOOLS_FROM ? LEDGER_TOOLS : ""}<div class="relic-ledger-split"><div class="relic-icon-grid" role="listbox" aria-label="Run relics">${ids.map((id) => `<button type="button" role="option" aria-selected="${id === pick}" data-relic-pick="${esc(id)}" class="${relicKind(content, id)}${negated ? " negated" : ""}" aria-label="${esc(content.artifacts[id]?.[0])}">${relicArtwork(relicImage(content.artifactInfo?.[id]?.art), 'loading="lazy" decoding="async"')}${relicBadge(content.artifactInfo?.[id], counts(id))}</button>`).join("")}${curseButtons}</div><div class="relic-ledger-detail">${ids.map((id) => hide(cards(id), id)).join("")}${curses.map((curse) => hide(curseCard(curse), "curse:" + curse.key)).join("")}</div></div></div>`;
+  return `<div class="relic-ledger">${intro ? `<p>${intro}</p>` : ""}${level == null ? "" : challengeLevelStrip(level)}${ids.length >= LEDGER_TOOLS_FROM ? LEDGER_TOOLS : ""}<div class="relic-ledger-split"><div class="relic-icon-grid" role="listbox" aria-label="Run relics">${ids.map((id) => `<button type="button" role="option" aria-selected="${id === pick}" data-relic-pick="${esc(id)}" class="${relicKind(content, id)}" aria-label="${esc(content.artifacts[id]?.[0])}">${relicArtwork(relicImage(content.artifactInfo?.[id]?.art), 'loading="lazy" decoding="async"')}${relicBadge(content.artifactInfo?.[id], counts(id))}</button>`).join("")}${curseButtons}</div><div class="relic-ledger-detail">${ids.map((id) => hide(cards(id), id)).join("")}${curses.map((curse) => hide(curseCard(curse), "curse:" + curse.key)).join("")}</div></div></div>`;
 }
 // 50K survey, Dec 10: with many relics the grid gets long, so it can be searched (name and effect, in the shown language),
 // narrowed to one kind and sorted. Only the icons move or hide; the window opens unfiltered each time.

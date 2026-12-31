@@ -54,7 +54,7 @@ def test_loading_takes_a_retired_curse_out_of_the_run(run):
     run["curses"] = ["short_handed", "miller", "tax"]
     run["persistent_curses"] = ["short_handed"]
     run["next_boss"] = {"curses": ["short_handed", "drain"]}
-    run["route_curses"] = {"7": ["no_specials", "ashen_droll"]}
+    run["route_curses"] = {"7": ["no_specials", "ashen_droll", "relic_seal"]}
     g.save(run)
     loaded = g.load_run(storage.active_slot())
     assert loaded["curses"] == ["tax"]

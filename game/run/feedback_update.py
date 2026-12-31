@@ -62,7 +62,6 @@ SECOND_RELIC_LEVEL = 8  # and from this one two
 def nonstackable_curses(challenge_level=0):
     """Curse keys that may be held only once; two more join the set from Challenge Level 2."""
     keys = {
-        "relic_seal",
         "mirror_stats",
         "effect_reverser",
         "shield_breaker",
@@ -108,8 +107,8 @@ def drop_retired_curses(run: Run) -> None:
         run["boss_curse"] = None
 
 
-# Rare curses roll half as often as the others: Relic Seal, and Time Limit the same way (user, 2026-12-08).
-RARE_CURSES = frozenset({"relic_seal", "time_limit"})
+# Rare curses roll half as often as the others (user, 2026-12-08).
+RARE_CURSES = frozenset({"time_limit"})
 RARE_CURSE_WEIGHT = 0.5
 
 # Curses that never roll together: Effect Reverser would turn Rain of Mercy's healing into damage (2026-11-13); Ojamagic's

@@ -171,8 +171,6 @@ export function curseDescription(content, key, level = 0) {
     ? {
         blindfold:
           "Monsters your opponent controls are shown to you as face-down cards, until they declare an attack or activate their effects.",
-        relic_seal:
-          "Negate all effects of your relics during this Duel, including their benefits and drawbacks. Shop and post-duel effects are unaffected.",
         frailty: "During this Duel, monsters you control lose 400 ATK.",
         enemy_power: "Monsters your opponent controls gain 400 ATK.",
         hunger: "Monsters you control lose 600 DEF.",
@@ -231,7 +229,6 @@ const CURSE_ICONS = {
   trap_jammer: "cancel-out-effect",
   monster_jammer: "cancel-out-effect",
   mercy: "restrict-attack",
-  relic_seal: "cancel-out-effect",
   time_limit: "spell-counter",
   junk: "return-card",
   tribute_payment: "cannot-perform-normal-summon",

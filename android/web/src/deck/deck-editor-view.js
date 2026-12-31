@@ -116,7 +116,7 @@ export function deckOrder(
   let poolHash = pool.length | 0;
   for (const id of pool)
     poolHash = Math.imul(poolHash ^ (Number(id) | 0), 16777619);
-  // deckStatsKey: everything else the shown ATK/DEF depends on (a relic swap, the Relic Seal pick, misprints, ...).
+  // deckStatsKey: everything else the shown ATK/DEF depends on (a relic swap, misprints, ...).
   const contents = poolHash + "|" + deckStatsKey(run);
   if (
     ed.deckOrder &&

@@ -765,13 +765,12 @@ artifact(
 )
 
 # Curses that older saves may still hold, taken out because they were no fun to be hit with (user, 2026-12-27): Thin Ranks
-# (a smaller opening hand), No Specials Allowed, Miller (ten cards of the Deck to the GY) and Ashen Droll (no adding cards).
-RETIRED_CURSES = frozenset({"short_handed", "no_specials", "miller", "ashen_droll"})
+# (a smaller opening hand), No Specials Allowed, Miller (ten cards of the Deck to the GY), Ashen Droll (no adding cards)
+# and Relic Seal (a Duel without half or all of your relics; 2026-12-31).
+RETIRED_CURSES = frozenset(
+    {"short_handed", "no_specials", "miller", "ashen_droll", "relic_seal"}
+)
 CURSES = {
-    "relic_seal": (
-        "Relic Seal",
-        "Negate the effects of half of your relics (rounded up) during this Duel, including their benefits and drawbacks. Shop and post-duel effects are unaffected.",
-    ),
     "frailty": (
         "Cracked Blade",
         "During this Duel, monsters you control lose 200 ATK.",
@@ -825,7 +824,7 @@ CURSES = {
         "Rain of Mercy",
         "At the start of your opponent's Standby Phase: They gain 400 LP.",
     ),
-    # UberTrainer3000's curses on Discord, the user's numbers (2026-12-08). Time Limit is rare like Relic Seal
+    # UberTrainer3000's curses on Discord, the user's numbers (2026-12-08). Time Limit is rare
     # (feedback_update.RARE_CURSES); the duel rules are in approved_relic_effects (time_limit, junk, tribute_payment).
     "time_limit": (
         "Time Limit",
